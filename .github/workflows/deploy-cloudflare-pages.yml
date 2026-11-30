@@ -25,7 +25,7 @@ jobs:
 
     env:
       # Version usada en desarrollo; evita que un cambio de `stable` rompa el build.
-      FLUTTER_VERSION: '3.47.4'
+      FLUTTER_VERSION: '3.50.1'
       # Opcionales: si no existen como Repository variables se usan los valores
       # por defecto de lib/core/config/supabase_config.dart.
       SUPABASE_URL: ${{ vars.SUPABASE_URL }}
