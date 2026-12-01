@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'core/config/app_theme.dart';
 import 'core/config/supabase_config.dart';
 import 'core/services/local_storage_service.dart';
@@ -14,21 +15,26 @@ import 'features/verification/state/verification_controller.dart';
 import 'features/verification/widgets/verification_gate.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+  FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
 
-  // Initialize Supabase client
-  await SupabaseConfig.initialize();
+  try {
+    // Initialize Supabase client
+    await SupabaseConfig.initialize();
 
-  // Load or generate default student pseudonym
-  final initialAlias = await LocalStorageService.getOrGenerateAlias();
-  final initialIsDarkMode = await LocalStorageService.isDarkMode();
+    // Load or generate default student pseudonym
+    final initialAlias = await LocalStorageService.getOrGenerateAlias();
+    final initialIsDarkMode = await LocalStorageService.isDarkMode();
 
-  runApp(
-    ComunidadUSACApp(
-      initialAlias: initialAlias,
-      initialIsDarkMode: initialIsDarkMode,
-    ),
-  );
+    runApp(
+      ComunidadUSACApp(
+        initialAlias: initialAlias,
+        initialIsDarkMode: initialIsDarkMode,
+      ),
+    );
+  } finally {
+    FlutterNativeSplash.remove();
+  }
 }
 
 class ComunidadUSACApp extends StatefulWidget {

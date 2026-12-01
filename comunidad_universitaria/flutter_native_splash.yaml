@@ -1,0 +1,28 @@
+flutter_native_splash:
+  # Color de fondo principal (Modo Claro - AppTheme.lightBg)
+  color: "#F8FAFC"
+  image: assets/icono_zanate_transparente.png
+
+  # Marca de agua en la parte inferior (Modo Claro)
+  branding: assets/branding_temaClaro.png
+  branding_mode: bottom
+
+  # Configuración para Modo Oscuro (ZanateColors.darkBg)
+  color_dark: "#0B0D10"
+  image_dark: assets/icono_zanate_transparente.png
+  branding_dark: assets/branding_temaOscuro.png
+
+  # Plataformas habilitadas
+  android: true
+  ios: true
+  web: true
+
+  # Android 12+ (API 31+)
+  android_12:
+    color: "#F8FAFC"
+    image: assets/icono_zanate_transparente.png
+    branding: assets/branding_temaClaro.png
+
+    color_dark: "#0B0D10"
+    image_dark: assets/icono_zanate_transparente.png
+    branding_dark: assets/branding_temaOscuro.png
