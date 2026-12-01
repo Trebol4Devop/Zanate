@@ -20,7 +20,7 @@ concurrency:
 
 env:
   # Versión fijada de Flutter SDK; sincronizada con deploy-cloudflare-pages.yml
-  FLUTTER_VERSION: '3.47.4'
+  FLUTTER_VERSION: '3.50.1'
 
 jobs:
   # ===========================================================================
@@ -34,7 +34,7 @@ jobs:
 
     steps:
       - name: Checkout del repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Flutter SDK
         uses: subosito/flutter-action@v2
@@ -63,7 +63,7 @@ jobs:
         run: flutter test --coverage
 
       - name: Subir reporte de cobertura (LCOV)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: comunidad_universitaria/coverage/lcov.info
@@ -80,12 +80,12 @@ jobs:
 
     steps:
       - name: Checkout del repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: workers/verification/package-lock.json
 
@@ -108,12 +108,12 @@ jobs:
 
     steps:
       - name: Checkout del repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
           cache-dependency-path: workers/billing/package-lock.json
 
@@ -149,10 +149,10 @@ jobs:
 
     steps:
       - name: Checkout del repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
           version: latest
 
@@ -187,7 +187,7 @@ jobs:
 
     steps:
       - name: Checkout del repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Instalar dependencias del sistema para Flutter Linux y Xvfb
         run: |
@@ -209,7 +209,7 @@ jobs:
           cache: true
 
       - name: Configurar Supabase CLI (para backend local de pruebas)
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
           version: latest
 
