@@ -20,6 +20,7 @@ import '../widgets/discord/forum_channel_sidebar.dart';
 import '../widgets/discord/forum_carrera_picker_dialog.dart';
 import '../widgets/discord/forum_server_rail.dart';
 import '../widgets/post_card.dart';
+import '../widgets/post_card_skeleton.dart';
 import 'post_detail_screen.dart';
 import '../../groups/screens/groups_screen.dart';
 import '../../../core/services/profile_service.dart';
@@ -1497,11 +1498,21 @@ class _ForumScreenState extends State<ForumScreen> {
 
   Widget _buildPostsFeed(ThemeData theme, bool isDark) {
     if (_isLoading) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(40),
-          child: CircularProgressIndicator(),
-        ),
+      final isDesktop = Responsive.isDesktop(context);
+      return ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        itemCount: 5,
+        itemBuilder: (ctx, index) {
+          final skeleton = PostCardSkeleton(showMedia: index.isEven);
+          if (!isDesktop) return skeleton;
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: skeleton,
+            ),
+          );
+        },
       );
     }
 

@@ -16,6 +16,7 @@ import '../../../core/services/supabase_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../widgets/create_group_dialog.dart';
 import '../widgets/group_card.dart';
+import '../widgets/group_card_skeleton.dart';
 import '../../shared/widgets/auth_modal.dart';
 import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/screens/settings_screen.dart';
@@ -826,13 +827,21 @@ class GroupsScreenState extends State<GroupsScreen> {
 
   Widget _buildGroupsFeed(bool isDark) {
     if (_isLoading && _groups.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(40),
-          child: CircularProgressIndicator(
-            color: ZanateColors.focusBorder(isDark),
-          ),
-        ),
+      final isDesktop = Responsive.isDesktop(context);
+      return ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        itemCount: 5,
+        itemBuilder: (ctx, index) {
+          final skeleton = GroupCardSkeleton(showImage: index == 0);
+          if (!isDesktop) return skeleton;
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: skeleton,
+            ),
+          );
+        },
       );
     }
 

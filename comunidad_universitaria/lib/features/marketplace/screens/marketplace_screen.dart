@@ -15,6 +15,7 @@ import '../../../core/utils/responsive.dart';
 import '../marketplace_theme.dart';
 import '../widgets/create_listing_dialog.dart';
 import '../widgets/marketplace_card.dart';
+import '../widgets/marketplace_card_skeleton.dart';
 import '../widgets/marketplace_location_picker_dialog.dart';
 import '../widgets/marketplace_plans_sheet.dart';
 import '../widgets/sponsor_carousel.dart';
@@ -1639,13 +1640,43 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
   Widget _buildPostsFeed(bool isDark) {
     if (_isLoading) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(40),
-          child: CircularProgressIndicator(
-            color: ZanateColors.focusBorder(isDark),
-          ),
-        ),
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final maxWidth = constraints.maxWidth;
+          final columns = maxWidth >= 960
+              ? 3
+              : (maxWidth >= 640 ? 2 : 1);
+
+          if (columns == 1) {
+            return ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(12),
+              itemCount: 4,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (_, _) => const MarketplaceCardSkeleton(),
+            );
+          }
+
+          const spacing = 14.0;
+          final innerWidth = (maxWidth - 32).clamp(280.0, double.infinity);
+          final cardWidth = (innerWidth - spacing * (columns - 1)) / columns;
+
+          return Padding(
+            padding: const EdgeInsets.all(16),
+            child: Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: List.generate(
+                6,
+                (_) => SizedBox(
+                  width: cardWidth,
+                  child: const MarketplaceCardSkeleton(),
+                ),
+              ),
+            ),
+          );
+        },
       );
     }
 
