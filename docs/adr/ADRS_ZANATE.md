@@ -64,8 +64,14 @@ En el cliente Flutter (`comunidad_universitaria/`), `LocalStorageService` utiliz
    - No se persiste texto extraído por OCR ni imágenes de documentos.
 2. **En Cliente Flutter (Riesgo residual formalmente aceptado):**
    - Se **acepta formalmente el riesgo residual** de almacenar configuraciones de usuario y estado local sin cifrar en `LocalStorageService` (`SharedPreferences`).
-   - No se modifica `LocalStorageService` ni se introduce `flutter_secure_storage`.
+   - No se introduce `flutter_secure_storage`; los datos usados para validar identidad no se persisten en el dispositivo (ver enmienda del 2026-12-01).
    - Se mantiene como política de higiene de código prohibir el volcado de tokens de sesión (`access_token`, `refresh_token`), credenciales o datos sensibles a consola (`print`, `debugPrint`) o reportes de error.
+
+### Enmienda de privacidad — 2026-12-01
+
+- Los datos de identidad ingresados para la validación de carné (`carne` y `studentName`) solo se conservan en memoria durante la sesión; `SharedPreferences` no los almacena ni los incluye en `UserProfile.toMap()`.
+- Al cargar o guardar el perfil, se eliminan las claves locales heredadas de esos datos.
+- El riesgo residual aceptado para `SharedPreferences` se limita a preferencias y estado local no sensible. No se agrega almacenamiento seguro nativo.
 
 ### Consecuencias
 
@@ -73,7 +79,7 @@ En el cliente Flutter (`comunidad_universitaria/`), `LocalStorageService` utiliz
   - Máxima estabilidad multiplataforma (Android, iOS, Web, Windows, macOS, Linux) sin dependencias nativas de keyring o fallos de compilación en Linux/Windows.
   - La base de datos central en Supabase queda completamente blindada contra filtraciones de PII, cumpliendo los principios de privacidad por diseño.
 - **Negativas / Riesgos Aceptados:**
-  - En dispositivos con acceso root o donde un atacante obtenga acceso físico al sandbox de la aplicación, los datos almacenados en `SharedPreferences` podrían ser extraídos en texto claro. Este riesgo se califica como residual y aceptable considerando el perfil de amenaza y la naturaleza de los datos persistidos en cliente.
+  - En dispositivos con acceso root o donde un atacante obtenga acceso físico al sandbox de la aplicación, las preferencias y el estado local no sensible almacenados en `SharedPreferences` podrían ser extraídos en texto claro. Este riesgo se califica como residual y aceptable considerando el perfil de amenaza.
 
 ---
 

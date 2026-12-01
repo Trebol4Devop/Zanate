@@ -66,7 +66,8 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
     if (!_formKey.currentState!.validate()) return;
     if (!_consentChecked) {
       setState(() {
-        _errorMessage = 'Debes autorizar el guardado local antes de continuar.';
+        _errorMessage =
+            'Debes autorizar el uso temporal de estos datos antes de continuar.';
         _statusMessage = null;
       });
       return;
@@ -284,7 +285,7 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Consentimiento para guardar un borrador',
+                                'Consentimiento para usar datos temporalmente',
                                 style: GoogleFonts.outfit(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12.5,
@@ -293,7 +294,7 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Al guardar, tu carné y nombre se conservarán en el almacenamiento local de esta app para reintentar. Actualmente no hay una fuente institucional conectada: no se hará ninguna consulta ni se confirmará tu condición estudiantil.',
+                                'Tu carné y nombre se usan solo durante esta sesión para preparar el borrador; no se guardan en el dispositivo. Actualmente no hay una fuente institucional conectada: no se hará ninguna consulta ni se confirmará tu condición estudiantil.',
                                 style: TextStyle(
                                   fontSize: 12,
                                   height: 1.38,

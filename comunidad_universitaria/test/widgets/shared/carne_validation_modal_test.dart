@@ -169,7 +169,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Debes autorizar el guardado local antes de continuar.'),
+          find.text(
+            'Debes autorizar el uso temporal de estos datos antes de continuar.',
+          ),
           findsOneWidget,
         );
         expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
@@ -255,9 +257,9 @@ void main() {
         );
 
         final savedProfile = await ProfileService.loadProfile();
-        // Privacidad: el carné no se guarda en el dispositivo; solo vive en memoria.
+        // Los datos de validación no se guardan en el dispositivo.
         expect(savedProfile.carne, isNull);
-        expect(savedProfile.studentName, 'Carlos Estudiante');
+        expect(savedProfile.studentName, isNull);
         expect(savedProfile.isCarneVerified, isFalse);
 
         await tester.pumpWidget(const SizedBox.shrink());
@@ -279,7 +281,7 @@ void main() {
         );
         expect(
           tester.widget<TextFormField>(retriedNameField).controller!.text,
-          'Carlos Estudiante',
+          isEmpty,
         );
         expect(savedProfile.isCarneVerified, isFalse);
       },

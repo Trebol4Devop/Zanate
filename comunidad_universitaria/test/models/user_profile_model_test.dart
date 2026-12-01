@@ -98,15 +98,15 @@ void main() {
       expect(map['user_id'], 'uid-456');
       expect(map['alias'], 'Tricentenario #802');
       expect(map['role'], 'moderator');
-      expect(map['carne'], '202012345');
-      expect(map['student_name'], 'Juan Pérez');
+      expect(map.containsKey('carne'), isFalse);
+      expect(map.containsKey('student_name'), isFalse);
       expect(map['is_carne_verified'], isTrue);
 
       final fromMap = UserProfile.fromMap(map);
       expect(fromMap.userId, original.userId);
       expect(fromMap.alias, original.alias);
-      expect(fromMap.carne, original.carne);
-      expect(fromMap.studentName, original.studentName);
+      expect(fromMap.carne, isNull);
+      expect(fromMap.studentName, isNull);
       expect(fromMap.isCarneVerified, isTrue);
       expect(fromMap.isModerator, isTrue);
     });

@@ -102,8 +102,6 @@ class UserProfile {
       'contact_instagram': contactInstagram,
       'contact_messenger': contactMessenger,
       'email': email,
-      'carne': carne,
-      'student_name': studentName,
       'is_carne_verified': isCarneVerified,
     };
   }

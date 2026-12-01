@@ -89,12 +89,11 @@ class LocalStorageService {
     final telegram = prefs.getString(_keyTelegram);
     final instagram = prefs.getString(_keyInstagram);
     final messenger = prefs.getString(_keyMessenger);
-    // Anti-doxxing: el carné no se persiste en claro. Limpiar si existe valor previo.
-    if (prefs.containsKey(_keyCarne)) {
-      await prefs.remove(_keyCarne);
-    }
+    // Los datos de validación no se persisten; elimina valores de versiones previas.
+    await prefs.remove(_keyCarne);
+    await prefs.remove(_keyStudentName);
     const String? carne = null;
-    final studentName = prefs.getString(_keyStudentName);
+    const String? studentName = null;
     if (prefs.getBool(_keyCarneVerified) == true) {
       await prefs.setBool(_keyCarneVerified, false);
     }
@@ -134,14 +133,9 @@ class LocalStorageService {
     await prefs.setInt(_keyAvatarColor, profile.avatarColorIndex);
     await prefs.setInt(_keyAvatarIcon, profile.avatarIconIndex);
 
-    // Anti-doxxing: el carné no se persiste en claro en shared_preferences.
+    // Los datos de validación solo viven en memoria durante esta sesión.
     await prefs.remove(_keyCarne);
-
-    if (profile.studentName != null && profile.studentName!.trim().isNotEmpty) {
-      await prefs.setString(_keyStudentName, profile.studentName!.trim());
-    } else {
-      await prefs.remove(_keyStudentName);
-    }
+    await prefs.remove(_keyStudentName);
 
     await prefs.setBool(_keyCarneVerified, false);
 

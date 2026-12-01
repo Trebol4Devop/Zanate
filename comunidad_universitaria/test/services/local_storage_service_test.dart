@@ -78,12 +78,25 @@ void main() {
       expect(loaded.contactWhatsapp, '50211112222');
       expect(loaded.contactTelegram, 'tele_destacado');
       expect(loaded.contactInstagram, 'insta_destacado');
-      // Privacidad: el carné nunca se persiste en texto claro.
+      // Los datos de validación no se persisten en el dispositivo.
       expect(loaded.carne, isNull);
+      expect(loaded.studentName, isNull);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey('usac_student_carne'), isFalse);
-      expect(loaded.studentName, 'Ana Lucía Gómez');
+      expect(prefs.containsKey('usac_student_name'), isFalse);
       expect(loaded.isCarneVerified, isFalse);
+    });
+
+    test('elimina nombres heredados del almacenamiento local', () async {
+      SharedPreferences.setMockInitialValues({
+        'usac_student_name': 'Nombre heredado',
+      });
+
+      final profile = await LocalStorageService.getUserProfile();
+      final prefs = await SharedPreferences.getInstance();
+
+      expect(profile.studentName, isNull);
+      expect(prefs.containsKey('usac_student_name'), isFalse);
     });
 
     test('downgrades un indicador local heredado de verificación', () async {
