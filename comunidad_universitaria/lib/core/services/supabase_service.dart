@@ -142,13 +142,13 @@ class SupabaseService {
       }
       return res;
     } on AuthException catch (e) {
-      final msg = 'Error de Supabase Auth: ${e.message}';
-      debugPrint(msg);
+      const msg = 'No se pudo completar la autenticación con Google.';
+      debugPrint('Google Auth falló (${e.runtimeType}).');
       lastGoogleAuthError = msg;
       return false;
     } catch (e) {
-      final msg = 'Error en Google Sign-In: $e';
-      debugPrint(msg);
+      const msg = 'No se pudo completar la autenticación con Google.';
+      debugPrint('Google Sign-In falló (${e.runtimeType}).');
       lastGoogleAuthError = msg;
       return false;
     }

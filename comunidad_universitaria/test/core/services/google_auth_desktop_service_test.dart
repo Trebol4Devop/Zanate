@@ -126,6 +126,28 @@ void main() {
       verify(() => mockGoogleSignIn.signIn()).called(1);
     });
 
+    test('signIn no expone detalles de excepciones del proveedor', () async {
+      GoogleAuthConfig.debugOverrideIsDesktop = true;
+      GoogleAuthConfig.debugClientId = 'client-id.apps.googleusercontent.com';
+      GoogleAuthConfig.debugClientSecret = 'client-secret';
+
+      when(() => mockGoogleSignIn.signIn()).thenThrow(
+        Exception('oauth-secret-marker'),
+      );
+
+      final result = await GoogleAuthDesktopService.signIn();
+
+      expect(result, isNull);
+      expect(
+        GoogleAuthDesktopService.lastError,
+        'No se pudo completar el inicio de sesión con Google en escritorio.',
+      );
+      expect(
+        GoogleAuthDesktopService.lastError,
+        isNot(contains('oauth-secret-marker')),
+      );
+    });
+
     test('silentSignIn delegates to GoogleSignIn.silentSignIn', () async {
       GoogleAuthConfig.debugOverrideIsDesktop = true;
       GoogleAuthConfig.debugClientId = 'client-id.apps.googleusercontent.com';
@@ -224,6 +246,36 @@ void main() {
       final success = await SupabaseService.signInWithGoogle();
       expect(success, isFalse);
       expect(SupabaseService.currentUser, isNull);
+    });
+
+    test('Google auth no expone detalles de errores de intercambio', () async {
+      GoogleAuthConfig.debugOverrideIsDesktop = true;
+      GoogleAuthConfig.debugClientId = 'client-id.apps.googleusercontent.com';
+      GoogleAuthConfig.debugClientSecret = 'client-secret';
+
+      const mockCreds = GoogleSignInCredentials(
+        accessToken: 'google-access-token',
+        idToken: 'google-id-token',
+        tokenType: 'Bearer',
+      );
+      when(() => mockGoogleSignIn.signIn()).thenAnswer((_) async => mockCreds);
+      fakeServer.onPost(
+        '/auth/v1/token',
+        (_) => {'message': 'oauth-secret-marker'},
+        statusCode: 400,
+      );
+
+      final success = await SupabaseService.signInWithGoogle();
+
+      expect(success, isFalse);
+      expect(
+        SupabaseService.lastGoogleAuthError,
+        'No se pudo completar la autenticación con Google.',
+      );
+      expect(
+        SupabaseService.lastGoogleAuthError,
+        isNot(contains('oauth-secret-marker')),
+      );
     });
 
     test('signOut on desktop calls GoogleAuthDesktopService.signOut', () async {

@@ -61,8 +61,11 @@ class GoogleAuthDesktopService {
       }
       return creds;
     } catch (e) {
-      lastError = 'Error ejecutando Google Sign-In en escritorio: $e';
-      debugPrint(lastError);
+      lastError =
+          'No se pudo completar el inicio de sesión con Google en escritorio.';
+      debugPrint(
+        'Google Sign-In de escritorio falló (${e.runtimeType}).',
+      );
       return null;
     }
   }
@@ -73,7 +76,9 @@ class GoogleAuthDesktopService {
     try {
       return await googleSignIn.silentSignIn();
     } catch (e) {
-      debugPrint('Error en GoogleAuthDesktopService.silentSignIn: $e');
+      debugPrint(
+        'GoogleAuthDesktopService.silentSignIn falló (${e.runtimeType}).',
+      );
       return null;
     }
   }
@@ -85,7 +90,9 @@ class GoogleAuthDesktopService {
         await googleSignIn.signOut();
       }
     } catch (e) {
-      debugPrint('Error en GoogleAuthDesktopService.signOut: $e');
+      debugPrint(
+        'GoogleAuthDesktopService.signOut falló (${e.runtimeType}).',
+      );
     }
   }
 
