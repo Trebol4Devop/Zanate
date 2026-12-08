@@ -13,6 +13,7 @@ class CommentItemWidget extends StatelessWidget {
   final Function(PostComment targetComment) onReply;
   final Function(PostComment targetComment, String reason)? onReport;
   final Function(PostComment targetComment)? onDelete;
+  final bool renderChildren;
 
   const CommentItemWidget({
     super.key,
@@ -22,6 +23,7 @@ class CommentItemWidget extends StatelessWidget {
     required this.onReply,
     this.onReport,
     this.onDelete,
+    this.renderChildren = true,
   });
 
   @override
@@ -140,9 +142,10 @@ class CommentItemWidget extends StatelessWidget {
           ),
 
           // Render Nested Child Comments Recursively (limit max depth to 6 to prevent stack/memory runaway)
-          if (depth < 6 && comment.children.isNotEmpty)
+          if (renderChildren && depth < 6 && comment.children.isNotEmpty)
             ...comment.children.map(
               (child) => CommentItemWidget(
+                key: ValueKey(child.id),
                 comment: child,
                 postAuthorUserId: postAuthorUserId,
                 depth: depth + 1,

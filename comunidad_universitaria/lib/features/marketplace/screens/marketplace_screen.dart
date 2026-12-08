@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -66,7 +68,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
   final TextEditingController _searchController = TextEditingController();
 
-  List<MarketplaceItem> get _sortedListings {
+  List<MarketplaceItem> _cachedSortedListings = const [];
+
+  List<MarketplaceItem> get _sortedListings => _cachedSortedListings;
+
+  void _rebuildSortedListings() {
     final items = List<MarketplaceItem>.from(_listings);
     switch (_sortBy) {
       case 'price_asc':
@@ -90,7 +96,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       default:
         break;
     }
-    return items;
+    _cachedSortedListings = items;
   }
 
   @override
@@ -143,6 +149,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           _sponsoredListings = results[1]
               .where((item) => !hiddenSponsoredIds.contains(item.id))
               .toList();
+          _rebuildSortedListings();
           _isLoading = false;
           _isOffline = false;
         });
@@ -163,6 +170,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       final idx = _listings.indexWhere((l) => l.id == item.id);
       if (idx != -1) {
         _listings[idx] = _listings[idx].copyWith(sharesCount: newCount);
+        _rebuildSortedListings();
       }
     });
 
@@ -198,6 +206,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       final idx = _listings.indexWhere((l) => l.id == item.id);
       if (idx != -1) {
         _listings[idx] = item.copyWith(status: newStatus);
+        _rebuildSortedListings();
       }
     });
 
@@ -212,6 +221,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         final idx = _listings.indexWhere((listing) => listing.id == item.id);
         if (idx != -1) {
           _listings[idx] = _listings[idx].copyWith(status: previousStatus);
+          _rebuildSortedListings();
         }
       });
     }
@@ -248,6 +258,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       final idx = _listings.indexWhere((l) => l.id == item.id);
       if (idx != -1) {
         _listings[idx] = item.copyWith(isBookmarked: !prev);
+        _rebuildSortedListings();
       }
     });
 
@@ -258,6 +269,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           final idx = _listings.indexWhere((l) => l.id == item.id);
           if (idx != -1) {
             _listings[idx] = item.copyWith(isBookmarked: res);
+            _rebuildSortedListings();
           }
         });
       }
@@ -267,6 +279,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           final idx = _listings.indexWhere((l) => l.id == item.id);
           if (idx != -1) {
             _listings[idx] = item.copyWith(isBookmarked: prev);
+            _rebuildSortedListings();
           }
         });
       }
@@ -296,6 +309,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               ? (prevUpvotes - 1).clamp(0, 999999)
               : prevUpvotes + 1,
         );
+        _rebuildSortedListings();
       }
     });
 
@@ -308,6 +322,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
             isUpvotedByMe: prevUpvoted,
             upvotes: prevUpvotes,
           );
+          _rebuildSortedListings();
         }
       });
     }
@@ -322,6 +337,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         (listing) => listing.isSponsored && listing.id == item.id,
       );
       _sponsoredListings.removeWhere((listing) => listing.id == item.id);
+      _rebuildSortedListings();
     });
     ScaffoldMessenger.of(
       context,
@@ -362,6 +378,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
     setState(() {
       _listings.removeWhere((listing) => listing.id == item.id);
+      _rebuildSortedListings();
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -672,6 +689,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       onListingCreated: (newItem) {
         setState(() {
           _listings.insert(0, newItem);
+          _rebuildSortedListings();
         });
       },
     );
@@ -1539,7 +1557,10 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     ],
                     onChanged: (val) {
                       if (val != null) {
-                        setState(() => _sortBy = val);
+                        setState(() {
+                          _sortBy = val;
+                          _rebuildSortedListings();
+                        });
                       }
                     },
                   ),
@@ -1638,97 +1659,132 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     );
   }
 
-  Widget _buildPostsFeed(bool isDark) {
+  List<Widget> _buildPostsSlivers(
+    bool isDark, {
+    required int columns,
+    required double horizontalPad,
+  }) {
     if (_isLoading) {
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          final maxWidth = constraints.maxWidth;
-          final columns = maxWidth >= 960
-              ? 3
-              : (maxWidth >= 640 ? 2 : 1);
-
-          if (columns == 1) {
-            return ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(12),
+      if (columns == 1) {
+        return [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              horizontalPad + 12,
+              12,
+              horizontalPad + 12,
+              12,
+            ),
+            sliver: SliverList.separated(
               itemCount: 4,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (_, _) => const MarketplaceCardSkeleton(),
-            );
-          }
-
-          const spacing = 14.0;
-          final innerWidth = (maxWidth - 32).clamp(280.0, double.infinity);
-          final cardWidth = (innerWidth - spacing * (columns - 1)) / columns;
-
-          return Padding(
-            padding: const EdgeInsets.all(16),
-            child: Wrap(
-              spacing: spacing,
-              runSpacing: spacing,
-              children: List.generate(
-                6,
-                (_) => SizedBox(
-                  width: cardWidth,
-                  child: const MarketplaceCardSkeleton(),
-                ),
-              ),
             ),
-          );
-        },
-      );
+          ),
+        ];
+      }
+
+      const spacing = 14.0;
+      const totalSkeletons = 6;
+      final rowCount = (totalSkeletons / columns).ceil();
+      return [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(
+            horizontalPad + 16,
+            16,
+            horizontalPad + 16,
+            16,
+          ),
+          sliver: SliverList.separated(
+            itemCount: rowCount,
+            separatorBuilder: (_, _) => const SizedBox(height: spacing),
+            itemBuilder: (_, rowIdx) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (int col = 0; col < columns; col++) ...[
+                    if (col > 0) const SizedBox(width: spacing),
+                    Expanded(
+                      child: (rowIdx * columns + col) < totalSkeletons
+                          ? const MarketplaceCardSkeleton()
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
+      ];
     }
 
     final sorted = _sortedListings;
     if (sorted.isEmpty) {
-      return const EmptyStateWidget(
-        icon: PhosphorIconsRegular.storefront,
-        title: 'No hay publicaciones en esta categoría aún',
-        description:
-            'Prueba ajustando tus preferencias de búsqueda o usa el botón para publicar un anuncio.',
-      );
+      return [
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+          sliver: const SliverToBoxAdapter(
+            child: EmptyStateWidget(
+              icon: PhosphorIconsRegular.storefront,
+              title: 'No hay publicaciones en esta categoría aún',
+              description:
+                  'Prueba ajustando tus preferencias de búsqueda o usa el botón para publicar un anuncio.',
+            ),
+          ),
+        ),
+      ];
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final maxWidth = constraints.maxWidth;
-        final columns = maxWidth >= 960
-            ? 3
-            : (maxWidth >= 640 ? 2 : 1);
-
-        if (columns == 1) {
-          return ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(12),
+    if (columns == 1) {
+      return [
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(
+            horizontalPad + 12,
+            12,
+            horizontalPad + 12,
+            24,
+          ),
+          sliver: SliverList.separated(
             itemCount: sorted.length,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (ctx, i) => _buildMarketplaceItemCard(sorted[i]),
-          );
-        }
-
-        const spacing = 14.0;
-        final innerWidth = (maxWidth - 32).clamp(280.0, double.infinity);
-        final cardWidth = (innerWidth - spacing * (columns - 1)) / columns;
-
-        return Padding(
-          padding: const EdgeInsets.all(16),
-          child: Wrap(
-            spacing: spacing,
-            runSpacing: spacing,
-            children: sorted
-                .map(
-                  (item) => SizedBox(
-                    width: cardWidth,
-                    child: _buildMarketplaceItemCard(item),
-                  ),
-                )
-                .toList(),
           ),
-        );
-      },
-    );
+        ),
+      ];
+    }
+
+    const spacing = 14.0;
+    final rowCount = (sorted.length / columns).ceil();
+    return [
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(
+          horizontalPad + 16,
+          16,
+          horizontalPad + 16,
+          24,
+        ),
+        sliver: SliverList.separated(
+          itemCount: rowCount,
+          separatorBuilder: (_, _) => const SizedBox(height: spacing),
+          itemBuilder: (ctx, rowIdx) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (int col = 0; col < columns; col++) ...[
+                  if (col > 0) const SizedBox(width: spacing),
+                  Expanded(
+                    child: (rowIdx * columns + col) < sorted.length
+                        ? _buildMarketplaceItemCard(
+                            sorted[rowIdx * columns + col],
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ),
+    ];
   }
 
   Widget _buildDesktopHeader(bool isDark) {
@@ -2126,45 +2182,64 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         color: ZanateColors.focusBorder(isDark),
         backgroundColor: ZanateColors.card(isDark),
         onRefresh: _loadData,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: isDesktop ? 1280 : double.infinity,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Franja promocional (UX-MKT-001)
-                  _buildTopBanner(isDark, isDesktop),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final maxContentWidth = isDesktop ? 1280.0 : constraints.maxWidth;
+            final effectiveWidth = math.min(
+              constraints.maxWidth,
+              maxContentWidth,
+            );
+            final horizontalPad = ((constraints.maxWidth - effectiveWidth) / 2)
+                .clamp(0.0, double.infinity);
+            final columns = effectiveWidth >= 960
+                ? 3
+                : (effectiveWidth >= 640 ? 2 : 1);
 
-                  // Compra por categorías
-                  _buildEbayCategoriesSection(isDark),
+            return CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Franja promocional (UX-MKT-001)
+                        _buildTopBanner(isDark, isDesktop),
 
-                  // Ofertas y aportes del día
-                  _buildEbayDealsSection(isDark),
+                        // Compra por categorías
+                        _buildEbayCategoriesSection(isDark),
 
-                  // Carrusel de patrocinadores (UX-MKT-002)
-                  SponsorCarousel(
-                    sponsoredItems: _sponsoredListings,
-                    onRequestSponsor: _openSponsorRequestDialog,
-                    onHideSponsored: _hideSponsoredItem,
-                    onReportSponsored: _handleReportItem,
+                        // Ofertas y aportes del día
+                        _buildEbayDealsSection(isDark),
+
+                        // Carrusel de patrocinadores (UX-MKT-002)
+                        SponsorCarousel(
+                          sponsoredItems: _sponsoredListings,
+                          onRequestSponsor: _openSponsorRequestDialog,
+                          onHideSponsored: _hideSponsoredItem,
+                          onReportSponsored: _handleReportItem,
+                        ),
+
+                        // Aviso de modo offline
+                        if (_isOffline) OfflineBanner(onRetry: _loadData),
+
+                        // Encabezado del feed con conteo y filtro de gratuitos
+                        _buildFeedFilterHeader(isDark),
+                      ],
+                    ),
                   ),
+                ),
 
-                  // Aviso de modo offline
-                  if (_isOffline) OfflineBanner(onRetry: _loadData),
-
-                  // Encabezado del feed con conteo y filtro de gratuitos
-                  _buildFeedFilterHeader(isDark),
-
-                  // Feed de publicaciones
-                  _buildPostsFeed(isDark),
-                ],
-              ),
-            ),
-          ),
+                // Feed virtualizado de publicaciones
+                ..._buildPostsSlivers(
+                  isDark,
+                  columns: columns,
+                  horizontalPad: horizontalPad,
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

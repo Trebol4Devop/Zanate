@@ -135,29 +135,51 @@ class _SavedListingsScreenState extends State<SavedListingsScreen> {
                         ),
                       ),
                     )
-                  : SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: isDesktop ? 1100 : double.infinity),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                '${_savedItems.length} publicaciones guardadas',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: ZanateColors.textMuted(isDark),
+                  : LayoutBuilder(
+                      builder: (context, constraints) {
+                        final maxContentW = isDesktop
+                            ? 1100.0
+                            : constraints.maxWidth;
+                        final effectiveW = constraints.maxWidth < maxContentW
+                            ? constraints.maxWidth
+                            : maxContentW;
+                        final horizontalPad =
+                            ((constraints.maxWidth - effectiveW) / 2).clamp(
+                              0.0,
+                              double.infinity,
+                            ) +
+                            16.0;
+
+                        return CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(
+                                horizontalPad,
+                                16,
+                                horizontalPad,
+                                12,
+                              ),
+                              sliver: SliverToBoxAdapter(
+                                child: Text(
+                                  '${_savedItems.length} publicaciones guardadas',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: ZanateColors.textMuted(isDark),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 12),
-                              ListView.separated(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
+                            ),
+                            SliverPadding(
+                              padding: EdgeInsets.fromLTRB(
+                                horizontalPad,
+                                0,
+                                horizontalPad,
+                                32,
+                              ),
+                              sliver: SliverList.builder(
                                 itemCount: _savedItems.length,
-                                separatorBuilder: (_, _) => const SizedBox.shrink(),
                                 itemBuilder: (ctx, i) {
                                   final item = _savedItems[i];
                                   return MarketplaceCard(
@@ -177,23 +199,25 @@ class _SavedListingsScreenState extends State<SavedListingsScreen> {
                                         ? () {
                                             Navigator.of(context).push(
                                               MaterialPageRoute(
-                                                builder: (_) => StoreProfileScreen(
-                                                  sellerPublicId: item.sellerPublicId!,
-                                                ),
+                                                builder: (_) =>
+                                                    StoreProfileScreen(
+                                                      sellerPublicId:
+                                                          item.sellerPublicId!,
+                                                    ),
                                               ),
                                             );
                                           }
                                         : null,
-                                    onToggleBookmark: () => _handleToggleBookmark(item),
+                                    onToggleBookmark: () =>
+                                        _handleToggleBookmark(item),
                                     onUpvote: () {},
                                   );
                                 },
                               ),
-                              const SizedBox(height: 32),
-                            ],
-                          ),
-                        ),
-                      ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
             ),
       ),

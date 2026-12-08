@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -34,6 +36,7 @@ class PostDetailScreen extends StatefulWidget {
   final ForumChannel? activeChannel;
   final List<ForumChannel>? availableChannels;
   final List<ForumFaculty>? availableFaculties;
+  final List<PostComment>? initialComments;
 
   const PostDetailScreen({
     super.key,
@@ -44,6 +47,7 @@ class PostDetailScreen extends StatefulWidget {
     this.activeChannel,
     this.availableChannels,
     this.availableFaculties,
+    this.initialComments,
   });
 
   @override
@@ -54,6 +58,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   late Post _post;
   late String _commentAlias;
   List<PostComment> _comments = [];
+  List<_FlatComment> _flatComments = const [];
   bool _isLoadingComments = true;
   bool _commentsLoadError = false;
   final TextEditingController _commentController = TextEditingController();
@@ -63,13 +68,36 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   String? _commentGifUrl;
   bool _isSendingComment = false;
 
+  List<_FlatComment> _flattenComments(List<PostComment> roots) {
+    final result = <_FlatComment>[];
+    void visit(List<PostComment> nodes, int depth) {
+      for (final node in nodes) {
+        result.add(_FlatComment(node, depth));
+        if (depth < 6 && node.children.isNotEmpty) {
+          visit(node.children, depth + 1);
+        }
+      }
+    }
+
+    visit(roots, 0);
+    return result;
+  }
+
   @override
   void initState() {
     super.initState();
     _post = widget.initialPost;
     _commentAlias = widget.activeAlias;
-    _loadFreshAlias();
-    _loadComments();
+    if (widget.initialComments != null) {
+      _comments = List<PostComment>.from(widget.initialComments!);
+      _flatComments = _flattenComments(_comments);
+      _isLoadingComments = false;
+      _commentsLoadError = false;
+      _post = _post.copyWith(commentsCount: _countCommentsTree(_comments));
+    } else {
+      _loadFreshAlias();
+      _loadComments();
+    }
   }
 
   Future<void> _loadFreshAlias() async {
@@ -111,6 +139,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (mounted) {
         setState(() {
           _comments = list;
+          _flatComments = _flattenComments(list);
           _post = _post.copyWith(commentsCount: _countCommentsTree(list));
           _isLoadingComments = false;
           _commentsLoadError = false;
@@ -423,6 +452,23 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
   }
 
+  Future<void> _handleReportComment(PostComment comment, String reason) async {
+    final ok = await ForumService.reportComment(
+      commentId: comment.id,
+      reason: reason,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Reporte enviado a moderación.'
+              : 'No se pudo enviar el reporte. Inténtalo de nuevo.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _handleDeleteComment(PostComment comment) async {
     final ok = await ForumService.softDeleteComment(comment.id);
     if (!mounted) return;
@@ -685,25 +731,43 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       body: Column(
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              child: MaxWidthContainer(
-                maxWidth: Responsive.isDesktop(context) ? 620 : 900,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Post Card Box (Reddit/X Modern Card)
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: panelColor,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: panelBorder, width: 0.9),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final maxContentW =
+                    Responsive.isDesktop(context) ? 620.0 : 900.0;
+                final effectiveW = math.min(constraints.maxWidth, maxContentW);
+                final horizontalPad =
+                    ((constraints.maxWidth - effectiveW) / 2).clamp(
+                      0.0,
+                      double.infinity,
+                    ) +
+                    16.0;
+
+                return CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPad,
+                        14,
+                        horizontalPad,
+                        0,
                       ),
-                      child: Column(
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Post Card Box (Reddit/X Modern Card)
+                            Container(
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: panelColor,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: panelBorder,
+                                  width: 0.9,
+                                ),
+                              ),
+                              child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Pinned badge if applicable
@@ -1321,7 +1385,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           ],
                         ),
                       )
-                    else if (_comments.isEmpty)
+                    else if (_comments.isEmpty) ...[
                       Container(
                         width: double.infinity,
                         decoration: BoxDecoration(
@@ -1335,40 +1399,45 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           description:
                               'Sé el primero en aportar a esta consulta estudiantil.',
                         ),
-                      )
-                    else
-                      Column(
-                        children: _comments.map((c) {
-                          return CommentItemWidget(
-                            key: ValueKey(c.id),
-                            comment: c,
-                            postAuthorUserId: _post.userId ?? '',
-                            onReply: _startReplyTo,
-                            onDelete: _handleDeleteComment,
-                            onReport: (comment, reason) async {
-                              final ok = await ForumService.reportComment(
-                                commentId: comment.id,
-                                reason: reason,
-                              );
-                              if (!mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    ok
-                                        ? 'Reporte enviado a moderación.'
-                                        : 'No se pudo enviar el reporte. Inténtalo de nuevo.',
-                                  ),
-                                ),
-                              );
-                            },
-                          );
-                        }).toList(),
                       ),
+                      const SizedBox(height: 14),
+                    ],
                   ],
                 ),
               ),
             ),
-          ),
+            if (!_isLoadingComments &&
+                !_commentsLoadError &&
+                _flatComments.isNotEmpty)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPad,
+                  0,
+                  horizontalPad,
+                  14,
+                ),
+                sliver: SliverList.builder(
+                  itemCount: _flatComments.length,
+                  itemBuilder: (ctx, index) {
+                    final entry = _flatComments[index];
+                    return CommentItemWidget(
+                      key: ValueKey(entry.comment.id),
+                      comment: entry.comment,
+                      depth: entry.depth,
+                      renderChildren: false,
+                      postAuthorUserId: _post.userId ?? '',
+                      onReply: _startReplyTo,
+                      onDelete: _handleDeleteComment,
+                      onReport: _handleReportComment,
+                    );
+                  },
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  ),
 
           // Bottom Reply Input Bar (X/Threads Style Composer)
           Container(
@@ -1511,7 +1580,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           child: TextField(
                             controller: _commentController,
                             focusNode: _commentFocusNode,
-                            onChanged: (_) => setState(() {}),
                             minLines: 1,
                             maxLines: 4,
                             style: TextStyle(
@@ -1559,40 +1627,43 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        IconButton(
-                          style: IconButton.styleFrom(
-                            backgroundColor: isDark
-                                ? ZanateColors.zanateEyeYellow
-                                : ZanateColors.zanateBlack,
-                            foregroundColor: isDark
-                                ? ZanateColors.zanateBlack
-                                : Colors.white,
-                            padding: const EdgeInsets.all(10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          icon: _isSendingComment
-                              ? SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: isDark
-                                        ? ZanateColors.zanateBlack
-                                        : Colors.white,
-                                  ),
-                                )
-                              : const PhosphorIcon(
-                                  PhosphorIconsBold.paperPlaneTilt,
-                                  size: 18,
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _commentController,
+                          builder: (context, value, _) {
+                            final canSend = !_isSendingComment &&
+                                (value.text.trim().isNotEmpty ||
+                                    _commentGifUrl != null);
+                            return IconButton(
+                              style: IconButton.styleFrom(
+                                backgroundColor: isDark
+                                    ? ZanateColors.zanateEyeYellow
+                                    : ZanateColors.zanateBlack,
+                                foregroundColor: isDark
+                                    ? ZanateColors.zanateBlack
+                                    : Colors.white,
+                                padding: const EdgeInsets.all(10),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
-                          onPressed:
-                              _isSendingComment ||
-                                  (_commentController.text.trim().isEmpty &&
-                                      _commentGifUrl == null)
-                              ? null
-                              : _sendComment,
+                              ),
+                              icon: _isSendingComment
+                                  ? SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: isDark
+                                            ? ZanateColors.zanateBlack
+                                            : Colors.white,
+                                      ),
+                                    )
+                                  : const PhosphorIcon(
+                                      PhosphorIconsBold.paperPlaneTilt,
+                                      size: 18,
+                                    ),
+                              onPressed: canSend ? _sendComment : null,
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -1605,4 +1676,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       ),
     );
   }
+}
+
+class _FlatComment {
+  final PostComment comment;
+  final int depth;
+
+  const _FlatComment(this.comment, this.depth);
 }

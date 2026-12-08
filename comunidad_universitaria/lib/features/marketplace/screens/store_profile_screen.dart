@@ -17,11 +17,13 @@ import 'product_detail_screen.dart';
 class StoreProfileScreen extends StatefulWidget {
   final String sellerPublicId;
   final SellerProfile? initialProfile;
+  final List<MarketplaceItem>? initialCatalog;
 
   const StoreProfileScreen({
     super.key,
     required this.sellerPublicId,
     this.initialProfile,
+    this.initialCatalog,
   });
 
   @override
@@ -38,7 +40,14 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
   void initState() {
     super.initState();
     _profile = widget.initialProfile;
-    _loadStoreData();
+    if (widget.initialCatalog != null) {
+      _catalog = List<MarketplaceItem>.from(widget.initialCatalog!);
+    }
+    if (widget.initialProfile != null && widget.initialCatalog != null) {
+      _isLoading = false;
+    } else {
+      _loadStoreData();
+    }
   }
 
   Future<void> _loadStoreData() async {
@@ -301,102 +310,105 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
         ),
         body: RefreshIndicator(
           onRefresh: _loadStoreData,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: isDesktop ? 1000 : double.infinity,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // 1. Store Header (Banner + Avatar + Info)
-                    _buildHeader(prof, isDark, theme),
-                    const SizedBox(height: 16),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final maxContentW = isDesktop ? 1000.0 : constraints.maxWidth;
+              final effectiveW = constraints.maxWidth < maxContentW
+                  ? constraints.maxWidth
+                  : maxContentW;
+              final horizontalPad = ((constraints.maxWidth - effectiveW) / 2)
+                  .clamp(0.0, double.infinity);
 
-                    // 2. Catalog Section
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              return CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: Semantics(
-                              header: true,
-                              child: Text(
-                                'Catálogo de publicaciones',
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
+                          // 1. Store Header (Banner + Avatar + Info)
+                          _buildHeader(prof, isDark, theme),
+                          const SizedBox(height: 16),
+
+                          // 2. Catalog Section Header
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Semantics(
+                                    header: true,
+                                    child: Text(
+                                      'Catálogo de publicaciones',
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 16,
+                                          ),
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${_catalog.length} disponibles',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: isDark
+                                        ? const Color(0xFF94A3B8)
+                                        : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${_catalog.length} disponibles',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark
-                                  ? const Color(0xFF94A3B8)
-                                  : const Color(0xFF64748B),
-                            ),
-                          ),
+                          const SizedBox(height: 12),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-
-                    if (_catalog.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 40),
-                        child: EmptyStateWidget(
-                          icon: PhosphorIconsRegular.storefront,
-                          title:
-                              'Esta tienda aún no tiene publicaciones activas',
-                          description:
-                              'Vuelve más tarde para descubrir nuevos productos o tutorías.',
-                        ),
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: isDesktop
-                            ? GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: _catalog.length,
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 3,
-                                      crossAxisSpacing: 14,
-                                      mainAxisSpacing: 14,
-                                      childAspectRatio: 0.76,
-                                    ),
-                                itemBuilder: (ctx, i) =>
-                                    _buildCatalogItem(_catalog[i]),
-                              )
-                            : GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                itemCount: _catalog.length,
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: 2,
-                                      crossAxisSpacing: 10,
-                                      mainAxisSpacing: 10,
-                                      childAspectRatio: 0.68,
-                                    ),
-                                itemBuilder: (ctx, i) =>
-                                    _buildCatalogItem(_catalog[i]),
-                              ),
+                  ),
+                  if (_catalog.isEmpty)
+                    SliverPadding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPad + 16,
                       ),
-                    const SizedBox(height: 32),
-                  ],
-                ),
-              ),
-            ),
+                      sliver: const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 40),
+                          child: EmptyStateWidget(
+                            icon: PhosphorIconsRegular.storefront,
+                            title:
+                                'Esta tienda aún no tiene publicaciones activas',
+                            description:
+                                'Vuelve más tarde para descubrir nuevos productos o tutorías.',
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPad + 16,
+                        0,
+                        horizontalPad + 16,
+                        32,
+                      ),
+                      sliver: SliverGrid.builder(
+                        itemCount: _catalog.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: isDesktop ? 3 : 2,
+                          crossAxisSpacing: isDesktop ? 14 : 10,
+                          mainAxisSpacing: isDesktop ? 14 : 10,
+                          childAspectRatio: isDesktop ? 0.76 : 0.68,
+                        ),
+                        itemBuilder: (ctx, i) => _buildCatalogItem(_catalog[i]),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),
