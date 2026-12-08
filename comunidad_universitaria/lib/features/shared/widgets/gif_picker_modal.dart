@@ -235,7 +235,6 @@ class _GifPickerModalState extends State<GifPickerModal> {
     final titleColor = ZanateColors.textPrimary(isDark);
     final subtleText = ZanateColors.textSecondary(isDark);
     final borderColor = ZanateColors.border(isDark);
-    final filteredGifs = _filteredGifs;
 
     return Container(
       height: height,
@@ -302,7 +301,6 @@ class _GifPickerModalState extends State<GifPickerModal> {
                 // Search field
                 TextField(
                   controller: _searchController,
-                  onChanged: (_) => setState(() {}),
                   style: TextStyle(fontSize: 13.5, color: titleColor),
                   decoration: InputDecoration(
                     hintText: 'Buscar GIFs...',
@@ -315,19 +313,20 @@ class _GifPickerModalState extends State<GifPickerModal> {
                       size: 18,
                       color: subtleText,
                     ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: Icon(
-                              PhosphorIconsRegular.x,
-                              size: 16,
-                              color: subtleText,
-                            ),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {});
-                            },
-                          )
-                        : null,
+                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _searchController,
+                      builder: (context, value, _) {
+                        if (value.text.isEmpty) return const SizedBox.shrink();
+                        return IconButton(
+                          icon: Icon(
+                            PhosphorIconsRegular.x,
+                            size: 16,
+                            color: subtleText,
+                          ),
+                          onPressed: () => _searchController.clear(),
+                        );
+                      },
+                    ),
                     filled: true,
                     fillColor: ZanateColors.surface(isDark),
                     isDense: true,
@@ -398,8 +397,12 @@ class _GifPickerModalState extends State<GifPickerModal> {
 
           // GIFs Grid
           Expanded(
-            child: filteredGifs.isEmpty
-                ? Center(
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, _, _) {
+                final filteredGifs = _filteredGifs;
+                if (filteredGifs.isEmpty) {
+                  return Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -417,8 +420,9 @@ class _GifPickerModalState extends State<GifPickerModal> {
                         ),
                       ],
                     ),
-                  )
-                : GridView.builder(
+                  );
+                }
+                return GridView.builder(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 8,
@@ -498,7 +502,9 @@ class _GifPickerModalState extends State<GifPickerModal> {
                         ),
                       );
                     },
-                  ),
+                  );
+              },
+            ),
           ),
         ],
       ),

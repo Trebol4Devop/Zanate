@@ -35,7 +35,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
-  bool _showMobileTopBar = true;
+  final ValueNotifier<bool> _showMobileTopBar = ValueNotifier<bool>(true);
   final Set<int> _visitedTabs = {0};
   static const List<int> _desktopScreenIndices = [0, 2, 3, 1];
 
@@ -46,6 +46,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    _showMobileTopBar.dispose();
     for (final focusNode in _desktopTabFocusNodes) {
       focusNode.dispose();
     }
@@ -235,7 +236,10 @@ class _AppShellState extends State<AppShell> {
       ),
     );
 
+    final mobileFab = isMobile ? _buildContextualFloatingActionButton() : null;
+
     return Scaffold(
+      extendBody: isMobile,
       appBar: isMobile
           ? null
           : AppBar(
@@ -319,25 +323,25 @@ class _AppShellState extends State<AppShell> {
           if (notification is ScrollUpdateNotification) {
             final dy = notification.scrollDelta ?? 0;
             if (dy > 2 && notification.metrics.pixels > 20) {
-              if (_showMobileTopBar) {
-                setState(() => _showMobileTopBar = false);
+              if (_showMobileTopBar.value) {
+                _showMobileTopBar.value = false;
               }
             } else if (dy < -2) {
-              if (!_showMobileTopBar) {
-                setState(() => _showMobileTopBar = true);
+              if (!_showMobileTopBar.value) {
+                _showMobileTopBar.value = true;
               }
             }
-            if (notification.metrics.pixels <= 10 && !_showMobileTopBar) {
-              setState(() => _showMobileTopBar = true);
+            if (notification.metrics.pixels <= 10 && !_showMobileTopBar.value) {
+              _showMobileTopBar.value = true;
             }
           } else if (notification is UserScrollNotification) {
             if (notification.direction == ScrollDirection.reverse &&
-                _showMobileTopBar &&
+                _showMobileTopBar.value &&
                 notification.metrics.pixels > 20) {
-              setState(() => _showMobileTopBar = false);
+              _showMobileTopBar.value = false;
             } else if (notification.direction == ScrollDirection.forward &&
-                !_showMobileTopBar) {
-              setState(() => _showMobileTopBar = true);
+                !_showMobileTopBar.value) {
+              _showMobileTopBar.value = true;
             }
           }
           return false;
@@ -349,18 +353,17 @@ class _AppShellState extends State<AppShell> {
                     color: ZanateColors.card(widget.isDarkMode),
                     child: SafeArea(
                       bottom: false,
-                      child: AnimatedSize(
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeInOut,
-                        alignment: Alignment.topCenter,
-                        child: ClipRect(
-                          child: _showMobileTopBar
-                              ? _buildMobileHeader(theme)
-                              : const SizedBox(
-                                  width: double.infinity,
-                                  height: 0,
-                                ),
-                        ),
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: _showMobileTopBar,
+                        child: _buildMobileHeader(theme),
+                        builder: (context, showBars, child) {
+                          return _MobileCollapsibleBar(
+                            visible: showBars,
+                            hiddenOffset: const Offset(0, -1),
+                            collapseLayoutHeight: true,
+                            child: child!,
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -368,70 +371,76 @@ class _AppShellState extends State<AppShell> {
                     child: MediaQuery.removePadding(
                       context: context,
                       removeTop: true,
-                      child: _buildIndexedStack(isMobile),
+                      child: RepaintBoundary(
+                        child: _buildIndexedStack(isMobile),
+                      ),
                     ),
                   ),
                 ],
               )
-            : _buildIndexedStack(isMobile),
+            : RepaintBoundary(child: _buildIndexedStack(isMobile)),
       ),
-      floatingActionButton: (isMobile && _showMobileTopBar)
-          ? _buildContextualFloatingActionButton()
-          : null,
+      floatingActionButton: mobileFab == null
+          ? null
+          : ValueListenableBuilder<bool>(
+              valueListenable: _showMobileTopBar,
+              child: mobileFab,
+              builder: (_, showBars, child) =>
+                  showBars ? child! : const SizedBox.shrink(),
+            ),
       bottomNavigationBar: !isMobile
           ? null
-          : AnimatedSize(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              alignment: Alignment.topCenter,
-              child: ClipRect(
-                child: _showMobileTopBar
-                    ? Container(
-                        height: 60,
-                        decoration: BoxDecoration(
-                          color: ZanateColors.card(widget.isDarkMode),
-                          border: Border(
-                            top: BorderSide(
-                              color: ZanateColors.border(widget.isDarkMode),
-                              width: 0.8,
-                            ),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _buildBottomNavItem(
-                              navIndex: 0,
-                              label: 'Foro',
-                              activeIcon: PhosphorIconsFill.chatsCircle,
-                              inactiveIcon: PhosphorIconsRegular.chatsCircle,
-                            ),
-                            _buildBottomNavItem(
-                              navIndex: 1,
-                              label: 'Grupos',
-                              activeIcon: PhosphorIconsFill.usersThree,
-                              inactiveIcon: PhosphorIconsRegular.usersThree,
-                            ),
-                            _buildBottomNavItem(
-                              navIndex: 2,
-                              label: 'Mapa',
-                              activeIcon: PhosphorIconsFill.mapTrifold,
-                              inactiveIcon: PhosphorIconsRegular.mapTrifold,
-                            ),
-                            _buildBottomNavItem(
-                              navIndex: 3,
-                              label: 'Marketplace',
-                              activeIcon: PhosphorIconsFill.shoppingBag,
-                              inactiveIcon: PhosphorIconsRegular.shoppingBag,
-                            ),
-                          ],
-                        ),
-                      )
-                    : const SizedBox(
-                        width: double.infinity,
-                        height: 0,
-                      ),
+          : ValueListenableBuilder<bool>(
+              valueListenable: _showMobileTopBar,
+              child: Container(
+                height: 60,
+                decoration: BoxDecoration(
+                  color: ZanateColors.card(widget.isDarkMode),
+                  border: Border(
+                    top: BorderSide(
+                      color: ZanateColors.border(widget.isDarkMode),
+                      width: 0.8,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    _buildBottomNavItem(
+                      navIndex: 0,
+                      label: 'Foro',
+                      activeIcon: PhosphorIconsFill.chatsCircle,
+                      inactiveIcon: PhosphorIconsRegular.chatsCircle,
+                    ),
+                    _buildBottomNavItem(
+                      navIndex: 1,
+                      label: 'Grupos',
+                      activeIcon: PhosphorIconsFill.usersThree,
+                      inactiveIcon: PhosphorIconsRegular.usersThree,
+                    ),
+                    _buildBottomNavItem(
+                      navIndex: 2,
+                      label: 'Mapa',
+                      activeIcon: PhosphorIconsFill.mapTrifold,
+                      inactiveIcon: PhosphorIconsRegular.mapTrifold,
+                    ),
+                    _buildBottomNavItem(
+                      navIndex: 3,
+                      label: 'Marketplace',
+                      activeIcon: PhosphorIconsFill.shoppingBag,
+                      inactiveIcon: PhosphorIconsRegular.shoppingBag,
+                    ),
+                  ],
+                ),
               ),
+              builder: (context, showBars, child) {
+                return _MobileCollapsibleBar(
+                  visible: showBars,
+                  hiddenOffset: const Offset(0, 1),
+                  collapseLayoutHeight: false,
+                  child: child!,
+                );
+              },
             ),
     );
   }
@@ -458,10 +467,10 @@ class _AppShellState extends State<AppShell> {
       child: InkWell(
         onTap: () {
           final screenIndex = _screenIndexForNavigation(navIndex);
+          _showMobileTopBar.value = true;
           setState(() {
             _currentIndex = screenIndex;
             _visitedTabs.add(screenIndex);
-            _showMobileTopBar = true;
           });
         },
         borderRadius: BorderRadius.circular(20),
@@ -681,5 +690,97 @@ class _AppShellState extends State<AppShell> {
 
   Widget? _buildContextualFloatingActionButton() {
     return null;
+  }
+}
+
+class _MobileCollapsibleBar extends StatefulWidget {
+  final bool visible;
+  final Offset hiddenOffset;
+  final bool collapseLayoutHeight;
+  final Widget child;
+
+  const _MobileCollapsibleBar({
+    required this.visible,
+    required this.hiddenOffset,
+    required this.collapseLayoutHeight,
+    required this.child,
+  });
+
+  @override
+  State<_MobileCollapsibleBar> createState() => _MobileCollapsibleBarState();
+}
+
+class _MobileCollapsibleBarState extends State<_MobileCollapsibleBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final CurvedAnimation _curved;
+  late final Animation<Offset> _slide;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+      value: widget.visible ? 1.0 : 0.0,
+    );
+    _curved = CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeInOut,
+    );
+    _slide = Tween<Offset>(
+      begin: widget.hiddenOffset,
+      end: Offset.zero,
+    ).animate(_curved);
+  }
+
+  @override
+  void didUpdateWidget(covariant _MobileCollapsibleBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.visible != oldWidget.visible) {
+      if (widget.visible) {
+        _controller.forward();
+      } else {
+        _controller.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: SlideTransition(
+        position: _slide,
+        child: widget.child,
+      ),
+      builder: (context, child) {
+        final hidden = _controller.isDismissed;
+        final content = widget.collapseLayoutHeight
+            ? ClipRect(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  heightFactor: _curved.value,
+                  child: child,
+                ),
+              )
+            : ClipRect(child: child);
+
+        return Offstage(
+          offstage: hidden,
+          child: IgnorePointer(
+            ignoring: !widget.visible,
+            child: content,
+          ),
+        );
+      },
+    );
   }
 }

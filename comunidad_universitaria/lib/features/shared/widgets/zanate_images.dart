@@ -1,8 +1,23 @@
 import 'package:flutter/material.dart';
 
+const List<int> _cacheExtentBuckets = [
+  96,
+  128,
+  192,
+  256,
+  384,
+  512,
+  768,
+  1024,
+  1280,
+  1600,
+  2048,
+];
+
 /// Calcula la dimensión física de decodificación (`cacheWidth` / `cacheHeight`)
-/// a partir de un tamaño lógico y el `devicePixelRatio` actual, acotada por
-/// [maxPhysicalExtent] para evitar decodificar bitmaps sobredimensionados en RAM.
+/// cuantizada por escalones a partir de un tamaño lógico y `devicePixelRatio`,
+/// acotada por [maxPhysicalExtent] para reutilizar claves de `ImageCache` y
+/// evitar decodificar bitmaps sobredimensionados en RAM.
 int? resolveImageCacheExtent(
   BuildContext context,
   double? logicalExtent, {
@@ -15,8 +30,16 @@ int? resolveImageCacheExtent(
   }
   final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
   final physical = (logicalExtent * dpr).round();
-  if (physical <= 0) return 1;
-  return physical.clamp(1, maxPhysicalExtent);
+  if (physical <= 0) {
+    return _cacheExtentBuckets.first.clamp(1, maxPhysicalExtent);
+  }
+  final capped = physical.clamp(1, maxPhysicalExtent);
+  for (final bucket in _cacheExtentBuckets) {
+    if (bucket >= capped) {
+      return bucket.clamp(1, maxPhysicalExtent);
+    }
+  }
+  return capped;
 }
 
 /// Convierte URLs completas de Giphy (`/giphy.gif`) a su variante ligera

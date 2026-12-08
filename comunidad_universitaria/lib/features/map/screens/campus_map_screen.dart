@@ -44,15 +44,16 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
   bool _isSearching = false;
   StreamSubscription<bool>? _connectivitySub;
   bool _isOnline = true;
+  late List<Map<String, dynamic>> _cachedLocations;
 
   @override
   void initState() {
     super.initState();
+    _rebuildCachedLocations();
     _communityRepo = SupabaseCampusCommunityRepository();
     _controller = UsacCampusMapController(
       communityRepository: _communityRepo,
     );
-    _controller.addListener(_onControllerChanged);
     _initConnectivity();
     _initMapData();
   }
@@ -87,30 +88,25 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
     _connectivitySub?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
-    _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     super.dispose();
   }
 
-  void _onControllerChanged() {
-    if (mounted) {
-      setState(() {});
-    }
-  }
+  List<Map<String, dynamic>> get _locations => _cachedLocations;
 
-  List<Map<String, dynamic>> get _locations {
+  void _rebuildCachedLocations() {
     final seenCoordinates = <String>{};
-    return USACConstants.campusBuildings.where((location) {
+    final campusId = _campusIdFor(_selectedCampus);
+    _cachedLocations = USACConstants.campusBuildings.where((location) {
       final latitude = location['latitude'];
       final longitude = location['longitude'];
       if (latitude is! num || longitude is! num) return false;
-      if (_selectedCampus != 'Todas' &&
-          location['sede_id'] != _campusIdFor(_selectedCampus)) {
+      if (_selectedCampus != 'Todas' && location['sede_id'] != campusId) {
         return false;
       }
       final coordinates = '$latitude,$longitude';
       return seenCoordinates.add(coordinates);
-    }).toList();
+    }).toList(growable: false);
   }
 
   String? _campusIdFor(String campus) => switch (campus) {
@@ -394,32 +390,10 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
           flex: 6,
           child: Stack(
             children: [
-              _buildMapCanvas(mapTheme),
+              RepaintBoundary(child: _buildMapCanvas(mapTheme)),
               _buildTopControls(theme, isDark, mapTheme),
-              if (_controller.selectedBuilding != null &&
-                  _controller.selectedBuilding!.floorsCount > 1)
-                Positioned(
-                  right: 16,
-                  bottom: 24,
-                  child: FloorSelector(
-                    floorsCount: _controller.selectedBuilding!.floorsCount,
-                    selectedFloor: _controller.selectedFloor,
-                    theme: mapTheme,
-                    onFloorSelected: (f) => _controller.selectFloor(f),
-                  ),
-                ),
-              if (_controller.currentRoute != null)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: TurnByTurnBanner(
-                    route: _controller.currentRoute!,
-                    trackingState: _controller.navigationTrackingState,
-                    theme: mapTheme,
-                    onClose: () => _controller.clearRoute(),
-                  ),
-                ),
+              _buildFloorSelectorOverlay(mapTheme, bottom: 24),
+              _buildRouteBannerOverlay(mapTheme),
             ],
           ),
         ),
@@ -544,38 +518,18 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
           child: Stack(
             children: [
               // Canvas de Mapa
-              Positioned.fill(child: _buildMapCanvas(mapTheme)),
+              Positioned.fill(
+                child: RepaintBoundary(child: _buildMapCanvas(mapTheme)),
+              ),
 
               // Controles Superiores Flotantes (Buscador, Modos de Ruta)
               _buildTopControls(theme, isDark, mapTheme),
 
               // Floor Selector flotante si hay edificio con pisos seleccionado
-              if (_controller.selectedBuilding != null &&
-                  _controller.selectedBuilding!.floorsCount > 1)
-                Positioned(
-                  right: 16,
-                  bottom: 120,
-                  child: FloorSelector(
-                    floorsCount: _controller.selectedBuilding!.floorsCount,
-                    selectedFloor: _controller.selectedFloor,
-                    theme: mapTheme,
-                    onFloorSelected: (f) => _controller.selectFloor(f),
-                  ),
-                ),
+              _buildFloorSelectorOverlay(mapTheme, bottom: 120),
 
               // Banner Turn-by-Turn cuando hay ruta activa
-              if (_controller.currentRoute != null)
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: TurnByTurnBanner(
-                    route: _controller.currentRoute!,
-                    trackingState: _controller.navigationTrackingState,
-                    theme: mapTheme,
-                    onClose: () => _controller.clearRoute(),
-                  ),
-                ),
+              _buildRouteBannerOverlay(mapTheme),
 
               // Draggable Bottom Sheet con Directorio de Edificios y Puntos
               DraggableScrollableSheet(
@@ -660,22 +614,73 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
     );
   }
 
+  Widget _buildFloorSelectorOverlay(
+    UsacMapTheme mapTheme, {
+    required double bottom,
+  }) {
+    return Positioned(
+      right: 16,
+      bottom: bottom,
+      child: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) {
+          final selected = _controller.selectedBuilding;
+          if (selected == null || selected.floorsCount <= 1) {
+            return const SizedBox.shrink();
+          }
+          return FloorSelector(
+            floorsCount: selected.floorsCount,
+            selectedFloor: _controller.selectedFloor,
+            theme: mapTheme,
+            onFloorSelected: (f) => _controller.selectFloor(f),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildRouteBannerOverlay(UsacMapTheme mapTheme) {
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) {
+          final route = _controller.currentRoute;
+          if (route == null) return const SizedBox.shrink();
+          return TurnByTurnBanner(
+            route: route,
+            trackingState: _controller.navigationTrackingState,
+            theme: mapTheme,
+            onClose: () => _controller.clearRoute(),
+          );
+        },
+      ),
+    );
+  }
+
   /// Mapa Canvas con UsacCampusMap
   Widget _buildMapCanvas(UsacMapTheme mapTheme) {
-    if (_controller.isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    return UsacCampusMap(
-      controller: _controller,
-      theme: mapTheme,
-      buildings: _controller.buildings,
-      onBuildingSelected: (b) {
-        if (b != null) _focusBuilding(b);
-      },
-      onPoiTapped: (p) => _focusPoi(p),
-      onUserLocationTap: (latlng) {
-        _controller.mapController.move(latlng, 17.5);
+    return ListenableBuilder(
+      listenable: _controller,
+      child: UsacCampusMap(
+        controller: _controller,
+        theme: mapTheme,
+        buildings: _controller.buildings,
+        onBuildingSelected: (b) {
+          if (b != null) _focusBuilding(b);
+        },
+        onPoiTapped: (p) => _focusPoi(p),
+        onUserLocationTap: (latlng) {
+          _controller.mapController.move(latlng, 17.5);
+        },
+      ),
+      builder: (context, mapWidget) {
+        if (_controller.isLoading) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return mapWidget!;
       },
     );
   }
@@ -686,7 +691,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
     bool isDark,
     UsacMapTheme mapTheme,
   ) {
-    final searchResults = _controller.searchResults;
 
     return SafeArea(
       top: false,
@@ -806,66 +810,75 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
             ),
 
             // Resultados de Búsqueda Desplegables
-            if (_isSearching && searchResults.isNotEmpty)
-              Container(
-                margin: const EdgeInsets.only(top: 6),
-                constraints: const BoxConstraints(maxHeight: 260),
-                decoration: BoxDecoration(
-                  color: ZanateColors.card(isDark),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: ZanateColors.border(isDark),
-                    width: 1.2,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.10),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+            if (_isSearching)
+              ListenableBuilder(
+                listenable: _controller,
+                builder: (context, _) {
+                  final searchResults = _controller.searchResults;
+                  if (searchResults.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Container(
+                    margin: const EdgeInsets.only(top: 6),
+                    constraints: const BoxConstraints(maxHeight: 260),
+                    decoration: BoxDecoration(
+                      color: ZanateColors.card(isDark),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: ZanateColors.border(isDark),
+                        width: 1.2,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.10),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  itemCount: searchResults.length,
-                  separatorBuilder: (_, _) => Divider(
-                    height: 1,
-                    color: ZanateColors.border(isDark),
-                  ),
-                  itemBuilder: (context, index) {
-                    final item = searchResults[index];
-                    return ListTile(
-                      dense: true,
-                      leading: PhosphorIcon(
-                        item.building != null
-                            ? PhosphorIconsRegular.buildings
-                            : PhosphorIconsRegular.mapPin,
-                        size: 20,
-                        color: isDark
-                            ? ZanateColors.zanateEyeYellow
-                            : ZanateColors.zanateBlack,
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      itemCount: searchResults.length,
+                      separatorBuilder: (_, _) => Divider(
+                        height: 1,
+                        color: ZanateColors.border(isDark),
                       ),
-                      title: Text(
-                        item.title,
-                        style: GoogleFonts.outfit(
-                          fontWeight: FontWeight.w700,
-                          color: ZanateColors.textPrimary(isDark),
-                        ),
-                      ),
-                      subtitle: Text(
-                        item.matchedAlias != null
-                            ? '${item.subtitle} · Alias: ${item.matchedAlias}'
-                            : item.subtitle,
-                        style: TextStyle(
-                          color: ZanateColors.textMuted(isDark),
-                          fontSize: 12,
-                        ),
-                      ),
-                      onTap: () => _onSearchResultSelected(item),
-                    );
-                  },
-                ),
+                      itemBuilder: (context, index) {
+                        final item = searchResults[index];
+                        return ListTile(
+                          dense: true,
+                          leading: PhosphorIcon(
+                            item.building != null
+                                ? PhosphorIconsRegular.buildings
+                                : PhosphorIconsRegular.mapPin,
+                            size: 20,
+                            color: isDark
+                                ? ZanateColors.zanateEyeYellow
+                                : ZanateColors.zanateBlack,
+                          ),
+                          title: Text(
+                            item.title,
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.w700,
+                              color: ZanateColors.textPrimary(isDark),
+                            ),
+                          ),
+                          subtitle: Text(
+                            item.matchedAlias != null
+                                ? '${item.subtitle} · Alias: ${item.matchedAlias}'
+                                : item.subtitle,
+                            style: TextStyle(
+                              color: ZanateColors.textMuted(isDark),
+                              fontSize: 12,
+                            ),
+                          ),
+                          onTap: () => _onSearchResultSelected(item),
+                        );
+                      },
+                    ),
+                  );
+                },
               ),
           ],
         ),
@@ -970,7 +983,13 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
               ChoiceChip(
                 label: Text(campus),
                 selected: _selectedCampus == campus,
-                onSelected: (_) => setState(() => _selectedCampus = campus),
+                onSelected: (_) {
+                  if (_selectedCampus == campus) return;
+                  setState(() {
+                    _selectedCampus = campus;
+                    _rebuildCachedLocations();
+                  });
+                },
                 showCheckmark: false,
                 visualDensity: compact ? VisualDensity.compact : null,
                 padding: compact

@@ -689,47 +689,49 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
   Widget _buildCatalogItem(MarketplaceItem item) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return InkWell(
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) =>
-                ProductDetailScreen(itemId: item.id, initialItem: item),
+    return RepaintBoundary(
+      child: InkWell(
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) =>
+                  ProductDetailScreen(itemId: item.id, initialItem: item),
+            ),
+          );
+        },
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          decoration: BoxDecoration(
+            color: ZanateColors.card(isDark),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: ZanateColors.border(isDark), width: 1.0),
           ),
-        );
-      },
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        decoration: BoxDecoration(
-          color: ZanateColors.card(isDark),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: ZanateColors.border(isDark), width: 1.0),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                color: ZanateColors.surface(isDark),
-                child: item.imageUrls.isNotEmpty
-                    ? ZanateNetworkImage(
-                        item.imageUrls.first,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const PhosphorIcon(
-                          PhosphorIconsRegular.image,
+          clipBehavior: Clip.hardEdge,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  color: ZanateColors.surface(isDark),
+                  child: item.imageUrls.isNotEmpty
+                      ? ZanateNetworkImage(
+                          item.imageUrls.first,
+                          logicalHeight: 160,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const PhosphorIcon(
+                            PhosphorIconsRegular.image,
+                            size: 28,
+                            color: ZanateColors.hintText,
+                          ),
+                        )
+                      : const PhosphorIcon(
+                          PhosphorIconsRegular.storefront,
                           size: 28,
                           color: ZanateColors.hintText,
                         ),
-                      )
-                    : const PhosphorIcon(
-                        PhosphorIconsRegular.storefront,
-                        size: 28,
-                        color: ZanateColors.hintText,
-                      ),
+                ),
               ),
-            ),
             Padding(
               padding: const EdgeInsets.all(8),
               child: Column(
@@ -771,6 +773,7 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

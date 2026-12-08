@@ -47,12 +47,15 @@ class DiscordMediaAttachment extends StatelessWidget {
 
     final containerBg = ZanateColors.surface(isDark);
     final borderColor = ZanateColors.border(isDark);
+    final isGif = imageUrl.toLowerCase().contains('.gif');
+    final displayUrl = isGif ? giphyPreviewUrl(imageUrl) : imageUrl;
 
-    final mediaCard = ConstrainedBox(
-      constraints: BoxConstraints(
-        maxWidth: maxWidth ?? double.infinity,
-        maxHeight: effectiveMaxHeight,
-      ),
+    final mediaCard = RepaintBoundary(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: maxWidth ?? double.infinity,
+          maxHeight: effectiveMaxHeight,
+        ),
       child: ClipRRect(
         borderRadius: radius,
         child: Container(
@@ -80,10 +83,10 @@ class DiscordMediaAttachment extends StatelessWidget {
                     child: SizedBox(
                       width: double.infinity,
                       child: ZanateNetworkImage(
-                        imageUrl,
+                        displayUrl,
                         width: double.infinity,
                         fit: BoxFit.contain,
-                        maxPhysicalExtent: 1200,
+                        maxPhysicalExtent: isGif ? 480 : 1200,
                         loadingBuilder: (context, child, loadingProgress) {
                       if (loadingProgress == null) return child;
                       return Container(
@@ -193,6 +196,7 @@ class DiscordMediaAttachment extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
 
