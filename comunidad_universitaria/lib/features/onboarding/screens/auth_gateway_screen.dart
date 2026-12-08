@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -401,6 +402,7 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
                   child: Image.asset(
                     'assets/images/zanate_logo.png',
                     fit: BoxFit.contain,
+                    cacheWidth: resolveImageCacheExtent(context, 80),
                     errorBuilder: (context, error, stackTrace) => Icon(
                       PhosphorIconsRegular.bird,
                       color: accentColor,
@@ -890,6 +892,11 @@ class _AuthBrandPanel extends StatelessWidget {
                           child: Image.asset(
                             'assets/images/zanate_logo.png',
                             fit: BoxFit.contain,
+                            cacheWidth: resolveImageCacheExtent(
+                              context,
+                              logoSize,
+                              maxPhysicalExtent: 800,
+                            ),
                             semanticLabel: 'Logo de Zanate',
                             errorBuilder: (context, error, stackTrace) => Icon(
                               PhosphorIconsRegular.bird,
@@ -978,6 +985,7 @@ class _AuthTrebolCreditBadge extends StatelessWidget {
           'assets/images/Logo Trébol Asociados_sinFondo.png',
           width: 24,
           height: 24,
+          cacheWidth: resolveImageCacheExtent(context, 24),
           fit: BoxFit.contain,
           color: fg,
           colorBlendMode: BlendMode.srcIn,

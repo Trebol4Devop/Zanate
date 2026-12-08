@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/categories.dart';
@@ -975,8 +976,9 @@ class _MySalesScreenState extends State<MySalesScreen> {
               ),
               clipBehavior: Clip.antiAlias,
               child: item.imageUrls.isNotEmpty
-                  ? Image.network(
+                  ? ZanateNetworkImage(
                       item.imageUrls.first,
+                      logicalWidth: 60,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const PhosphorIcon(
                         PhosphorIconsRegular.image,

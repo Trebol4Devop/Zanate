@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../../core/constants/zanate_colors.dart';
@@ -85,6 +86,7 @@ class ForumChannelSidebar extends StatelessWidget {
                     child: Image.asset(
                       activeServer.resolvedLogoAsset!,
                       fit: BoxFit.contain,
+                      cacheWidth: resolveImageCacheExtent(context, 28),
                       errorBuilder: (context, error, stackTrace) => Icon(
                         activeServer.icon,
                         size: 16,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -249,7 +250,7 @@ class GroupCard extends StatelessWidget {
                               child: Stack(
                                 children: [
                                   Positioned.fill(
-                                    child: Image.network(
+                                    child: ZanateNetworkImage(
                                       group.imageUrl!,
                                       width: double.infinity,
                                       height: displayHeight,

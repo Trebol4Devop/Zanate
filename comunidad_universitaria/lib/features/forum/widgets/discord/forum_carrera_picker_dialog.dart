@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../../core/constants/categories.dart';
@@ -379,6 +380,10 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                                   ? Image.asset(
                                       logoAsset,
                                       fit: BoxFit.contain,
+                                      cacheWidth: resolveImageCacheExtent(
+                                        context,
+                                        40,
+                                      ),
                                       errorBuilder: (context, error, stackTrace) => Icon(
                                         icon,
                                         color: color,

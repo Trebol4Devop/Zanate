@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
@@ -234,6 +235,7 @@ class _GifPickerModalState extends State<GifPickerModal> {
     final titleColor = ZanateColors.textPrimary(isDark);
     final subtleText = ZanateColors.textSecondary(isDark);
     final borderColor = ZanateColors.border(isDark);
+    final filteredGifs = _filteredGifs;
 
     return Container(
       height: height,
@@ -396,7 +398,7 @@ class _GifPickerModalState extends State<GifPickerModal> {
 
           // GIFs Grid
           Expanded(
-            child: _filteredGifs.isEmpty
+            child: filteredGifs.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -428,9 +430,9 @@ class _GifPickerModalState extends State<GifPickerModal> {
                           mainAxisSpacing: 10,
                           childAspectRatio: 1.3,
                         ),
-                    itemCount: _filteredGifs.length,
+                    itemCount: filteredGifs.length,
                     itemBuilder: (ctx, i) {
-                      final gif = _filteredGifs[i];
+                      final gif = filteredGifs[i];
                       return InkWell(
                         onTap: () {
                           widget.onGifSelected(gif.url);
@@ -442,9 +444,10 @@ class _GifPickerModalState extends State<GifPickerModal> {
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              Image.network(
-                                gif.url,
+                              ZanateNetworkImage(
+                                giphyPreviewUrl(gif.url),
                                 fit: BoxFit.cover,
+                                maxPhysicalExtent: 480,
                                 loadingBuilder: (ctx, child, progress) {
                                   if (progress == null) return child;
                                   return Container(

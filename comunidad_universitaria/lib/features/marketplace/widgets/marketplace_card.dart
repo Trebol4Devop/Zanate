@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
@@ -135,7 +136,7 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                               title:
                                   '${item.title} (${i + 1}/${item.imageUrls.length})',
                             ),
-                            child: Image.network(
+                            child: ZanateNetworkImage(
                               imgUrl,
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) =>

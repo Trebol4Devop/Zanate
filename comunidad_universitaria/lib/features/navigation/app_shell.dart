@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
+import '../shared/widgets/zanate_images.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
@@ -219,7 +220,7 @@ class _AppShellState extends State<AppShell> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildBrandMark(),
+          _buildBrandMark(context),
           const SizedBox(width: 10),
           Text(
             'Zanate',
@@ -519,7 +520,7 @@ class _AppShellState extends State<AppShell> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildBrandMark(),
+            _buildBrandMark(context),
             const SizedBox(width: 8),
             Text(
               'Zanate',
@@ -590,13 +591,14 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
-  Widget _buildBrandMark() {
+  Widget _buildBrandMark(BuildContext context) {
     return SizedBox(
       width: 48,
       height: 48,
       child: Image.asset(
         'assets/images/zanate_logo.png',
         fit: BoxFit.contain,
+        cacheWidth: resolveImageCacheExtent(context, 48),
         semanticLabel: 'Logo de Zanate',
       ),
     );

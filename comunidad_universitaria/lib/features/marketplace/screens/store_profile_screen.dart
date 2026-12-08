@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -445,7 +446,13 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
                     : null,
                 image: bannerUrl != null
                     ? DecorationImage(
-                        image: NetworkImage(bannerUrl),
+                        image: zanateResizedNetworkProvider(
+                          bannerUrl,
+                          context: context,
+                          logicalWidth: MediaQuery.sizeOf(
+                            context,
+                          ).width.clamp(320.0, 1000.0),
+                        ),
                         fit: BoxFit.cover,
                       )
                     : null,
@@ -476,8 +483,9 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
                 ),
                 child: ClipOval(
                   child: logoUrl != null && logoUrl.isNotEmpty
-                      ? Image.network(
+                      ? ZanateNetworkImage(
                           logoUrl,
+                          logicalWidth: 76,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => _buildAvatarFallback(prof),
                         )
@@ -706,7 +714,7 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
                 width: double.infinity,
                 color: ZanateColors.surface(isDark),
                 child: item.imageUrls.isNotEmpty
-                    ? Image.network(
+                    ? ZanateNetworkImage(
                         item.imageUrls.first,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => const PhosphorIcon(

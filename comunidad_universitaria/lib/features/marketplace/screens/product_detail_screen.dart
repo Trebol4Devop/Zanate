@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -662,9 +663,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             title:
                                 '${item.title} (${i + 1}/${item.imageUrls.length})',
                           ),
-                          child: Image.network(
+                          child: ZanateNetworkImage(
                             img,
                             fit: BoxFit.cover,
+                            maxPhysicalExtent: 1200,
                             errorBuilder: (context, error, stackTrace) =>
                                 const Center(
                                   child: Icon(
@@ -1369,7 +1371,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         width: double.infinity,
                         color: ZanateColors.surface(isDark),
                         child: other.imageUrls.isNotEmpty
-                            ? Image.network(
+                            ? ZanateNetworkImage(
                                 other.imageUrls.first,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) => const PhosphorIcon(
@@ -1488,7 +1490,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         width: double.infinity,
                         color: ZanateColors.surface(isDark),
                         child: rel.imageUrls.isNotEmpty
-                            ? Image.network(
+                            ? ZanateNetworkImage(
                                 rel.imageUrls.first,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) => const PhosphorIcon(

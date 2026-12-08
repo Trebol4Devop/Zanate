@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
@@ -1393,7 +1394,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                               height: 132,
                               color: ZanateColors.surface(isDark),
                               child: item.imageUrls.isNotEmpty
-                                  ? Image.network(
+                                  ? ZanateNetworkImage(
                                       item.imageUrls.first,
                                       fit: BoxFit.cover,
                                       errorBuilder: (ctx, err, stack) => Center(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/zanate_images.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../../core/constants/zanate_colors.dart';
 import '../../../shared/widgets/image_viewer_dialog.dart';
@@ -78,11 +79,12 @@ class DiscordMediaAttachment extends StatelessWidget {
                     constraints: BoxConstraints(maxHeight: effectiveMaxHeight),
                     child: SizedBox(
                       width: double.infinity,
-                      child: Image.network(
+                      child: ZanateNetworkImage(
                         imageUrl,
                         width: double.infinity,
                         fit: BoxFit.contain,
-                    loadingBuilder: (context, child, loadingProgress) {
+                        maxPhysicalExtent: 1200,
+                        loadingBuilder: (context, child, loadingProgress) {
                       if (loadingProgress == null) return child;
                       return Container(
                         width: double.infinity,

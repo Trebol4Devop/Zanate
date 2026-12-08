@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/zanate_images.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../../core/constants/zanate_colors.dart';
 import '../../models/discord_forum_models.dart';
@@ -208,6 +209,10 @@ class _ServerButton extends StatelessWidget {
                                     logoAsset,
                                     width: 36,
                                     height: 36,
+                                    cacheWidth: resolveImageCacheExtent(
+                                      context,
+                                      36,
+                                    ),
                                     fit: BoxFit.contain,
                                     errorBuilder: (context, error, stackTrace) => Icon(
                                       server.icon,

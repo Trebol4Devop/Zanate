@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:video_player/video_player.dart';
@@ -1136,10 +1137,11 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(14),
-                      child: Image.network(
-                        _selectedGifUrl!,
+                      child: ZanateNetworkImage(
+                        giphyPreviewUrl(_selectedGifUrl!),
                         width: double.infinity,
                         height: 160,
+                        logicalWidth: MediaQuery.sizeOf(context).width.clamp(280.0, 560.0),
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -1186,6 +1188,11 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                                 _pendingImage!.bytes,
                                 width: double.infinity,
                                 fit: BoxFit.fitWidth,
+                                cacheWidth: resolveImageCacheExtent(
+                                  context,
+                                  MediaQuery.sizeOf(context).width.clamp(280.0, 560.0),
+                                  maxPhysicalExtent: 1200,
+                                ),
                               ),
                             ),
                           ),

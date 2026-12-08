@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -1524,8 +1525,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Image.network(
-                                _commentGifUrl!,
+                              child: ZanateNetworkImage(
+                                giphyPreviewUrl(_commentGifUrl!),
                                 height: 60,
                                 width: 80,
                                 fit: BoxFit.cover,

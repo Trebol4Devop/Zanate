@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
@@ -587,6 +588,11 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                                 width: double.infinity,
                                 height: double.infinity,
                                 fit: BoxFit.cover,
+                                cacheWidth: resolveImageCacheExtent(
+                                  context,
+                                  MediaQuery.sizeOf(context).width.clamp(240.0, 480.0),
+                                  maxPhysicalExtent: 1024,
+                                ),
                               ),
                             ),
                           ),
