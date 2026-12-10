@@ -1,5 +1,5 @@
 -- =============================================================================
--- PEMTREE / Comunidad USAC · pgTAP Test: Groups & Marketplace RLS & Moderación
+-- PEMTREE / Zanate · pgTAP Test: Groups & Marketplace RLS & Moderación
 -- =============================================================================
 begin;
 
@@ -21,8 +21,8 @@ begin
     perform tests.create_supabase_user(v_user_a, 'user_a@test.com');
     perform tests.create_supabase_user(v_user_b, 'user_b@test.com');
     perform tests.create_supabase_user(v_user_mod, 'mod@test.com');
-    insert into public.profiles (id, full_name)
-    values (v_user_a, 'Vendedor de prueba')
+    insert into public.profiles (id)
+    values (v_user_a)
     on conflict (id) do nothing;
     update public.profiles
        set seller_verification_status = 'verified',
@@ -143,7 +143,8 @@ select throws_ok(
 select tests.authenticate_as('11111111-1111-1111-1111-111111111111');
 select lives_ok(
     $$insert into public.marketplace_items (
-        id, user_id, title, description, price, category, facultad, author_alias, status
+        id, user_id, title, description, price, category, facultad,
+        contact_whatsapp, author_alias, status
       ) values (
         '22222222-0000-0000-0000-000000000099',
         '11111111-1111-1111-1111-111111111111',
@@ -152,6 +153,7 @@ select lives_ok(
         85.0,
         'otros_articulos',
         '06',
+        '50255550101',
         'Compilador Desvelado',
         'available'
       )$$,

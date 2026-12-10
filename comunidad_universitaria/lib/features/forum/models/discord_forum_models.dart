@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/constants/categories.dart';
+
 class ForumServer {
   final String id;
   final String name;
@@ -12,6 +14,12 @@ class ForumServer {
   final int? memberCount;
   final bool isGroups;
   final String? logoAsset;
+  final String facultadNombre;
+  final bool showInRail;
+  final bool isSystem;
+  final String? parentId;
+  final String serverKind;
+  final String scopeKey;
 
   const ForumServer({
     required this.id,
@@ -25,7 +33,99 @@ class ForumServer {
     this.memberCount,
     this.isGroups = false,
     this.logoAsset,
+    this.facultadNombre = '',
+    this.showInRail = true,
+    this.isSystem = false,
+    this.parentId,
+    this.serverKind = 'career',
+    this.scopeKey = '',
   });
+
+  /// Construye un servidor desde un registro de `public.forum_servers`.
+  static ForumServer fromDbServer(Map<String, dynamic> row) {
+    final colorHex = (row['color_hex'] ?? '').toString();
+    return ForumServer(
+      id: row['id']?.toString() ?? '',
+      name: row['nombre']?.toString() ?? (row['id']?.toString() ?? ''),
+      shortCode: (row['short_code'] ?? '').toString(),
+      icon: serverIconForName(row['icon']?.toString()),
+      facultadId: (row['facultad_id'] ?? 'todas').toString(),
+      carreraId: (row['carrera_id'] ?? row['id'] ?? 'todas').toString(),
+      description: (row['descripcion'] ?? '').toString(),
+      color: parseHexColor(colorHex),
+      isGroups: row['is_groups'] == true,
+      logoAsset: (row['logo_asset'] as String?)?.trim().isEmpty == true
+          ? null
+          : row['logo_asset']?.toString(),
+      facultadNombre: (row['facultad_nombre'] ?? '').toString(),
+      showInRail: row['show_in_rail'] != false,
+      isSystem: row['is_system'] == true,
+      parentId: (row['parent_id'] as String?)?.trim().isEmpty == true
+          ? null
+          : row['parent_id']?.toString(),
+      serverKind: (row['server_kind'] ?? 'career').toString(),
+      scopeKey: (row['scope_key'] ?? row['id'] ?? '').toString(),
+    );
+  }
+
+  /// Mapea la clave de icono del catálogo a Material Icons.
+  static IconData serverIconForName(String? name) {
+    switch ((name ?? '').trim().toLowerCase()) {
+      case 'school':
+        return Icons.school;
+      case 'chat':
+        return Icons.chat;
+      case 'auto_stories':
+        return Icons.auto_stories;
+      case 'terminal':
+        return Icons.terminal;
+      case 'construction':
+        return Icons.construction;
+      case 'precision_manufacturing':
+        return Icons.precision_manufacturing;
+      case 'medical_services':
+        return Icons.medical_services;
+      case 'gavel':
+        return Icons.gavel;
+      case 'architecture':
+        return Icons.architecture;
+      case 'trending_up':
+        return Icons.trending_up;
+      case 'eco':
+        return Icons.eco;
+      case 'psychology':
+        return Icons.psychology;
+      case 'pets':
+        return Icons.pets;
+      case 'healing':
+        return Icons.healing;
+      case 'engineering':
+        return Icons.engineering;
+      case 'biotech':
+        return Icons.biotech;
+      case 'health_and_safety':
+        return Icons.health_and_safety;
+      case 'menu_book':
+        return Icons.menu_book;
+      case 'campaign_outlined':
+        return Icons.campaign_outlined;
+      case 'groups_outlined':
+        return Icons.groups_outlined;
+      case 'work_outline':
+        return Icons.work_outline;
+      case 'tag':
+      default:
+        return Icons.tag;
+    }
+  }
+
+  /// Convierte `#RRGGBB` a Color; cae al azul institucional si es inválido.
+  static Color parseHexColor(String hex) {
+    final value = hex.replaceAll('#', '').trim();
+    if (value.length != 6) return const Color(0xFF004B87);
+    final parsed = int.tryParse(value, radix: 16);
+    return parsed == null ? const Color(0xFF004B87) : Color(0xFF000000 | parsed);
+  }
 
   /// Resuelve la ruta del escudo o logotipo oficial de la facultad / carrera
   String? get resolvedLogoAsset {
@@ -392,6 +492,16 @@ class ForumChannel {
   final String description;
   final bool isSpecial;
 
+  /// Slug estable provisto por el catálogo `categorias_foro` (URL/analytics).
+  final String slug;
+
+  /// Clave de icono provista por el catálogo; se mapea a Material Icons.
+  final String? iconKey;
+
+  /// Los canales de sistema (p. ej. el agregador "Todas las áreas") no se
+  /// pueden eliminar desde Zanate-admin.
+  final bool isSystem;
+
   const ForumChannel({
     required this.id,
     required this.name,
@@ -400,13 +510,149 @@ class ForumChannel {
     required this.icon,
     required this.description,
     this.isSpecial = false,
+    this.slug = '',
+    this.iconKey,
+    this.isSystem = false,
   });
 
-  /// Factory that builds a ForumChannel directly from a `categorias_foro` database record
+  /// Factory que construye un ForumChannel desde un registro de `categorias_foro`.
+  ///
+  /// El backend es la fuente de verdad: nombre, descripción, slug e icono
+  /// llegan desde la base de datos. Solo se usa la definición base local como
+  /// respaldo cuando el canal histórico no trae metadatos.
   static ForumChannel fromDbCategory({
     required String id,
     required String nombre,
+    String? descripcion,
+    String? slug,
+    String? icon,
+    bool isSystem = false,
   }) {
+    final base = _baseForId(id, nombre);
+    final dbSlug = (slug ?? '').trim();
+    final dbDescription = (descripcion ?? '').trim();
+
+    return ForumChannel(
+      id: id,
+      name: dbSlug.isNotEmpty ? dbSlug : base.name,
+      label: nombre,
+      categoryId: id,
+      icon: iconForName(icon) ?? base.icon,
+      description: dbDescription.isNotEmpty ? dbDescription : base.description,
+      slug: dbSlug,
+      iconKey: icon,
+      isSystem: isSystem,
+    );
+  }
+
+  /// Mapea la clave de icono almacenada en `categorias_foro.icon` a Material.
+  static IconData? iconForName(String? name) {
+    switch ((name ?? '').trim().toLowerCase()) {
+      case 'tag':
+        return Icons.tag;
+      case 'chat_bubble_outline':
+        return Icons.chat_bubble_outline;
+      case 'school_outlined':
+        return Icons.school_outlined;
+      case 'record_voice_over_outlined':
+        return Icons.record_voice_over_outlined;
+      case 'folder_shared_outlined':
+        return Icons.folder_shared_outlined;
+      case 'schedule_outlined':
+        return Icons.schedule_outlined;
+      case 'sentiment_satisfied_outlined':
+        return Icons.sentiment_satisfied_outlined;
+      case 'mood_bad_outlined':
+        return Icons.mood_bad_outlined;
+      case 'terminal':
+        return Icons.terminal;
+      case 'menu_book':
+        return Icons.menu_book;
+      case 'campaign_outlined':
+        return Icons.campaign_outlined;
+      case 'groups_outlined':
+        return Icons.groups_outlined;
+      case 'work_outline':
+        return Icons.work_outline;
+      case 'search':
+        return Icons.search;
+      case 'check_circle':
+        return Icons.check_circle_outline;
+      case 'visibility_off':
+        return Icons.visibility_off_outlined;
+      case 'music_note':
+        return Icons.music_note_outlined;
+      case 'theater_comedy':
+        return Icons.theater_comedy_outlined;
+      case 'sports_soccer':
+        return Icons.sports_soccer_outlined;
+      case 'emoji_events':
+        return Icons.emoji_events_outlined;
+      case 'event':
+        return Icons.event_outlined;
+      case 'date_range':
+        return Icons.date_range_outlined;
+      case 'shopping_bag':
+        return Icons.shopping_bag_outlined;
+      case 'description':
+        return Icons.description_outlined;
+      case 'help_outline':
+        return Icons.help_outline;
+      case 'photo_library':
+        return Icons.photo_library_outlined;
+      case 'storage':
+        return Icons.storage_outlined;
+      case 'lan':
+        return Icons.lan_outlined;
+      case 'architecture':
+        return Icons.architecture_outlined;
+      case 'map':
+        return Icons.map_outlined;
+      case 'construction':
+        return Icons.construction_outlined;
+      case 'precision_manufacturing':
+        return Icons.precision_manufacturing_outlined;
+      case 'local_shipping':
+        return Icons.local_shipping_outlined;
+      case 'verified':
+        return Icons.verified_outlined;
+      case 'science':
+        return Icons.science_outlined;
+      case 'medical_services':
+        return Icons.medical_services_outlined;
+      case 'local_hospital':
+        return Icons.local_hospital_outlined;
+      case 'gavel':
+        return Icons.gavel_outlined;
+      case 'balance':
+        return Icons.balance_outlined;
+      case 'view_in_ar':
+        return Icons.view_in_ar_outlined;
+      case 'agriculture':
+        return Icons.agriculture_outlined;
+      case 'eco':
+        return Icons.eco_outlined;
+      case 'biotech':
+        return Icons.biotech_outlined;
+      case 'medication':
+        return Icons.medication_outlined;
+      case 'restaurant':
+        return Icons.restaurant_outlined;
+      case 'account_balance':
+        return Icons.account_balance_outlined;
+      case 'trending_up':
+        return Icons.trending_up;
+      case 'healing':
+        return Icons.healing_outlined;
+      case 'pets':
+        return Icons.pets_outlined;
+      default:
+        return null;
+    }
+  }
+
+  /// Definición base para canales históricos (fallback de metadatos).
+  static ForumChannel _baseForId(String id, String nombre) {
     switch (id) {
       case 'todos':
         return ForumChannel(
@@ -417,6 +663,16 @@ class ForumChannel {
           icon: Icons.tag,
           description:
               'Visualiza todas las consultas y aportes de esta carrera en un solo lugar.',
+        );
+      case 'general':
+        return ForumChannel(
+          id: id,
+          name: 'charla-general',
+          label: nombre,
+          categoryId: id,
+          icon: Icons.chat_bubble_outline,
+          description:
+              'Cafetería estudiantil, avisos generales y vida universitaria en la carrera.',
         );
       case 'prerrequisitos':
         return ForumChannel(
@@ -458,21 +714,11 @@ class ForumChannel {
           description:
               'Información de traslapes, cupos, secciones y asignación de laboratorios.',
         );
-      case 'general':
-        return ForumChannel(
-          id: id,
-          name: 'charla-general',
-          label: nombre,
-          categoryId: id,
-          icon: Icons.chat_bubble_outline,
-          description:
-              'Cafetería estudiantil, avisos generales y vida Zanate en la carrera.',
-        );
       default:
-        final slug = id.replaceAll('_', '-').toLowerCase();
+        final generatedSlug = id.replaceAll('_', '-').toLowerCase();
         return ForumChannel(
           id: id,
-          name: slug,
+          name: generatedSlug,
           label: nombre,
           categoryId: id,
           icon: Icons.tag,
@@ -527,6 +773,33 @@ class ForumChannel {
       icon: Icons.schedule_outlined,
       description:
           'Información de traslapes, cupos, secciones y asignación de laboratorios.',
+    ),
+    ForumChannel(
+      id: 'general',
+      name: 'charla-general',
+      label: 'Consultas Generales',
+      categoryId: 'general',
+      icon: Icons.chat_bubble_outline,
+      description:
+          'Cafetería estudiantil, avisos generales y vida universitaria en la carrera.',
+    ),
+    ForumChannel(
+      id: 'desahogo',
+      name: 'desahogo',
+      label: 'Desahogo',
+      categoryId: 'desahogo',
+      icon: Icons.sentiment_satisfied_outlined,
+      description:
+          'Espacio para compartir experiencias y desahogarse de la vida universitaria.',
+    ),
+    ForumChannel(
+      id: 'desmadre',
+      name: 'desmadre',
+      label: 'Desmadre USAC',
+      categoryId: 'desmadre',
+      icon: Icons.mood_bad_outlined,
+      description:
+          'Humor pesado, memes y desahogo. Se permiten groserías y chistes fuertes, pero no acoso dirigido ni doxxing.',
     ),
   ];
 
@@ -1443,5 +1716,66 @@ class PopularServerItem {
         score: 91.0,
       ),
     ];
+  }
+}
+
+
+/// Catálogo de espacios del foro cargado desde `public.forum_servers`.
+class ForumServerCatalog {
+  final List<ForumServer> rail;
+  final List<ForumServer> groups;
+  final List<ForumServer> picker;
+  final Map<String, List<ForumServer>> children;
+
+  const ForumServerCatalog({
+    required this.rail,
+    required this.groups,
+    required this.picker,
+    this.children = const {},
+  });
+
+  static ForumServerCatalog fallback() {
+    final rail = List<ForumServer>.from(ForumServer.defaultServers);
+    final picker = <ForumServer>[
+      ...rail.where((server) => !server.isGroups),
+    ];
+    final seen = picker.map((server) => server.id).toSet();
+
+    // Respaldo offline: replica el catálogo académico que administra el panel.
+    for (final faculty in USACConstants.facultades) {
+      final facultadId = faculty['id']?.toString() ?? 'todas';
+      final facultadNombre = faculty['nombre']?.toString() ?? '';
+      final careers = faculty['carreras'] as List<dynamic>? ?? const [];
+
+      for (final career in careers) {
+        final careerId = career['id']?.toString() ?? '';
+        if (careerId.isEmpty || careerId == 'todas' || seen.contains(careerId)) {
+          continue;
+        }
+        seen.add(careerId);
+        picker.add(
+          ForumServer(
+            id: careerId,
+            name: career['nombre']?.toString() ?? careerId,
+            shortCode: (career['codigo']?.toString() ?? '').isEmpty
+                ? careerId.toUpperCase()
+                : career['codigo'].toString(),
+            icon: Icons.tag,
+            facultadId: facultadId,
+            carreraId: careerId,
+            description: 'Espacio de discusión para ${career['nombre']}.',
+            facultadNombre: facultadNombre,
+            showInRail: false,
+          ),
+        );
+      }
+    }
+
+    return ForumServerCatalog(
+      rail: rail,
+      groups: List<ForumServer>.from(ForumServer.groupsSubservers),
+      picker: picker,
+      children: const {},
+    );
   }
 }

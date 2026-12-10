@@ -63,7 +63,7 @@ void main() {
 
         // Banner de cabecera
         expect(
-          find.text('Marketplace & Tutorías Estudiantiles'),
+          find.text('Marketplace Estudiantil'),
           findsOneWidget,
         );
         expect(
@@ -112,15 +112,31 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Marketplace & Tutorías Estudiantiles'),
+          find.text('Marketplace Estudiantil'),
           findsOneWidget,
         );
 
-        // En desktop hay un botón 'Publicar Anuncio' en el header banner además del FAB
+        // En desktop conserva botón 'Publicar Anuncio' en el banner además del botón 'Buscar'
         expect(find.text('Publicar Anuncio'), findsWidgets);
+        expect(find.text('Buscar'), findsOneWidget);
+        expect(find.text('Más recientes'), findsOneWidget);
 
-        // Dropdown de Sede y Facultad presentes
-        expect(find.byType(DropdownButtonFormField<String>), findsWidgets);
+        // Barra lateral contraíble con ubicación en mapa y accesos abajo
+        expect(find.text('Elegir ubicación en el mapa'), findsOneWidget);
+        expect(find.text('Productos guardados'), findsOneWidget);
+        expect(find.text('Mis ventas'), findsOneWidget);
+        expect(find.text('Configuración'), findsOneWidget);
+
+        // Se eliminaron los dropdowns de Sede/Facultad/Edificio
+        expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+
+        // Se puede contraer y expandir la barra lateral
+        await tester.tap(find.byTooltip('Contraer barra lateral'));
+        await tester.pumpAndSettle();
+        expect(find.text('Productos guardados'), findsNothing);
+        await tester.tap(find.byTooltip('Expandir barra lateral'));
+        await tester.pumpAndSettle();
+        expect(find.text('Productos guardados'), findsOneWidget);
       },
     );
 
@@ -137,13 +153,13 @@ void main() {
         await tester.pumpWidget(buildTestScreen());
         await tester.pumpAndSettle();
 
-        // Debe mostrar el EmptyStateWidget real
+        // Debe mostrar el EmptyStateWidget real sin botón de crear primera publicación
         expect(find.byType(EmptyStateWidget), findsOneWidget);
         expect(
           find.text('No hay publicaciones en esta categoría aún'),
           findsOneWidget,
         );
-        expect(find.text('Crear Primera Publicación'), findsOneWidget);
+        expect(find.text('Crear Primera Publicación'), findsNothing);
       },
     );
 
@@ -201,13 +217,14 @@ void main() {
         await tester.pumpAndSettle();
 
         // Sin un verificador real, no se abre el formulario ni se afirma que
-        // el usuario está habilitado para vender.
+        // el usuario está habilitado para vender. La ventana ofrece verificación
+        // automática, soporte y comerciante.
         expect(find.byType(CreateListingDialog), findsNothing);
-        expect(find.text('Verificación necesaria'), findsOneWidget);
-        expect(
-          find.textContaining('verificación institucional real'),
-          findsOneWidget,
-        );
+        expect(find.text('Verifica tu cuenta para publicar'), findsOneWidget);
+        expect(find.text('Verificación automática'), findsOneWidget);
+        expect(find.text('Contactar con soporte'), findsOneWidget);
+        expect(find.text('Comerciante del campus'), findsOneWidget);
+        expect(find.text('Ahora no'), findsOneWidget);
       },
     );
 

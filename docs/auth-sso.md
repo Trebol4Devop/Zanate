@@ -4,21 +4,20 @@ Arquitectura elegida: **un solo backend de identidad** y **SSO con Zanate como
 emisor**.
 
 - Proyecto Supabase (identidad única): `hfvsstkfqszpjrsrwhql` (nombre en el
-  dashboard: *PEMTREE*).
+  dashboard: _PEMTREE_).
 - Zanate (Flutter web, `https://zanate.pages.dev`): pantalla de login y
   consentimiento en `/auth/authorize`.
 - PEMTREE (React, `https://pemtree.netlify.app`): cliente SSO. Redirige a
   Zanate y recibe la sesión en `/auth/callback`.
 
-El proyecto `jsdshvnkbrkwobfhdysh` (*Comunidad_USAC*) **no** se usa para login.
-Sus migraciones y usuarios no están conectados a ninguna de las dos apps.
+El proyecto histórico `jsdshvnkbrkwobfhdysh` (_Comunidad_USAC_) está **deprecado** y **no** se usa para login ni migraciones. Todo el ecosistema opera de forma unificada sobre el proyecto oficial `hfvsstkfqszpjrsrwhql` (ver ADR-001).
 
 ## Flujo
 
 1. PEMTREE abre
    `https://zanate.pages.dev/auth/authorize?client_id=pemtree&redirect_uri=https%3A%2F%2Fpemtree.netlify.app%2Fauth%2Fcallback&state=...`.
-2. Zanate valida `client_id`, `redirect_uri` y muestra login (Google o
-   correo/contraseña) si no hay sesión.
+2. Zanate valida `client_id`, `redirect_uri` y, si no hay sesión, ofrece
+   únicamente iniciar sesión con Google.
 3. Tras el consentimiento, Zanate redirige al `redirect_uri` con
    `access_token`, `refresh_token` y `state` en el fragmento.
 4. PEMTREE valida el `state`, crea la sesión con `setSession`, limpia la URL y
@@ -26,7 +25,7 @@ Sus migraciones y usuarios no están conectados a ninguna de las dos apps.
 
 ## Configuración de Supabase Auth
 
-Dashboard → proyecto **PEMTREE** → *Authentication* → *URL Configuration*:
+Dashboard → proyecto **PEMTREE** → _Authentication_ → _URL Configuration_:
 
 - **Site URL**: `https://zanate.pages.dev`
 - **Redirect URLs**:
@@ -37,14 +36,14 @@ Dashboard → proyecto **PEMTREE** → *Authentication* → *URL Configuration*:
   - `http://localhost:5173/**` (PEMTREE local)
   - `comunidadusac://login-callback/` (app nativa)
 
-Proveedores → *Google*: ya está habilitado. El callback registrado en Google
+Proveedores → _Google_: ya está habilitado. El callback registrado en Google
 Cloud debe ser exactamente
 `https://hfvsstkfqszpjrsrwhql.supabase.co/auth/v1/callback`.
 
-Correo: `mailer_autoconfirm` está en `false`, así que un registro por
-correo/contraseña debe confirmar el email antes de iniciar sesión. La pantalla
-SSO ya muestra ese aviso. Si se quiere alta inmediata, hay que activar
-*Confirm email* en el dashboard (no recomendado) o configurar SMTP propio.
+El flujo actual de Zanate/PEMTREE usa únicamente Google para autenticarse.
+La configuración de confirmación de Email en Supabase no altera ese flujo; no se
+ofrece registro por correo/contraseña ni se envían códigos de confirmación.
+MFA / TOTP / AAL2 fue retirado definitivamente de la arquitectura (ver ADR-003).
 
 > El MCP de Supabase disponible en este entorno solo expone herramientas de
 > base de datos (SQL, migraciones, ramas, logs). No permite leer ni escribir la
@@ -65,7 +64,7 @@ También acepta `SUPABASE_PROJECT_REF` si algún día cambia el proyecto.
 
 ## Variables de entorno
 
-PEMTREE (Netlify → *Site configuration* → *Environment variables*):
+PEMTREE (Netlify → _Site configuration_ → _Environment variables_):
 
 - `VITE_COMMUNITY_AUTH_URL=https://zanate.pages.dev`
 - `VITE_SUPABASE_URL=https://hfvsstkfqszpjrsrwhql.supabase.co`

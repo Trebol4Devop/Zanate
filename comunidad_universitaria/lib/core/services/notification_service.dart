@@ -4,6 +4,12 @@ import '../models/notification_item.dart';
 import 'supabase_service.dart';
 
 class NotificationService {
+  static const String _userNotificationsColumns =
+      'id, user_id, type, title, body, actor_alias, post_id, comment_id, read_at, push_sent_at, created_at';
+
+  static const String _notificationPreferencesColumns =
+      'user_id, comment_enabled, reply_enabled, like_enabled, new_post_enabled, carreras, created_at, updated_at';
+
   /// Obtiene la bandeja de notificaciones del usuario autenticado actual.
   static Future<List<NotificationItem>> fetchNotifications({
     int limit = 25,
@@ -15,7 +21,7 @@ class NotificationService {
     try {
       final res = await SupabaseService.client
           .from('user_notifications')
-          .select('*')
+          .select(_userNotificationsColumns)
           .eq('user_id', uid)
           .order('created_at', ascending: false)
           .limit(limit);
@@ -100,15 +106,18 @@ class NotificationService {
     try {
       final res = await SupabaseService.client
           .from('notification_preferences')
-          .select('*')
+          .select(_notificationPreferencesColumns)
           .eq('user_id', uid)
           .maybeSingle();
 
+      final carreras = await _fetchCareerPreferences(uid);
+
       if (res != null) {
-        return NotificationPreferences.fromMap(Map<String, dynamic>.from(res));
+        return NotificationPreferences.fromMap(
+          Map<String, dynamic>.from(res),
+        ).copyWith(carreras: carreras);
       }
 
-      // Si no existe, crear registro por defecto
       final defaultPrefs = NotificationPreferences(userId: uid);
       await SupabaseService.client
           .from('notification_preferences')
@@ -130,10 +139,43 @@ class NotificationService {
       await SupabaseService.client
           .from('notification_preferences')
           .upsert(prefs.toMap());
+      await _saveCareerPreferences(uid, prefs.carreras);
       return true;
     } catch (e) {
       debugPrint('Error guardando preferencias de notificación: $e');
       return false;
     }
+  }
+
+  static Future<List<String>> _fetchCareerPreferences(String uid) async {
+    try {
+      final res = await SupabaseService.client
+          .from('notification_preference_carreras')
+          .select('carrera_id')
+          .eq('user_id', uid);
+      return (res as List<dynamic>)
+          .map((row) => row['carrera_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> _saveCareerPreferences(
+    String uid,
+    List<String> carreras,
+  ) async {
+    await SupabaseService.client
+        .from('notification_preference_carreras')
+        .delete()
+        .eq('user_id', uid);
+    if (carreras.isEmpty) return;
+    await SupabaseService.client
+        .from('notification_preference_carreras')
+        .insert([
+          for (final carrera in carreras)
+            {'user_id': uid, 'carrera_id': carrera},
+        ]);
   }
 }

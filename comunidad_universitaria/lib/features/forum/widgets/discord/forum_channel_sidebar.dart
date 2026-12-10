@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/zanate_images.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../../core/constants/zanate_colors.dart';
-import '../../../shared/widgets/settings_bottom_sheet.dart';
+import '../../../shared/screens/settings_screen.dart';
 import '../../models/discord_forum_models.dart';
 
 class ForumChannelSidebar extends StatelessWidget {
   final ForumServer activeServer;
   final ForumChannel activeChannel;
   final List<ForumChannel>? channels;
+  final List<ForumServer> subservers;
+  final ForumServer? activeSubserver;
+  final Function(ForumServer)? onSelectSubserver;
   final Function(ForumChannel) onSelectChannel;
   final VoidCallback? onAddServer;
+  final VoidCallback? onSearch;
+  final bool hasActiveSearch;
   final String? activeAlias;
   final Function(String)? onAliasChanged;
   final VoidCallback? onToggleTheme;
@@ -19,8 +26,13 @@ class ForumChannelSidebar extends StatelessWidget {
     required this.activeServer,
     required this.activeChannel,
     this.channels,
+    this.subservers = const [],
+    this.activeSubserver,
+    this.onSelectSubserver,
     required this.onSelectChannel,
     this.onAddServer,
+    this.onSearch,
+    this.hasActiveSearch = false,
     this.activeAlias,
     this.onAliasChanged,
     this.onToggleTheme,
@@ -30,9 +42,8 @@ class ForumChannelSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final background = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor =
-        isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder;
+    final background = ZanateColors.card(isDark);
+    final borderColor = ZanateColors.border(isDark);
 
     final channelList =
         channels ??
@@ -47,9 +58,9 @@ class ForumChannelSidebar extends StatelessWidget {
         children: [
           // Cabecera del servidor activo
           Container(
-            height: 62,
+            constraints: const BoxConstraints(minHeight: 62),
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(
               border: Border(
@@ -65,16 +76,17 @@ class ForumChannelSidebar extends StatelessWidget {
                     margin: const EdgeInsets.only(right: 10),
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF26282B) : Colors.white,
+                      color: ZanateColors.surface(isDark),
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
-                        color: isDark ? const Color(0xFF383A40) : const Color(0xFFE2E8F0),
+                        color: ZanateColors.border(isDark),
                         width: 1,
                       ),
                     ),
                     child: Image.asset(
                       activeServer.resolvedLogoAsset!,
                       fit: BoxFit.contain,
+                      cacheWidth: resolveImageCacheExtent(context, 28),
                       errorBuilder: (context, error, stackTrace) => Icon(
                         activeServer.icon,
                         size: 16,
@@ -92,13 +104,11 @@ class ForumChannelSidebar extends StatelessWidget {
                         activeServer.name
                             .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
                             .trim(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
+                        style: GoogleFonts.outfit(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
                           letterSpacing: -0.2,
-                          color: isDark ? Colors.white : ZanateColors.zanateDark,
+                          color: isDark ? Colors.white : ZanateColors.zanateBlack,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -111,7 +121,7 @@ class ForumChannelSidebar extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                           color: isDark
                               ? const Color(0xFF94A3B8)
-                              : Colors.blueGrey.shade400,
+                              : ZanateColors.mutedText,
                         ),
                       ),
                     ],
@@ -127,8 +137,24 @@ class ForumChannelSidebar extends StatelessWidget {
               primary: false,
               padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
               children: [
+                if (subservers.isNotEmpty) ...[
+                  _sectionLabel(
+                    activeServer.serverKind == 'general' ? 'TEMAS' : 'CARRERAS',
+                    isDark,
+                  ),
+                  const SizedBox(height: 6),
+                  for (final subserver in subservers)
+                    _subserverTile(
+                      subserver,
+                      activeSubserver?.id == subserver.id,
+                      isDark,
+                    ),
+                  const SizedBox(height: 18),
+                ],
                 _sectionLabel(
-                  activeServer.isGroups ? 'GRUPOS' : 'CANALES',
+                  activeServer.isGroups
+                      ? 'GRUPOS'
+                      : (subservers.isEmpty ? 'CANALES' : 'CANALES DE LA CARRERA'),
                   isDark,
                 ),
                 const SizedBox(height: 6),
@@ -167,13 +193,11 @@ class ForumChannelSidebar extends StatelessWidget {
     bool isDark,
     Color borderColor,
   ) {
-    final foreground = isDark ? Colors.white : ZanateColors.zanateDark;
-    final muted = isDark ? const Color(0xFF94A3B8) : Colors.blueGrey.shade600;
-    final bgTile = isDark ? const Color(0xFF0F172A) : ZanateColors.surfaceBg;
+    final muted = ZanateColors.textMuted(isDark);
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
+        color: ZanateColors.bg(isDark),
         border: Border(top: BorderSide(color: borderColor, width: 0.8)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -182,72 +206,76 @@ class ForumChannelSidebar extends StatelessWidget {
           Expanded(
             child: Tooltip(
               message: 'Agregar servidor',
-              child: InkWell(
-                onTap: onAddServer,
+              child: Material(
+                color: ZanateColors.zanateEyeYellow,
                 borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  height: 40,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: bgTile,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: borderColor, width: 0.8),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      PhosphorIcon(
-                        PhosphorIconsRegular.plus,
-                        size: 16,
-                        color: foreground,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          'Agregar servidor',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: foreground,
+                child: InkWell(
+                  onTap: onAddServer,
+                  borderRadius: BorderRadius.circular(12),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 40),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          PhosphorIcon(
+                            PhosphorIconsBold.plus,
+                            size: 16,
+                            color: ZanateColors.zanateBlack,
                           ),
-                        ),
+                          SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'Agregar servidor',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: ZanateColors.zanateBlack,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          Tooltip(
-            message: 'Configuración y Perfil',
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () => SettingsBottomSheet.show(
-                  context,
-                  activeAlias: activeAlias ?? 'Estudiante',
-                  onAliasChanged: onAliasChanged ?? (_) {},
-                  onToggleTheme: onToggleTheme,
-                ),
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: bgTile,
-                    border: Border.all(color: borderColor, width: 0.8),
-                  ),
-                  child: Center(
-                    child: PhosphorIcon(
-                      PhosphorIconsRegular.gear,
-                      size: 20,
-                      color: muted,
-                    ),
-                  ),
-                ),
+          const SizedBox(width: 4),
+          if (onSearch != null) ...[
+            IconButton(
+              tooltip: 'Buscar en el foro',
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 38, height: 38),
+              onPressed: onSearch,
+              icon: PhosphorIcon(
+                PhosphorIconsRegular.magnifyingGlass,
+                size: 20,
+                color: hasActiveSearch
+                    ? (isDark
+                          ? ZanateColors.zanateEyeYellow
+                          : ZanateColors.zanateBlack)
+                    : muted,
               ),
+            ),
+            const SizedBox(width: 2),
+          ],
+          IconButton(
+            tooltip: 'Configuración y Perfil',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 38, height: 38),
+            onPressed: () => SettingsScreen.show(
+              context,
+              activeAlias: activeAlias ?? 'Estudiante',
+              onAliasChanged: onAliasChanged ?? (_) {},
+              onToggleTheme: onToggleTheme,
+            ),
+            icon: PhosphorIcon(
+              PhosphorIconsRegular.gear,
+              size: 20,
+              color: muted,
             ),
           ),
         ],
@@ -270,6 +298,54 @@ class ForumChannelSidebar extends StatelessWidget {
     );
   }
 
+  Widget _subserverTile(ForumServer server, bool isActive, bool isDark) {
+    final activeBg = isDark
+        ? ZanateColors.zanateEyeYellow.withValues(alpha: 0.20)
+        : ZanateColors.zanateEyeYellow.withValues(alpha: 0.28);
+    final activeTextColor = isDark ? Colors.white : ZanateColors.zanateBlack;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: isActive ? activeBg : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onSelectSubserver == null
+              ? null
+              : () => onSelectSubserver!(server),
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            child: Row(
+              children: [
+                Icon(
+                  server.icon,
+                  size: 16,
+                  color: isActive ? activeTextColor : server.color,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    server.name,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                      color: isActive
+                          ? activeTextColor
+                          : (isDark
+                                ? const Color(0xFFCBD5E1)
+                                : ZanateColors.subtleText),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _channelTile(
     ForumChannel channel,
     bool isActive,
@@ -277,15 +353,15 @@ class ForumChannelSidebar extends StatelessWidget {
     bool isDark,
   ) {
     final activeBg = isDark
-        ? ZanateColors.zanateAccent.withValues(alpha: 0.25)
-        : ZanateColors.zanateAccent.withValues(alpha: 0.10);
-    final activeTextColor = isDark ? Colors.white : ZanateColors.zanateDark;
+        ? ZanateColors.zanateEyeYellow.withValues(alpha: 0.20)
+        : ZanateColors.zanateEyeYellow.withValues(alpha: 0.28);
+    final activeTextColor = isDark ? Colors.white : ZanateColors.zanateBlack;
     final inactiveTextColor =
-        isDark ? const Color(0xFF94A3B8) : Colors.blueGrey.shade700;
+        isDark ? const Color(0xFF94A3B8) : ZanateColors.subtleText;
 
     final iconColor = isActive
-        ? ZanateColors.zanateAccent
-        : (isDark ? const Color(0xFF64748B) : Colors.blueGrey.shade500);
+        ? (isDark ? ZanateColors.zanateEyeYellow : ZanateColors.zanateBlack)
+        : (isDark ? const Color(0xFF64748B) : ZanateColors.mutedText);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -307,9 +383,7 @@ class ForumChannelSidebar extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    channel.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    channel.label.isNotEmpty ? channel.label : channel.name,
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight:

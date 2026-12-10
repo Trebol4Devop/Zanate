@@ -25,11 +25,12 @@ jobs:
 
     env:
       # Version usada en desarrollo; evita que un cambio de `stable` rompa el build.
-      FLUTTER_VERSION: '3.47.4'
+      FLUTTER_VERSION: '3.50.1'
       # Opcionales: si no existen como Repository variables se usan los valores
       # por defecto de lib/core/config/supabase_config.dart.
       SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      BILLING_WORKER_URL: ${{ vars.BILLING_WORKER_URL || 'https://comunidad-usac-billing.carlosdelcidramirez.workers.dev' }}
 
     steps:
       - name: Checkout del repositorio
@@ -46,6 +47,14 @@ jobs:
         working-directory: comunidad_universitaria
         run: flutter pub get
 
+      - name: Análisis estático
+        working-directory: comunidad_universitaria
+        run: flutter analyze --no-fatal-infos
+
+      - name: Pruebas unitarias
+        working-directory: comunidad_universitaria
+        run: flutter test --no-pub
+
       - name: Compilar web (release)
         working-directory: comunidad_universitaria
         run: |
@@ -55,6 +64,9 @@ jobs:
           fi
           if [[ -n "$SUPABASE_ANON_KEY" ]]; then
             defines+=("--dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY")
+          fi
+          if [[ -n "$BILLING_WORKER_URL" ]]; then
+            defines+=("--dart-define=BILLING_WORKER_URL=$BILLING_WORKER_URL")
           fi
           flutter build web --release "${defines[@]}"
 

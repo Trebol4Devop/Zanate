@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:comunidad_universitaria/core/services/forum_server_preferences_service.dart';
 import 'package:comunidad_universitaria/features/forum/models/discord_forum_models.dart';
@@ -42,11 +43,14 @@ void main() {
       'Los canales del foro están alineados con las categorías disponibles',
       () {
         final channels = ForumChannel.defaultChannels;
-        expect(channels.length, 5);
+        expect(channels.length, 8);
         expect(
           channels.any((channel) => channel.name == 'todos-los-temas'),
           isTrue,
         );
+        expect(channels.any((channel) => channel.id == 'general'), isTrue);
+        expect(channels.any((channel) => channel.id == 'desahogo'), isTrue);
+        expect(channels.any((channel) => channel.id == 'desmadre'), isTrue);
         expect(
           channels.any((channel) => channel.name == 'dudas-y-pensum'),
           isTrue,
@@ -81,6 +85,19 @@ void main() {
       );
       expect(channel.name, 'dudas-y-pensum');
       expect(channel.label, 'Prerrequisitos & Pensum');
+
+      // El backend manda: nombre visible, descripción, slug e icono desde DB.
+      final adminChannel = ForumChannel.fromDbCategory(
+        id: 'becas',
+        nombre: 'Becas y Financiamiento',
+        descripcion: 'Convocatorias y apoyo económico.',
+        slug: 'becas-y-financiamiento',
+        icon: 'campaign_outlined',
+      );
+      expect(adminChannel.id, 'becas');
+      expect(adminChannel.name, 'becas-y-financiamiento');
+      expect(adminChannel.description, 'Convocatorias y apoyo económico.');
+      expect(adminChannel.icon, Icons.campaign_outlined);
     });
 
     test(
@@ -130,7 +147,7 @@ void main() {
         expect(find.byTooltip('Todas las Facultades'), findsOneWidget);
         expect(find.byTooltip('Grupos de Estudio'), findsNothing);
         expect(find.byTooltip('Agregar servidor'), findsOneWidget);
-        expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
+        expect(find.byIcon(PhosphorIconsRegular.gear), findsOneWidget);
         expect(find.text('Alias oculto'), findsNothing);
         expect(find.text('CANALES'), findsOneWidget);
       },
@@ -175,7 +192,7 @@ void main() {
       expect(find.byType(Dialog), findsNothing);
 
       final savedServers = await ForumServerPreferencesService.load();
-      expect(savedServers.any((server) => server.id != 'todas'), isTrue);
+      expect(savedServers, isEmpty);
       expect(
         find.descendant(
           of: find.byType(ForumChannelSidebar),
@@ -183,11 +200,6 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        savedServers.any((server) => server.carreraId == '05-00-01'),
-        isTrue,
-      );
-      expect(savedServers.any((server) => server.isGroups), isFalse);
     });
 
     testWidgets(
@@ -207,20 +219,71 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(
-          find.text('Todas las Facultades · todos-los-temas'),
-          findsOneWidget,
-        );
+        // Título en doble línea igual que en móvil: servidor arriba, canal abajo.
+        expect(find.text('TODAS LAS FACULTADES'), findsOneWidget);
+        expect(find.text('todos-los-temas'), findsWidgets);
         expect(find.textContaining('#todos-los-temas'), findsNothing);
         expect(find.text('Crear Primera Publicación'), findsNothing);
 
-        await tester.tap(find.text('catedraticos-opiniones'));
+        await tester.tap(find.text('catedraticos-opiniones').first);
         await tester.pumpAndSettle();
-        expect(
-          find.text('Todas las Facultades · catedraticos-opiniones'),
-          findsOneWidget,
-        );
+        expect(find.text('TODAS LAS FACULTADES'), findsOneWidget);
+        expect(find.text('catedraticos-opiniones'), findsWidgets);
         expect(find.textContaining('#catedraticos-opiniones'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'En móvil el buscador está en el menú desplegable entre Agregar servidor y Configuración',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: ForumScreen(
+              activeAlias: 'Estudiante',
+              onAliasChanged: _ignoreAlias,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.widgetWithText(TextField, 'Buscar publicaciones...'),
+          findsNothing,
+        );
+
+        await tester.tap(find.byIcon(PhosphorIconsRegular.list));
+        await tester.pumpAndSettle();
+
+        final addServerFinder = find.byTooltip('Agregar servidor');
+        final searchButtonFinder = find.byTooltip('Buscar en el foro');
+        final settingsFinder = find.byTooltip('Configuración y Perfil');
+
+        expect(addServerFinder, findsOneWidget);
+        expect(searchButtonFinder, findsOneWidget);
+        expect(settingsFinder, findsOneWidget);
+
+        final addServerX = tester.getCenter(addServerFinder).dx;
+        final searchX = tester.getCenter(searchButtonFinder).dx;
+        final settingsX = tester.getCenter(settingsFinder).dx;
+        expect(addServerX, lessThan(searchX));
+        expect(searchX, lessThan(settingsX));
+
+        await tester.tap(searchButtonFinder);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.enterText(
+          find.widgetWithText(TextField, 'Buscar publicaciones...'),
+          'parcial',
+        );
+        await tester.tap(find.text('Buscar'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(AlertDialog), findsNothing);
       },
     );
 
@@ -241,7 +304,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byIcon(Icons.menu));
+        await tester.tap(find.byIcon(PhosphorIconsRegular.list));
         await tester.pumpAndSettle();
         expect(find.byType(ForumServerRail), findsOneWidget);
         expect(find.byType(ForumChannelSidebar), findsOneWidget);

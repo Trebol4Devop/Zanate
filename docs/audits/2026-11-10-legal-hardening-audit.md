@@ -11,7 +11,7 @@
 
 ## 1. Resumen Ejecutivo y Alcance
 
-La presente auditoría de Red Team evalúa las medidas de endurecimiento técnico y legal implementadas en la plataforma Zanate PEMTREE / Comunidad USAC, en cumplimiento de los estándares de anonimato, preservación de evidencia (90 días), puerto seguro de intermediarios (Art. 3) y tipificación de delitos informáticos (Art. 12, 13, 14, 16, 20 y 21).
+La presente auditoría de Red Team evalúa las medidas de endurecimiento técnico y legal implementadas en la plataforma universitaria PEMTREE / Zanate, en cumplimiento de los estándares de anonimato, preservación de evidencia (90 días), puerto seguro de intermediarios (Art. 3) y tipificación de delitos informáticos (Art. 12, 13, 14, 16, 20 y 21).
 
 ### Balance General
 

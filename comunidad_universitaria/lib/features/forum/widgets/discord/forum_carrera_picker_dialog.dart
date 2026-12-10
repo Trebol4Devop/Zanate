@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/zanate_images.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../../core/constants/categories.dart';
 import '../../../../core/constants/zanate_colors.dart';
@@ -7,16 +9,33 @@ import '../../models/discord_forum_models.dart';
 class ForumCarreraPickerDialog extends StatefulWidget {
   final Function(ForumServer server) onServerSelected;
 
-  const ForumCarreraPickerDialog({super.key, required this.onServerSelected});
+  /// Catálogo de espacios desde `forum_servers`. Si es null se usa el
+  /// catálogo académico local (respaldo offline).
+  final List<ForumServer>? servers;
+
+  /// IDs de servidores ya presentes en el rail para evitar duplicados.
+  final Set<String> existingServerIds;
+
+  const ForumCarreraPickerDialog({
+    super.key,
+    required this.onServerSelected,
+    this.servers,
+    this.existingServerIds = const {},
+  });
 
   static Future<void> show(
     BuildContext context, {
     required Function(ForumServer server) onServerSelected,
+    List<ForumServer>? servers,
+    Set<String> existingServerIds = const {},
   }) {
     return showDialog(
       context: context,
-      builder: (ctx) =>
-          ForumCarreraPickerDialog(onServerSelected: onServerSelected),
+      builder: (ctx) => ForumCarreraPickerDialog(
+        onServerSelected: onServerSelected,
+        servers: servers,
+        existingServerIds: existingServerIds,
+      ),
     );
   }
 
@@ -37,6 +56,27 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
 
   List<Map<String, dynamic>> _getAllCarrerasFlat() {
     final List<Map<String, dynamic>> results = [];
+
+    // Catálogo administrado desde PEMTREE-admin: todo espacio activo.
+    final catalog = widget.servers;
+    if (catalog != null && catalog.isNotEmpty) {
+      for (final server in catalog) {
+        if (widget.existingServerIds.contains(server.id)) continue;
+        results.add({
+          'facultadId': server.facultadId,
+          'facultadNombre': server.facultadNombre.isEmpty
+              ? 'Espacios del foro'
+              : server.facultadNombre,
+          'carreraId': server.id,
+          'carreraNombre': server.name,
+          'codigo': server.shortCode,
+          'sede': '',
+          'server': server,
+        });
+      }
+      return results;
+    }
+
     for (var fac in USACConstants.facultades) {
       final facNombre = fac['nombre']?.toString() ?? 'Facultad';
       final facId = fac['id']?.toString() ?? 'todas';
@@ -80,55 +120,32 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
   IconData _getIconForFacultad(String facId) {
     switch (facId) {
       case '01':
-        return Icons.eco;
+        return PhosphorIconsRegular.plant;
       case '02':
-        return Icons.architecture;
+        return PhosphorIconsRegular.compassTool;
       case '03':
-        return Icons.trending_up;
+        return PhosphorIconsRegular.trendUp;
       case '04':
-        return Icons.gavel;
+        return PhosphorIconsRegular.scales;
       case '05':
-        return Icons.medical_services;
+        return PhosphorIconsRegular.firstAidKit;
       case '06':
-        return Icons.biotech;
+        return PhosphorIconsRegular.flask;
       case '07':
-        return Icons.psychology;
+        return PhosphorIconsRegular.brain;
       case '08':
-        return Icons.engineering;
+        return PhosphorIconsRegular.gear;
       case '09':
-        return Icons.medical_information;
+        return PhosphorIconsRegular.stethoscope;
       case '10':
-        return Icons.pets;
+        return PhosphorIconsRegular.pawPrint;
       default:
-        return Icons.school;
+        return PhosphorIconsRegular.graduationCap;
     }
   }
 
   Color _getColorForFacultad(String facId, {bool isDark = false}) {
-    switch (facId) {
-      case '01':
-        return const Color(0xFF16A34A);
-      case '02':
-        return const Color(0xFF059669);
-      case '03':
-        return const Color(0xFF0D9488);
-      case '04':
-        return const Color(0xFF7C3AED);
-      case '05':
-        return const Color(0xFFDC2626);
-      case '06':
-        return const Color(0xFFE11D48);
-      case '07':
-        return const Color(0xFFD97706);
-      case '08':
-        return const Color(0xFF0284C7);
-      case '09':
-        return const Color(0xFF004B87);
-      case '10':
-        return const Color(0xFF9333EA);
-      default:
-        return isDark ? const Color(0xFF0066CC) : const Color(0xFF004B87);
-    }
+    return isDark ? ZanateColors.zanateEyeYellow : ZanateColors.zanateBlack;
   }
 
   @override
@@ -146,20 +163,30 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
       return cName.contains(q) || fName.contains(q) || code.contains(q);
     }).toList();
 
-    final borderColor = isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder;
-    final primaryTextColor = isDark ? Colors.white : ZanateColors.zanateDark;
-    final secondaryTextColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final borderColor = ZanateColors.border(isDark);
+    final primaryTextColor = ZanateColors.textPrimary(isDark);
+    final secondaryTextColor = ZanateColors.textMuted(isDark);
+
+    final screenSize = MediaQuery.of(context).size;
+    final isMobile = screenSize.width < 600;
 
     return Dialog(
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 12 : 24,
+        vertical: isMobile ? 16 : 24,
+      ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: borderColor, width: 0.8),
+        side: BorderSide(color: borderColor, width: 1.0),
       ),
-      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
+      backgroundColor: ZanateColors.bg(isDark),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 580, maxHeight: 620),
+        constraints: BoxConstraints(
+          maxWidth: 640,
+          maxHeight: screenSize.height * 0.86,
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: EdgeInsets.all(isMobile ? 16 : 22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -169,13 +196,15 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: ZanateColors.zanateAccent.withValues(alpha: 0.12),
+                      color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.22),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: PhosphorIcon(
                         PhosphorIconsRegular.compass,
-                        color: ZanateColors.zanateAccent,
+                        color: isDark
+                            ? ZanateColors.zanateEyeYellow
+                            : ZanateColors.zanateBlack,
                         size: 22,
                       ),
                     ),
@@ -187,9 +216,9 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                       children: [
                         Text(
                           'Agregar servidor',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18,
+                          style: GoogleFonts.outfit(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 19,
                             letterSpacing: -0.3,
                             color: primaryTextColor,
                           ),
@@ -198,8 +227,17 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                         Text(
                           'Elige una carrera o facultad para añadirla a tu lista',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 12.5,
                             color: secondaryTextColor,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          width: 44,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: ZanateColors.zanateEyeYellow,
+                            borderRadius: BorderRadius.circular(2),
                           ),
                         ),
                       ],
@@ -244,26 +282,26 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                         )
                       : null,
                   filled: true,
-                  fillColor: isDark
-                      ? const Color(0xFF1E293B)
-                      : ZanateColors.surfaceBg,
+                  fillColor: ZanateColors.surface(isDark),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 12,
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: borderColor, width: 0.8),
+                    borderSide: BorderSide(color: borderColor, width: 1.2),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: borderColor, width: 0.8),
+                    borderSide: BorderSide(color: borderColor, width: 1.2),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(
-                      color: ZanateColors.zanateAccent,
-                      width: 1.5,
+                    borderSide: BorderSide(
+                      color: isDark
+                          ? ZanateColors.zanateEyeYellow
+                          : ZanateColors.zanateBlack,
+                      width: 1.6,
                     ),
                   ),
                 ),
@@ -310,10 +348,13 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                           final carreraName = item['carreraNombre'] as String;
                           final facultadName = item['facultadNombre'] as String;
                           final carreraId = item['carreraId'] as String;
-                          final logoAsset = ForumServer.getLogoAssetFor(
-                            id: carreraId,
-                            facultadId: facId,
-                          );
+                          final dbServer = item['server'];
+                          final logoAsset = (dbServer is ForumServer)
+                              ? dbServer.resolvedLogoAsset
+                              : ForumServer.getLogoAssetFor(
+                                  id: carreraId,
+                                  facultadId: facId,
+                                );
 
                           return ListTile(
                             shape: RoundedRectangleBorder(
@@ -328,14 +369,10 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                               height: 40,
                               padding: const EdgeInsets.all(4),
                               decoration: BoxDecoration(
-                                color: isDark
-                                    ? const Color(0xFF26282B)
-                                    : const Color(0xFFF8FAFC),
+                                color: ZanateColors.surface(isDark),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: isDark
-                                      ? const Color(0xFF383A40)
-                                      : const Color(0xFFE2E8F0),
+                                  color: ZanateColors.border(isDark),
                                   width: 1,
                                 ),
                               ),
@@ -343,6 +380,10 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                                   ? Image.asset(
                                       logoAsset,
                                       fit: BoxFit.contain,
+                                      cacheWidth: resolveImageCacheExtent(
+                                        context,
+                                        40,
+                                      ),
                                       errorBuilder: (context, error, stackTrace) => Icon(
                                         icon,
                                         color: color,
@@ -369,8 +410,6 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                                 fontSize: 11,
                                 color: secondaryTextColor,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                             trailing: PhosphorIcon(
                               PhosphorIconsRegular.caretRight,
@@ -381,6 +420,13 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                               final short = carreraName.length > 4
                                   ? carreraName.substring(0, 4).toUpperCase()
                                   : carreraName.toUpperCase();
+
+                              final dbServer = item['server'];
+                              if (dbServer is ForumServer) {
+                                widget.onServerSelected(dbServer);
+                                Navigator.of(context).pop();
+                                return;
+                              }
 
                               final newServer = ForumServer(
                                 id: facId == 'todas'

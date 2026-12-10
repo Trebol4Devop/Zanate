@@ -3,6 +3,11 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+Object? _decodeJsonPayload(String raw) => jsonDecode(raw);
+
+String _encodeJsonPayload(Map<String, Object?> payload) =>
+    jsonEncode(payload);
+
 /// Caché genérica de lecturas con TTL para los feeds de la app
 /// (foro, grupos estudiantiles y marketplace).
 ///
@@ -81,14 +86,15 @@ class CacheService {
   }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        _prefsKey(namespace, key),
-        jsonEncode({
-          'stored_at': DateTime.now().toIso8601String(),
-          'ttl_ms': ttl.inMilliseconds,
-          'data': data,
-        }),
-      );
+      final envelope = <String, Object?>{
+        'stored_at': DateTime.now().toIso8601String(),
+        'ttl_ms': ttl.inMilliseconds,
+        'data': data,
+      };
+      final encoded = !kIsWeb && data is List && data.length > 100
+          ? await compute(_encodeJsonPayload, envelope)
+          : jsonEncode(envelope);
+      await prefs.setString(_prefsKey(namespace, key), encoded);
     } catch (e) {
       debugPrint('Error al guardar caché persistente ($namespace): $e');
     }
@@ -107,7 +113,9 @@ class CacheService {
       final raw = prefs.getString(_prefsKey(namespace, key));
       if (raw == null) return null;
 
-      final parsed = jsonDecode(raw);
+      final parsed = !kIsWeb && raw.length > 65536
+          ? await compute(_decodeJsonPayload, raw)
+          : jsonDecode(raw);
       if (parsed is! Map) return null;
 
       final storedAt = DateTime.tryParse(parsed['stored_at']?.toString() ?? '');

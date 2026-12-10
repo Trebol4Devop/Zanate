@@ -1,6 +1,6 @@
 # Comunidad Zanate · Suite de Pruebas E2E (`integration_test`)
 
-Este directorio contiene pruebas de integración de la aplicación Flutter de **Comunidad USAC**, ejecutadas mediante el paquete oficial `integration_test`. **PEMTREE es un proyecto cliente separado**; `sso_flow_test.dart` solo prueba la ruta y algunos estados de la pantalla de autorización de Comunidad USAC, no una integración real con PEMTREE ni un intercambio OAuth en vivo.
+Este directorio contiene pruebas de integración de la aplicación Flutter de **Zanate**, ejecutadas mediante el paquete oficial `integration_test`. **PEMTREE es un proyecto cliente separado**; `sso_flow_test.dart` solo prueba la ruta y algunos estados de la pantalla de autorización de Zanate, no una integración real con PEMTREE ni un intercambio OAuth en vivo.
 
 ---
 

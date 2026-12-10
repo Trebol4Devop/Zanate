@@ -9,7 +9,7 @@
 | Parámetro                          | Detalle de la Auditoría                                                                                                                                                                                                                                                                      |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Fecha de Ejecución**             | Noviembre 2026                                                                                                                                                                                                                                                                               |
-| **Proyecto**                       | Comunidad Zanate USAC (`comunidad_universitaria`)                                                                                                                                                                                                                                            |
+| **Proyecto**                       | Comunidad Universitaria USAC (`comunidad_universitaria`)                                                                                                                                                                                                                                     |
 | **Skills Aplicadas**               | `flutter-apply-architecture-best-practices`, `flutter-fix-layout-issues`, `flutter-build-responsive-layout`                                                                                                                                                                                  |
 | **Normativa UX de Referencia**     | [`/docs/ux/08-navegacion-shell-y-reglas.md`](08-navegacion-shell-y-reglas.md), [`09-sistema-diseno.md`](09-sistema-diseno.md), [`10-transversales.md`](10-transversales.md) (`UX-DSN-003`, `UX-NAV-001`, `UX-X-004`, `UX-X-005`, `UX-X-006`, `UX-X-007`, `UX-X-008`, `UX-X-011`, `UX-X-012`) |
 | **Nuevas Dependencias Instaladas** | `pretty_animated_text: ^3.3.0`, `morphtext: ^0.2.1` (en `pubspec.yaml`, en espera de despliegue)                                                                                                                                                                                             |
@@ -123,11 +123,11 @@ _(Nota: Permanecen instaladas sin ser invocadas en producción, garantizando 0 r
 
 ### 5.1. `pretty_animated_text` — Tipografía Animada de Alto Impacto
 
-#### Propósito y Casos de Uso en Comunidad USAC
+#### Propósito y Casos de Uso en Zanate
 
 1. **Onboarding & Autenticación (`AuthModal` / `RulesScreen`):**
    - Efecto máquina de escribir (_Typewriter_) o desvanecimiento (_Fade_) en el eslogan:
-     `"Comunidad Zanate USAC"` $\rightarrow$ `"Tu espacio estudiantil autónomo, seguro y privado."`
+     `"Comunidad Universitaria USAC"` $\rightarrow$ `"Tu espacio estudiantil autónomo, seguro y privado."`
 2. **Navegación Asistida en Mapa (`TurnByTurnBanner`):**
    - Animación fluida de instrucciones de ruta al aproximarse a un punto de inflexión (_"Gira hacia pasillo central de Edificio T-3"_).
 3. **Estados Vacíos con Empatía (`EmptyStateWidget`):**
@@ -172,14 +172,14 @@ class UsacAnimatedText extends StatelessWidget {
       repeatForever: true,
     );
   }
-}
+}Zanate
 ```
 
 ---
 
 ### 5.2. `morphtext` — Transiciones Suaves de Texto y Métricas
 
-#### Propósito y Casos de Uso en Comunidad USAC
+#### Propósito y Casos de Uso en Zanate
 
 1. **Indicador de Conectividad (`OfflineBanner` / Status Pills):**
    - Transición morfológica entre `"Modo En Línea"` $\leftrightarrow$ `"Modo sin conexión"`, impidiendo parpadeos bruscos en la barra superior.

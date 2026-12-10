@@ -42,7 +42,7 @@ void main() {
           content: '  Contenido con espacios  ',
           category: 'general',
           carrera: 'sistemas',
-          authorAlias: '  Estudiante Usac  ',
+          authorAlias: '  Estudiante Anónimo  ',
           imageUrl: '   ',
           gifUrl: '',
         );
@@ -51,14 +51,14 @@ void main() {
         expect(result!.id, 'created-post-1');
         expect(result.title, 'Título con espacios');
         expect(result.content, 'Contenido con espacios');
-        expect(result.authorAlias, 'Estudiante Usac');
+        expect(result.authorAlias, 'Estudiante Anónimo');
         expect(result.imageUrl, isNull);
         expect(result.gifUrl, isNull);
 
         expect(insertedPost, isNotNull);
         expect(insertedPost!['title'], 'Título con espacios');
         expect(insertedPost!['content'], 'Contenido con espacios');
-        expect(insertedPost!['author_alias'], 'Estudiante Usac');
+        expect(insertedPost!['author_alias'], 'Estudiante Anónimo');
         expect(insertedPost!['image_url'], isNull);
         expect(insertedPost!['gif_url'], isNull);
         expect(insertedPost!['user_id'], 'test-user-id');
@@ -163,7 +163,7 @@ void main() {
       final result = await ForumService.addComment(
         postId: 'post-1',
         content: '  Respuesta detallada  ',
-        authorAlias: '  Compañero  ',
+        authorAlias: '  Estudiante Anónimo  ',
         parentId: 'parent-123',
         gifUrl: '  https://giphy.com/sample.gif  ',
       );
@@ -171,7 +171,7 @@ void main() {
       expect(result, isNotNull);
       expect(result!.id, 'new-comment-99');
       expect(result.content, 'Respuesta detallada');
-      expect(result.authorAlias, 'Compañero');
+      expect(result.authorAlias, 'Estudiante Anónimo');
       expect(result.parentId, 'parent-123');
       expect(result.gifUrl, 'https://giphy.com/sample.gif');
 
@@ -327,7 +327,7 @@ void main() {
         // c3: hijo de c2
         // c4: huérfano (parentId 'c-inexistente') -> debe ir a raíz
         // c5 y c6: ciclo mutuo (c5.parentId = c6, c6.parentId = c5) -> detecta ciclo y envía c6 a raíz
-        fakeServer.onGet('/rest/v1/safe_comments', (req) {
+        fakeServer.onGet('/rest/v1/comments', (req) {
           return [
             {
               'id': 'c1',
@@ -456,5 +456,54 @@ void main() {
         expect(updated!['deleted_at'], isNotNull);
       },
     );
+  });
+
+  group('ForumService.fetchPosts y política de moderación', () {
+    test('un post con moderation_status = 1 es visible en el feed', () async {
+      fakeServer.onGet('/rest/v1/posts', (req) {
+        expect(req.url.queryParameters['moderation_status'], 'neq.2');
+        return [
+          {
+            'id': 'post-approved-1',
+            'title': 'Post Aprobado por Moderación',
+            'category': 'general',
+            'content': 'Contenido del post aprobado y visible para todos',
+            'author_alias': 'Estudiante Destacado',
+            'author_hash': 'hash-autor-1',
+            'likes': 15,
+            'carrera': 'sistemas',
+            'image_url': null,
+            'gif_url': null,
+            'is_pinned': false,
+            'quoted_post_id': null,
+            'reposts_count': 2,
+            'moderation_status': 1,
+            'created_at': DateTime.now().toIso8601String(),
+            'comments_count': 3,
+            'hot_score': 15.0,
+            'expires_at': null,
+            'deleted_at': null,
+            'is_legal_hold': false,
+          },
+        ];
+      });
+
+      fakeServer.onGet('/rest/v1/post_likes', (req) => []);
+      fakeServer.onGet('/rest/v1/post_bookmarks', (req) => []);
+      fakeServer.onGet('/rest/v1/post_authors', (req) => [
+        {'post_id': 'post-approved-1'},
+      ]);
+      fakeServer.onGet('/rest/v1/post_polls', (req) => []);
+
+      final posts = await ForumService.fetchPosts();
+
+      expect(posts, isNotEmpty);
+      expect(posts.length, 1);
+      final post = posts.first;
+      expect(post.id, 'post-approved-1');
+      expect(post.title, 'Post Aprobado por Moderación');
+      expect(post.moderationStatus, 1);
+      expect(post.isMine, isTrue);
+    });
   });
 }

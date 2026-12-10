@@ -1,34 +1,54 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/models/post.dart';
 import '../../../core/services/forum_service.dart';
-import '../../../core/services/share_count_service.dart';
+import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/time_utils.dart';
+import '../../../core/utils/url_utils.dart';
+import '../models/discord_forum_models.dart';
 import '../widgets/comment_item.dart';
 import '../widgets/create_post_dialog.dart';
 import '../../legal/widgets/terms_consent_modal.dart';
-import '../../shared/widgets/alias_dice_button.dart';
 import '../../../core/services/profile_service.dart';
 import '../../shared/widgets/auth_modal.dart';
+import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/gif_picker_modal.dart';
 import '../../shared/widgets/report_dialog.dart';
+import '../../shared/widgets/user_avatar_circle.dart';
 import '../widgets/discord/discord_media_attachment.dart';
+import '../widgets/discord/discord_video_attachment.dart';
 
 class PostDetailScreen extends StatefulWidget {
   final Post initialPost;
   final String activeAlias;
+  final Map<String, String>? categoryLabels;
+  final ForumServer? activeServer;
+  final ForumChannel? activeChannel;
+  final List<ForumChannel>? availableChannels;
+  final List<ForumFaculty>? availableFaculties;
+  final List<PostComment>? initialComments;
 
   const PostDetailScreen({
     super.key,
     required this.initialPost,
     required this.activeAlias,
+    this.categoryLabels,
+    this.activeServer,
+    this.activeChannel,
+    this.availableChannels,
+    this.availableFaculties,
+    this.initialComments,
   });
 
   @override
@@ -39,6 +59,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   late Post _post;
   late String _commentAlias;
   List<PostComment> _comments = [];
+  List<_FlatComment> _flatComments = const [];
   bool _isLoadingComments = true;
   bool _commentsLoadError = false;
   final TextEditingController _commentController = TextEditingController();
@@ -48,12 +69,58 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   String? _commentGifUrl;
   bool _isSendingComment = false;
 
+  List<_FlatComment> _flattenComments(List<PostComment> roots) {
+    final result = <_FlatComment>[];
+    void visit(List<PostComment> nodes, int depth) {
+      for (final node in nodes) {
+        result.add(_FlatComment(node, depth));
+        if (depth < 6 && node.children.isNotEmpty) {
+          visit(node.children, depth + 1);
+        }
+      }
+    }
+
+    visit(roots, 0);
+    return result;
+  }
+
   @override
   void initState() {
     super.initState();
     _post = widget.initialPost;
     _commentAlias = widget.activeAlias;
-    _loadComments();
+    if (widget.initialComments != null) {
+      _comments = List<PostComment>.from(widget.initialComments!);
+      _flatComments = _flattenComments(_comments);
+      _isLoadingComments = false;
+      _commentsLoadError = false;
+      _post = _post.copyWith(commentsCount: _countCommentsTree(_comments));
+    } else {
+      _loadFreshAlias();
+      _loadComments();
+    }
+  }
+
+  Future<void> _loadFreshAlias() async {
+    try {
+      final accountAlias = await ProfileService.fetchAccountAlias();
+      if (mounted && accountAlias != null && accountAlias.trim().isNotEmpty) {
+        setState(() => _commentAlias = accountAlias.trim());
+        return;
+      }
+      final profile = await LocalStorageService.getUserProfile();
+      if (mounted && profile.alias.trim().isNotEmpty) {
+        setState(() => _commentAlias = profile.alias.trim());
+      }
+    } catch (_) {}
+  }
+
+  int _countCommentsTree(List<PostComment> nodes) {
+    int total = 0;
+    for (final c in nodes) {
+      total += 1 + _countCommentsTree(c.children);
+    }
+    return total;
   }
 
   @override
@@ -73,6 +140,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (mounted) {
         setState(() {
           _comments = list;
+          _flatComments = _flattenComments(list);
+          _post = _post.copyWith(commentsCount: _countCommentsTree(list));
           _isLoadingComments = false;
           _commentsLoadError = false;
         });
@@ -146,10 +215,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       _post = _post.copyWith(sharesCount: newCount);
     });
 
-    await ShareCountService.incrementShare(_post.id, table: 'posts');
+    final persistedCount = await ForumService.incrementShareCount(_post.id);
+    if (mounted && persistedCount != null && persistedCount > 0) {
+      setState(() {
+        _post = _post.copyWith(sharesCount: persistedCount);
+      });
+    }
 
-    final shareText =
-        '${_post.title}\n\n${_post.content}\n\n— ${_post.authorAlias} (Comunidad USAC)';
+    final shareText = UrlUtils.currentSiteUrl('/foro/${_post.id}');
     try {
       await SharePlus.instance.share(
         ShareParams(text: shareText, subject: _post.title),
@@ -159,8 +232,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Publicación compartida ($newCount veces). El texto se copió.'),
-          backgroundColor: ZanateColors.zanateAccent,
+          content: Text(
+            'Publicación compartida ($newCount veces). El texto se copió.',
+          ),
+          backgroundColor: ZanateColors.zanateBlack,
         ),
       );
       return;
@@ -179,12 +254,13 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       return;
     }
 
-    final prevBookmarked = _post.isBookmarkedByMe;
+    final previousPost = _post;
+    final prevBookmarked = previousPost.isBookmarkedByMe;
     setState(() {
-      _post = _post.copyWith(isBookmarkedByMe: !prevBookmarked);
+      _post = previousPost.copyWith(isBookmarkedByMe: !prevBookmarked);
     });
 
-    final success = await ForumService.toggleBookmark(_post);
+    final success = await ForumService.toggleBookmark(previousPost);
     if (mounted) {
       if (success != !prevBookmarked) {
         setState(() {
@@ -262,8 +338,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
     CreatePostDialog.show(
       context,
-      activeAlias: widget.activeAlias,
+      activeAlias: _commentAlias,
       quotedPost: _post,
+      serverName: widget.activeServer?.name,
+      channelName: widget.activeChannel?.name,
+      initialCategory: _post.category,
+      initialCarrera: _post.carrera,
+      initialFacultad: widget.activeServer?.facultadId,
+      initialServerId: _post.forumServerId ?? widget.activeServer?.id,
+      availableChannels: widget.availableChannels,
+      availableFaculties: widget.availableFaculties,
       onAliasChanged: (_) {},
       onPostCreated: (_) {
         setState(() {
@@ -287,24 +371,66 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   Future<void> _handleDeletePost() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Eliminar Publicación'),
-        content: const Text(
+        backgroundColor: ZanateColors.card(isDark),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: ZanateColors.border(isDark)),
+        ),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Eliminar Publicación',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.w700,
+                fontSize: 19,
+                color: ZanateColors.textPrimary(isDark),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              width: 44,
+              height: 4,
+              decoration: BoxDecoration(
+                color: ZanateColors.zanateEyeYellow,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
           '¿Estás seguro de que deseas eliminar esta publicación?',
+          style: TextStyle(color: ZanateColors.textSecondary(isDark)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
+            child: Text(
+              'Cancelar',
+              style: TextStyle(
+                color: ZanateColors.textMuted(isDark),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text(
               'Eliminar',
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -327,6 +453,23 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
   }
 
+  Future<void> _handleReportComment(PostComment comment, String reason) async {
+    final ok = await ForumService.reportComment(
+      commentId: comment.id,
+      reason: reason,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'Reporte enviado a moderación.'
+              : 'No se pudo enviar el reporte. Inténtalo de nuevo.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _handleDeleteComment(PostComment comment) async {
     final ok = await ForumService.softDeleteComment(comment.id);
     if (!mounted) return;
@@ -338,9 +481,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       ).showSnackBar(const SnackBar(content: Text('Comentario eliminado')));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No se pudo eliminar el comentario.'),
-        ),
+        const SnackBar(content: Text('No se pudo eliminar el comentario.')),
       );
     }
   }
@@ -403,6 +544,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   String _getCategoryLabel(String catId) {
+    final dynamicLabel = widget.categoryLabels?[catId];
+    if (dynamicLabel != null && dynamicLabel.trim().isNotEmpty) {
+      return dynamicLabel;
+    }
     final match = USACConstants.forumCategories.where((c) => c.id == catId);
     return match.isNotEmpty ? match.first.label : 'General';
   }
@@ -411,106 +556,175 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final primaryTextColor = isDark ? Colors.white : ZanateColors.zanateDark;
-    final secondaryTextColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final panelColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final panelSurface = isDark
-        ? const Color(0xFF0F172A)
-        : ZanateColors.surfaceBg;
-    final panelBorder = isDark
-        ? const Color(0xFF334155)
-        : ZanateColors.subtleBorder;
+    final primaryTextColor = ZanateColors.textPrimary(isDark);
+    final secondaryTextColor = ZanateColors.textMuted(isDark);
+    final panelColor = ZanateColors.card(isDark);
+    final panelSurface = ZanateColors.surface(isDark);
+    final panelBorder = ZanateColors.border(isDark);
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : ZanateColors.surfaceBg,
+      backgroundColor: ZanateColors.bg(isDark),
       appBar: AppBar(
-        backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+        backgroundColor: panelColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: panelBorder, height: 0.8),
-        ),
+        centerTitle: true,
         title: Text(
-          'Consulta en el Foro',
-          style: TextStyle(
-            color: primaryTextColor,
-            fontSize: 16,
+          'Publicación',
+          style: GoogleFonts.outfit(
+            fontSize: 17.5,
             fontWeight: FontWeight.w700,
+            color: primaryTextColor,
           ),
         ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: panelBorder, height: 1.0),
+        ),
         leading: IconButton(
+          tooltip: 'Volver',
           icon: PhosphorIcon(
-            PhosphorIconsRegular.arrowLeft,
+            PhosphorIconsBold.caretLeft,
             color: primaryTextColor,
-            size: 20,
+            size: 22,
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
-          if (_post.isMine)
-            IconButton(
-              icon: PhosphorIcon(
-                PhosphorIconsRegular.trash,
-                color: Colors.red.shade400,
-                size: 20,
-              ),
-              tooltip: 'Eliminar publicación',
-              onPressed: _handleDeletePost,
-            ),
           IconButton(
             icon: PhosphorIcon(
               _post.isBookmarkedByMe
                   ? PhosphorIconsFill.bookmarkSimple
                   : PhosphorIconsRegular.bookmarkSimple,
-              color: _post.isBookmarkedByMe ? const Color(0xFFF59E0B) : primaryTextColor,
+              color: _post.isBookmarkedByMe
+                  ? ZanateColors.zanateEyeYellow
+                  : primaryTextColor,
               size: 20,
             ),
             tooltip: 'Guardar publicación',
             onPressed: _handleBookmark,
           ),
-          IconButton(
+          PopupMenuButton<String>(
+            tooltip: 'Más opciones',
+            color: panelColor,
+            surfaceTintColor: Colors.transparent,
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: panelBorder),
+            ),
             icon: PhosphorIcon(
-              PhosphorIconsRegular.repeat,
+              PhosphorIconsRegular.dotsThreeVertical,
               color: primaryTextColor,
               size: 20,
             ),
-            tooltip: 'Citar publicación',
-            onPressed: _handleQuotePost,
-          ),
-          IconButton(
-            icon: PhosphorIcon(
-              PhosphorIconsRegular.shareNetwork,
-              color: primaryTextColor,
-              size: 20,
-            ),
-            tooltip: 'Compartir publicación',
-            onPressed: _handleShare,
-          ),
-          IconButton(
-            icon: PhosphorIcon(
-              PhosphorIconsRegular.flag,
-              color: primaryTextColor,
-              size: 20,
-            ),
-            tooltip: 'Reportar post',
-            onPressed: () {
-              ReportDialog.show(
-                context,
-                title: 'Reportar Publicación',
-                subtitle: 'Publicación de ${_post.authorAlias}',
-                onSubmitted: (reason) {
-                  ForumService.reportPost(postId: _post.id, reason: reason);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Gracias por tu reporte. Se ha enviado al equipo de moderación.',
-                      ),
-                    ),
+            onSelected: (value) {
+              switch (value) {
+                case 'quote':
+                  _handleQuotePost();
+                  break;
+                case 'share':
+                  _handleShare();
+                  break;
+                case 'report':
+                  ReportDialog.show(
+                    context,
+                    title: 'Reportar Publicación',
+                    subtitle: 'Publicación de ${_post.authorAlias}',
+                    onSubmitted: (reason) async {
+                      final ok = await ForumService.reportPost(
+                        postId: _post.id,
+                        reason: reason,
+                      );
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            ok
+                                ? 'Gracias por tu reporte. Se ha enviado al equipo de moderación.'
+                                : 'No se pudo enviar el reporte. Inténtalo de nuevo.',
+                          ),
+                        ),
+                      );
+                    },
                   );
-                },
-              );
+                  break;
+                case 'delete':
+                  _handleDeletePost();
+                  break;
+              }
             },
+            itemBuilder: (ctx) => [
+              PopupMenuItem(
+                value: 'quote',
+                child: Row(
+                  children: [
+                    PhosphorIcon(
+                      PhosphorIconsRegular.repeat,
+                      size: 18,
+                      color: primaryTextColor,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Citar publicación',
+                      style: TextStyle(color: primaryTextColor),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'share',
+                child: Row(
+                  children: [
+                    PhosphorIcon(
+                      PhosphorIconsRegular.shareNetwork,
+                      size: 18,
+                      color: primaryTextColor,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Compartir publicación',
+                      style: TextStyle(color: primaryTextColor),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuItem(
+                value: 'report',
+                child: Row(
+                  children: [
+                    PhosphorIcon(
+                      PhosphorIconsRegular.flag,
+                      size: 18,
+                      color: primaryTextColor,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Reportar post',
+                      style: TextStyle(color: primaryTextColor),
+                    ),
+                  ],
+                ),
+              ),
+              if (_post.isMine)
+                PopupMenuItem(
+                  value: 'delete',
+                  child: Row(
+                    children: [
+                      PhosphorIcon(
+                        PhosphorIconsRegular.trash,
+                        size: 18,
+                        color: Colors.red.shade400,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        'Eliminar publicación',
+                        style: TextStyle(color: Colors.red.shade400),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
           const SizedBox(width: 4),
         ],
@@ -518,46 +732,81 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       body: Column(
         children: [
           Expanded(
-            child: SingleChildScrollView(
-              child: MaxWidthContainer(
-                maxWidth: 900,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Post Card Box (Reddit/X Modern Card)
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: panelColor,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: panelBorder, width: 0.9),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final maxContentW =
+                    Responsive.isDesktop(context) ? 620.0 : 900.0;
+                final effectiveW = math.min(constraints.maxWidth, maxContentW);
+                final horizontalPad =
+                    ((constraints.maxWidth - effectiveW) / 2).clamp(
+                      0.0,
+                      double.infinity,
+                    ) +
+                    16.0;
+
+                return CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        horizontalPad,
+                        14,
+                        horizontalPad,
+                        0,
                       ),
-                      child: Column(
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Post Card Box (Reddit/X Modern Card)
+                            Container(
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: panelColor,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: panelBorder,
+                                  width: 0.9,
+                                ),
+                              ),
+                              child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // Pinned badge if applicable
                           if (_post.isPinned) ...[
-                            Row(
-                              children: [
-                                const PhosphorIcon(
-                                  PhosphorIconsFill.pushPin,
-                                  size: 15,
-                                  color: ZanateColors.zanateAccent,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: ZanateColors.zanateEyeYellow.withValues(
+                                  alpha: 0.22,
                                 ),
-                                const SizedBox(width: 6),
-                                const Text(
-                                  'Publicación Fijada / Anuncio Oficial',
-                                  style: TextStyle(
-                                    color: ZanateColors.zanateAccent,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 11,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  PhosphorIcon(
+                                    PhosphorIconsFill.pushPin,
+                                    size: 14,
+                                    color: isDark
+                                        ? ZanateColors.zanateEyeYellow
+                                        : ZanateColors.zanateBlack,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Publicación Fijada / Anuncio Oficial',
+                                    style: GoogleFonts.outfit(
+                                      color: isDark
+                                          ? ZanateColors.zanateEyeYellow
+                                          : ZanateColors.zanateBlack,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                             const SizedBox(height: 12),
                           ],
@@ -565,20 +814,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           // Header: Author & Category
                           Row(
                             children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: ZanateColors.zanateAccent.withValues(alpha: 0.12),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Center(
-                                  child: PhosphorIcon(
-                                    PhosphorIconsBold.user,
-                                    size: 18,
-                                    color: ZanateColors.zanateAccent,
-                                  ),
-                                ),
+                              UserAvatarCircle(
+                                authorAlias: _post.authorAlias,
+                                authorHash: _post.authorHash,
+                                avatarColorIndex: _post.avatarColorIndex,
+                                avatarIconIndex: _post.avatarIconIndex,
+                                isMine: _post.isMine,
+                                size: 38,
+                                iconSize: 18,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -604,23 +847,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   ],
                                 ),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: panelSurface,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: panelBorder, width: 0.8),
-                                ),
-                                child: Text(
-                                  _getCategoryLabel(_post.category),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                                  ),
+                              Text(
+                                _getCategoryLabel(_post.category),
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: isDark
+                                      ? const Color(0xFF94A3B8)
+                                      : const Color(0xFF64748B),
                                 ),
                               ),
                             ],
@@ -630,12 +864,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           // Title
                           Text(
                             _post.title,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 19,
-                              height: 1.3,
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 20,
+                              height: 1.25,
                               letterSpacing: -0.3,
-                              color: primaryTextColor,
+                              color: isDark
+                                  ? Colors.white
+                                  : ZanateColors.zanateBlack,
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -646,7 +882,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             style: TextStyle(
                               fontSize: 14.5,
                               height: 1.55,
-                              color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155),
+                              color: ZanateColors.textSecondary(isDark),
                             ),
                           ),
 
@@ -665,10 +901,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      const PhosphorIcon(
+                                      PhosphorIcon(
                                         PhosphorIconsRegular.quotes,
                                         size: 16,
-                                        color: ZanateColors.zanateAccent,
+                                        color: isDark
+                                            ? ZanateColors.zanateEyeYellow
+                                            : ZanateColors.zanateBlack,
                                       ),
                                       const SizedBox(width: 6),
                                       Expanded(
@@ -678,7 +916,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                             fontWeight: FontWeight.bold,
                                             fontSize: 12,
                                           ),
-                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                       const SizedBox(width: 6),
@@ -700,8 +937,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                       fontWeight: FontWeight.w600,
                                       fontSize: 13,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
                                   Text(
                                     _post.quotedPost!.content,
@@ -711,8 +946,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                           : Colors.grey.shade600,
                                       fontSize: 12,
                                     ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ],
                               ),
@@ -734,19 +967,23 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      const PhosphorIcon(
+                                      PhosphorIcon(
                                         PhosphorIconsRegular.chartBar,
                                         size: 18,
-                                        color: ZanateColors.zanateAccent,
+                                        color: isDark
+                                            ? ZanateColors.zanateEyeYellow
+                                            : ZanateColors.zanateBlack,
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
                                           _post.poll!.question,
-                                          style: TextStyle(
+                                          style: GoogleFonts.outfit(
                                             fontWeight: FontWeight.w700,
-                                            fontSize: 14,
-                                            color: primaryTextColor,
+                                            fontSize: 14.5,
+                                            color: isDark
+                                                ? Colors.white
+                                                : ZanateColors.zanateBlack,
                                           ),
                                         ),
                                       ),
@@ -777,35 +1014,63 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                         ),
                                         borderRadius: BorderRadius.circular(10),
                                         child: Container(
-                                          height: 40,
+                                          constraints: const BoxConstraints(
+                                            minHeight: 40,
+                                          ),
                                           decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             border: Border.all(
                                               color: isMyVote
-                                                  ? ZanateColors.zanateAccent
+                                                  ? (isDark
+                                                        ? ZanateColors
+                                                              .zanateEyeYellow
+                                                        : ZanateColors
+                                                              .zanateBlack)
                                                   : panelBorder,
                                               width: isMyVote ? 1.5 : 1.0,
                                             ),
                                           ),
                                           child: ClipRRect(
-                                            borderRadius: BorderRadius.circular(9),
+                                            borderRadius: BorderRadius.circular(
+                                              9,
+                                            ),
                                             child: Stack(
+                                              alignment: Alignment.centerLeft,
                                               children: [
                                                 if (hasVoted)
-                                                  FractionallySizedBox(
-                                                    widthFactor: percent,
-                                                    child: Container(
-                                                      color: isMyVote
-                                                          ? ZanateColors.zanateAccent.withValues(alpha: 0.15)
-                                                          : (isDark
-                                                                ? Colors.white.withValues(alpha: 0.08)
-                                                                : Colors.grey.withValues(alpha: 0.12)),
+                                                  Positioned.fill(
+                                                    child: FractionallySizedBox(
+                                                      alignment:
+                                                          Alignment.centerLeft,
+                                                      widthFactor: percent,
+                                                      child: Container(
+                                                        color: isMyVote
+                                                            ? ZanateColors
+                                                                  .zanateEyeYellow
+                                                                  .withValues(
+                                                                    alpha:
+                                                                        isDark
+                                                                        ? 0.25
+                                                                        : 0.34,
+                                                                  )
+                                                            : (isDark
+                                                                  ? Colors.white
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              0.08,
+                                                                        )
+                                                                  : ZanateColors
+                                                                        .pillBg),
+                                                      ),
                                                     ),
                                                   ),
                                                 Padding(
                                                   padding:
                                                       const EdgeInsets.symmetric(
                                                         horizontal: 12,
+                                                        vertical: 8,
                                                       ),
                                                   child: Row(
                                                     mainAxisAlignment:
@@ -816,10 +1081,15 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                                         child: Row(
                                                           children: [
                                                             if (isMyVote) ...[
-                                                              const PhosphorIcon(
-                                                                PhosphorIconsFill.checkCircle,
+                                                              PhosphorIcon(
+                                                                PhosphorIconsFill
+                                                                    .checkCircle,
                                                                 size: 16,
-                                                                color: ZanateColors.zanateAccent,
+                                                                color: isDark
+                                                                    ? ZanateColors
+                                                                          .zanateEyeYellow
+                                                                    : ZanateColors
+                                                                          .zanateBlack,
                                                               ),
                                                               const SizedBox(
                                                                 width: 8,
@@ -832,18 +1102,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                                                   fontSize: 13,
                                                                   fontWeight:
                                                                       isMyVote
-                                                                      ? FontWeight.w700
-                                                                      : FontWeight.w500,
-                                                                  color: primaryTextColor,
+                                                                      ? FontWeight
+                                                                            .w700
+                                                                      : FontWeight
+                                                                            .w500,
+                                                                  color:
+                                                                      primaryTextColor,
                                                                 ),
-                                                                overflow:
-                                                                    TextOverflow.ellipsis,
                                                               ),
                                                             ),
                                                           ],
                                                         ),
                                                       ),
-                                                      if (hasVoted)
+                                                      if (hasVoted) ...[
+                                                        const SizedBox(
+                                                          width: 8,
+                                                        ),
                                                         Text(
                                                           '${(percent * 100).toStringAsFixed(0)}% · ${opt.votesCount} votos',
                                                           style: TextStyle(
@@ -851,10 +1125,15 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                                             fontWeight:
                                                                 FontWeight.w600,
                                                             color: isMyVote
-                                                                ? ZanateColors.zanateAccent
+                                                                ? (isDark
+                                                                      ? ZanateColors
+                                                                            .zanateEyeYellow
+                                                                      : ZanateColors
+                                                                            .zanateBlack)
                                                                 : secondaryTextColor,
                                                           ),
                                                         ),
+                                                      ],
                                                     ],
                                                   ),
                                                 ),
@@ -885,8 +1164,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               imageUrl: _post.gifUrl!,
                               title: _post.title,
                               isGif: true,
-                              maxHeight: 340,
-                              maxWidth: 580,
+                              maxHeight: 480,
+                              borderRadius: BorderRadius.zero,
+                              showBorder: false,
                             ),
                           ],
 
@@ -898,8 +1178,21 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               imageUrl: _post.imageUrl!,
                               title: _post.title,
                               isGif: false,
-                              maxHeight: 420,
-                              maxWidth: 620,
+                              maxHeight: 680,
+                              borderRadius: BorderRadius.zero,
+                              showBorder: false,
+                            ),
+                          ],
+
+                          // Video if present
+                          if (_post.videoUrl != null &&
+                              _post.videoUrl!.isNotEmpty) ...[
+                            const SizedBox(height: 14),
+                            DiscordVideoAttachment(
+                              videoUrl: _post.videoUrl!,
+                              maxHeight: 480,
+                              borderRadius: BorderRadius.zero,
+                              showBorder: false,
                             ),
                           ],
 
@@ -915,7 +1208,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             children: [
                               InkWell(
                                 onTap: _handleLike,
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(12),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 14,
@@ -923,14 +1216,19 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: _post.isLikedByMe
-                                        ? ZanateColors.zanateAccent.withValues(alpha: 0.12)
+                                        ? ZanateColors.zanateEyeYellow
+                                              .withValues(
+                                                alpha: isDark ? 0.22 : 0.30,
+                                              )
                                         : panelSurface,
-                                    borderRadius: BorderRadius.circular(20),
+                                    borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
                                       color: _post.isLikedByMe
-                                          ? ZanateColors.zanateAccent.withValues(alpha: 0.3)
+                                          ? (isDark
+                                                ? ZanateColors.zanateEyeYellow
+                                                : ZanateColors.zanateBlack)
                                           : panelBorder,
-                                      width: 0.8,
+                                      width: _post.isLikedByMe ? 1.2 : 1.0,
                                     ),
                                   ),
                                   child: Row(
@@ -942,7 +1240,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                             : PhosphorIconsRegular.thumbsUp,
                                         size: 17,
                                         color: _post.isLikedByMe
-                                            ? ZanateColors.zanateAccent
+                                            ? (isDark
+                                                  ? ZanateColors.zanateEyeYellow
+                                                  : ZanateColors.zanateBlack)
                                             : secondaryTextColor,
                                       ),
                                       const SizedBox(width: 7),
@@ -952,7 +1252,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
                                           color: _post.isLikedByMe
-                                              ? ZanateColors.zanateAccent
+                                              ? (isDark
+                                                    ? ZanateColors
+                                                          .zanateEyeYellow
+                                                    : ZanateColors.zanateBlack)
                                               : primaryTextColor,
                                         ),
                                       ),
@@ -970,7 +1273,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   decoration: BoxDecoration(
                                     color: panelSurface,
                                     borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(color: panelBorder, width: 0.8),
+                                    border: Border.all(
+                                      color: panelBorder,
+                                      width: 0.8,
+                                    ),
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -992,73 +1298,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                     ],
                                   ),
                                 ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: panelSurface,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: panelBorder, width: 0.8),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    PhosphorIcon(
-                                      PhosphorIconsRegular.chatCircle,
-                                      size: 16,
-                                      color: secondaryTextColor,
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      '${_comments.length} comentarios',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: primaryTextColor,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              // Share action badge
-                              InkWell(
-                                onTap: _handleShare,
-                                borderRadius: BorderRadius.circular(20),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: panelSurface,
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(color: panelBorder, width: 0.8),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      PhosphorIcon(
-                                        PhosphorIconsRegular.shareNetwork,
-                                        size: 16,
-                                        color: secondaryTextColor,
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        _post.sharesCount > 0
-                                            ? '${_post.sharesCount} compartidos'
-                                            : 'Compartir',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: primaryTextColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
                             ],
                           ),
                         ],
@@ -1070,17 +1309,19 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     // Comments Section Header
                     Row(
                       children: [
-                        const PhosphorIcon(
+                        PhosphorIcon(
                           PhosphorIconsRegular.chatsCircle,
                           size: 20,
-                          color: ZanateColors.zanateAccent,
+                          color: isDark
+                              ? ZanateColors.zanateEyeYellow
+                              : ZanateColors.zanateBlack,
                         ),
                         const SizedBox(width: 8),
                         Text(
                           'Comentarios y Respuestas',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
+                          style: GoogleFonts.outfit(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 17,
                             letterSpacing: -0.2,
                             color: primaryTextColor,
                           ),
@@ -1091,12 +1332,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
                     // Comments List
                     if (_isLoadingComments)
-                      const Center(
+                      Center(
                         child: Padding(
-                          padding: EdgeInsets.all(28),
+                          padding: const EdgeInsets.all(28),
                           child: CircularProgressIndicator(
                             strokeWidth: 2.5,
-                            color: ZanateColors.zanateAccent,
+                            color: isDark
+                                ? ZanateColors.zanateEyeYellow
+                                : ZanateColors.zanateBlack,
                           ),
                         ),
                       )
@@ -1111,11 +1354,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         ),
                         child: Column(
                           children: [
-                            Icon(PhosphorIconsRegular.warningCircle, size: 32, color: Colors.amber.shade700),
+                            Icon(
+                              PhosphorIconsRegular.warningCircle,
+                              size: 32,
+                              color: Colors.amber.shade700,
+                            ),
                             const SizedBox(height: 8),
                             Text(
                               'No se pudieron cargar los comentarios.',
-                              style: TextStyle(color: primaryTextColor, fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                color: primaryTextColor,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             const SizedBox(height: 10),
                             OutlinedButton.icon(
@@ -1127,101 +1377,79 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 ),
                               ),
                               onPressed: _loadComments,
-                              icon: const PhosphorIcon(PhosphorIconsRegular.arrowsClockwise, size: 16),
+                              icon: const PhosphorIcon(
+                                PhosphorIconsRegular.arrowsClockwise,
+                                size: 16,
+                              ),
                               label: const Text('Reintentar'),
                             ),
                           ],
                         ),
                       )
-                    else if (_comments.isEmpty)
+                    else if (_comments.isEmpty) ...[
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(28),
                         decoration: BoxDecoration(
                           color: panelColor,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: panelBorder, width: 0.9),
                         ),
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 56,
-                              height: 56,
-                              decoration: BoxDecoration(
-                                color: ZanateColors.zanateAccent.withValues(alpha: 0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Center(
-                                child: PhosphorIcon(
-                                  PhosphorIconsRegular.chatCircleDots,
-                                  size: 26,
-                                  color: ZanateColors.zanateAccent,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Aún no hay respuestas',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15,
-                                color: primaryTextColor,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
+                        child: const EmptyStateWidget(
+                          icon: PhosphorIconsRegular.chatCircleDots,
+                          title: 'Aún no hay respuestas',
+                          description:
                               'Sé el primero en aportar a esta consulta estudiantil.',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: secondaryTextColor,
-                              ),
-                            ),
-                          ],
                         ),
-                      )
-                    else
-                      Column(
-                        children: _comments.map((c) {
-                          return CommentItemWidget(
-                            key: ValueKey(c.id),
-                            comment: c,
-                            postAuthorUserId: _post.userId ?? '',
-                            onReply: _startReplyTo,
-                            onDelete: _handleDeleteComment,
-                            onReport: (comment, reason) {
-                              ForumService.reportComment(
-                                commentId: comment.id,
-                                reason: reason,
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Reporte enviado a moderación.',
-                                  ),
-                                ),
-                              );
-                            },
-                          );
-                        }).toList(),
                       ),
+                      const SizedBox(height: 14),
+                    ],
                   ],
                 ),
               ),
             ),
-          ),
+            if (!_isLoadingComments &&
+                !_commentsLoadError &&
+                _flatComments.isNotEmpty)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPad,
+                  0,
+                  horizontalPad,
+                  14,
+                ),
+                sliver: SliverList.builder(
+                  itemCount: _flatComments.length,
+                  itemBuilder: (ctx, index) {
+                    final entry = _flatComments[index];
+                    return CommentItemWidget(
+                      key: ValueKey(entry.comment.id),
+                      comment: entry.comment,
+                      depth: entry.depth,
+                      renderChildren: false,
+                      postAuthorUserId: _post.userId ?? '',
+                      onReply: _startReplyTo,
+                      onDelete: _handleDeleteComment,
+                      onReport: _handleReportComment,
+                    );
+                  },
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  ),
 
           // Bottom Reply Input Bar (X/Threads Style Composer)
           Container(
             decoration: BoxDecoration(
               color: panelColor,
-              border: Border(
-                top: BorderSide(color: panelBorder, width: 0.9),
-              ),
+              border: Border(top: BorderSide(color: panelBorder, width: 0.9)),
             ),
             child: SafeArea(
               top: false,
               child: MaxWidthContainer(
-                maxWidth: 900,
+                maxWidth: Responsive.isDesktop(context) ? 620 : 900,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 10,
@@ -1237,35 +1465,44 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         ),
                         margin: const EdgeInsets.only(bottom: 8),
                         decoration: BoxDecoration(
-                          color: ZanateColors.zanateAccent.withValues(alpha: 0.08),
+                          color: ZanateColors.zanateEyeYellow.withValues(
+                            alpha: isDark ? 0.16 : 0.24,
+                          ),
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: ZanateColors.zanateAccent.withValues(alpha: 0.25),
-                            width: 0.8,
+                            color: ZanateColors.zanateEyeYellow.withValues(
+                              alpha: 0.45,
+                            ),
+                            width: 1.0,
                           ),
                         ),
                         child: Row(
                           children: [
-                            const PhosphorIcon(
+                            PhosphorIcon(
                               PhosphorIconsRegular.arrowBendDownRight,
                               size: 15,
-                              color: ZanateColors.zanateAccent,
+                              color: isDark
+                                  ? ZanateColors.zanateEyeYellow
+                                  : ZanateColors.zanateBlack,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 'Respondiendo a ${_replyTarget!.authorAlias}: "${_replyTarget!.content}"',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11.5,
-                                  color: ZanateColors.zanateAccent,
+                                  color: isDark
+                                      ? ZanateColors.zanateEyeYellow
+                                      : ZanateColors.zanateBlack,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
                             IconButton(
-                              icon: const PhosphorIcon(PhosphorIconsRegular.x, size: 14),
+                              icon: const PhosphorIcon(
+                                PhosphorIconsRegular.x,
+                                size: 14,
+                              ),
                               padding: EdgeInsets.zero,
                               constraints: const BoxConstraints(),
                               onPressed: _cancelReply,
@@ -1288,8 +1525,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: Image.network(
-                                _commentGifUrl!,
+                              child: ZanateNetworkImage(
+                                giphyPreviewUrl(_commentGifUrl!),
                                 height: 60,
                                 width: 80,
                                 fit: BoxFit.cover,
@@ -1306,7 +1543,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             ),
                             const Spacer(),
                             IconButton(
-                              icon: const PhosphorIcon(PhosphorIconsRegular.x, size: 16),
+                              icon: const PhosphorIcon(
+                                PhosphorIconsRegular.x,
+                                size: 16,
+                              ),
                               onPressed: () =>
                                   setState(() => _commentGifUrl = null),
                             ),
@@ -1316,19 +1556,15 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     ],
 
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        AliasDiceButton(
-                          alias: _commentAlias,
-                          onAliasChanged: (newAlias) =>
-                              setState(() => _commentAlias = newAlias),
-                          compact: true,
-                        ),
-                        const SizedBox(width: 4),
                         IconButton(
                           icon: PhosphorIcon(
                             PhosphorIconsRegular.gif,
-                            size: 20,
-                            color: ZanateColors.zanateAccent,
+                            size: 22,
+                            color: isDark
+                                ? ZanateColors.zanateEyeYellow
+                                : ZanateColors.zanateBlack,
                           ),
                           tooltip: 'Insertar GIF',
                           onPressed: () {
@@ -1340,11 +1576,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             );
                           },
                         ),
+                        const SizedBox(width: 4),
                         Expanded(
                           child: TextField(
                             controller: _commentController,
                             focusNode: _commentFocusNode,
-                            onChanged: (_) => setState(() {}),
                             minLines: 1,
                             maxLines: 4,
                             style: TextStyle(
@@ -1366,53 +1602,69 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 vertical: 10,
                               ),
                               border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(22),
-                                borderSide: BorderSide(color: panelBorder, width: 0.8),
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(
+                                  color: panelBorder,
+                                  width: 1.0,
+                                ),
                               ),
                               enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(22),
-                                borderSide: BorderSide(color: panelBorder, width: 0.8),
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(
+                                  color: panelBorder,
+                                  width: 1.0,
+                                ),
                               ),
                               focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(22),
-                                borderSide: const BorderSide(
-                                  color: ZanateColors.zanateAccent,
-                                  width: 1.5,
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(
+                                  color: isDark
+                                      ? ZanateColors.zanateEyeYellow
+                                      : ZanateColors.zanateBlack,
+                                  width: 1.6,
                                 ),
                               ),
                             ),
                           ),
                         ),
                         const SizedBox(width: 8),
-                        IconButton(
-                          style: IconButton.styleFrom(
-                            backgroundColor: ZanateColors.zanateDark,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.all(10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          icon: _isSendingComment
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const PhosphorIcon(
-                                  PhosphorIconsBold.paperPlaneTilt,
-                                  size: 18,
-                                  color: Colors.white,
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _commentController,
+                          builder: (context, value, _) {
+                            final canSend = !_isSendingComment &&
+                                (value.text.trim().isNotEmpty ||
+                                    _commentGifUrl != null);
+                            return IconButton(
+                              style: IconButton.styleFrom(
+                                backgroundColor: isDark
+                                    ? ZanateColors.zanateEyeYellow
+                                    : ZanateColors.zanateBlack,
+                                foregroundColor: isDark
+                                    ? ZanateColors.zanateBlack
+                                    : Colors.white,
+                                padding: const EdgeInsets.all(10),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
-                          onPressed:
-                              _isSendingComment ||
-                                  (_commentController.text.trim().isEmpty &&
-                                      _commentGifUrl == null)
-                              ? null
-                              : _sendComment,
+                              ),
+                              icon: _isSendingComment
+                                  ? SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: isDark
+                                            ? ZanateColors.zanateBlack
+                                            : Colors.white,
+                                      ),
+                                    )
+                                  : const PhosphorIcon(
+                                      PhosphorIconsBold.paperPlaneTilt,
+                                      size: 18,
+                                    ),
+                              onPressed: canSend ? _sendComment : null,
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -1425,4 +1677,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       ),
     );
   }
+}
+
+class _FlatComment {
+  final PostComment comment;
+  final int depth;
+
+  const _FlatComment(this.comment, this.depth);
 }

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/zanate_images.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../../core/constants/zanate_colors.dart';
 import '../../../shared/widgets/image_viewer_dialog.dart';
 
 /// Un componente de medios con estilo Discord para adjuntos de imagen y GIF.
-/// Controla estrictamente las dimensiones (ancho y alto máximos) para evitar
-/// que las imágenes se vean desproporcionadas, excesivamente anchas o recortadas.
+/// Ocupa el 100% del ancho disponible (salvo que se indique `maxWidth`),
+/// escalando la imagen para aprovechar todo el espacio horizontal sin recortar.
 class DiscordMediaAttachment extends StatelessWidget {
   final String imageUrl;
   final String? title;
@@ -14,6 +15,8 @@ class DiscordMediaAttachment extends StatelessWidget {
   final double maxHeight;
   final double minHeight;
   final BorderRadius? borderRadius;
+  final bool showBorder;
+  final bool showZoomBadge;
   final VoidCallback? onTap;
 
   const DiscordMediaAttachment({
@@ -21,10 +24,12 @@ class DiscordMediaAttachment extends StatelessWidget {
     required this.imageUrl,
     this.title,
     this.isGif = false,
-    this.maxWidth = 500,
-    this.maxHeight = 300,
+    this.maxWidth,
+    this.maxHeight = 560,
     this.minHeight = 120,
     this.borderRadius,
+    this.showBorder = true,
+    this.showZoomBadge = true,
     this.onTap,
   });
 
@@ -35,100 +40,112 @@ class DiscordMediaAttachment extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final radius = borderRadius ?? BorderRadius.circular(14);
+    final effectiveMaxHeight = (MediaQuery.sizeOf(context).height * 0.56).clamp(
+      200.0,
+      maxHeight,
+    );
 
-    final containerBg = isDark
-        ? const Color(0xFF1E293B)
-        : ZanateColors.surfaceBg;
-    final borderColor = isDark
-        ? const Color(0xFF334155)
-        : ZanateColors.subtleBorder;
+    final containerBg = ZanateColors.surface(isDark);
+    final borderColor = ZanateColors.border(isDark);
+    final isGif = imageUrl.toLowerCase().contains('.gif');
+    final displayUrl = isGif ? giphyPreviewUrl(imageUrl) : imageUrl;
 
-    return Align(
-      alignment: Alignment.centerLeft,
+    final mediaCard = RepaintBoundary(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: maxWidth ?? 500,
-          maxHeight: maxHeight,
-          minHeight: minHeight,
+          maxWidth: maxWidth ?? double.infinity,
+          maxHeight: effectiveMaxHeight,
         ),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: Container(
-            decoration: BoxDecoration(
-              color: containerBg,
-              borderRadius: radius,
-              border: Border.all(color: borderColor, width: 1),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap:
-                    onTap ??
-                    () => ImageViewerDialog.show(
-                      context,
-                      imageUrl: imageUrl,
-                      title: title,
-                    ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Image.network(
-                      imageUrl,
-                      fit: BoxFit.contain,
-                      loadingBuilder: (context, child, loadingProgress) {
-                        if (loadingProgress == null) return child;
-                        return Container(
-                          height: minHeight,
-                          color: containerBg,
-                          alignment: Alignment.center,
-                          child: SizedBox(
-                            width: 28,
-                            height: 28,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              value: loadingProgress.expectedTotalBytes != null
-                                  ? loadingProgress.cumulativeBytesLoaded /
-                                        loadingProgress.expectedTotalBytes!
-                                  : null,
-                              color: theme.colorScheme.primary,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Container(
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: containerBg,
+            borderRadius: radius,
+            border: showBorder ? Border.all(color: borderColor, width: 1) : null,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap:
+                  onTap ??
+                  () => ImageViewerDialog.show(
+                    context,
+                    imageUrl: imageUrl,
+                    title: title,
+                  ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: effectiveMaxHeight),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ZanateNetworkImage(
+                        displayUrl,
+                        width: double.infinity,
+                        fit: BoxFit.contain,
+                        maxPhysicalExtent: isGif ? 480 : 1200,
+                        loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return Container(
+                        width: double.infinity,
+                        height: minHeight,
+                        color: containerBg,
+                        alignment: Alignment.center,
+                        child: SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            value: loadingProgress.expectedTotalBytes != null
+                                ? loadingProgress.cumulativeBytesLoaded /
+                                      loadingProgress.expectedTotalBytes!
+                                : null,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: double.infinity,
+                        height: minHeight,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        color: containerBg,
+                        alignment: Alignment.center,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              PhosphorIconsRegular.imageBroken,
+                              size: 20,
+                              color: Colors.blueGrey.shade400,
                             ),
-                          ),
-                        );
-                      },
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          height: minHeight,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          color: containerBg,
-                          alignment: Alignment.center,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                PhosphorIconsRegular.imageBroken,
-                                size: 20,
-                                color: Colors.blueGrey.shade400,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
                                 'No se pudo cargar la imagen',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: isDark
-                                      ? const Color(0xFFAAAAAA)
-                                      : const Color(0xFF64748B),
+                                  color: ZanateColors.textMuted(isDark),
                                 ),
                               ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  ),
+                  ),
 
-                    // Badge GIF or Zoom Pill
+                  // Badge GIF or Zoom Pill
+                  if (isGif || showZoomBadge)
                     Positioned(
                       bottom: 8,
                       right: 8,
@@ -174,13 +191,18 @@ class DiscordMediaAttachment extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
             ),
           ),
         ),
       ),
+      ),
     );
+
+    if (maxWidth != null) {
+      return Align(alignment: Alignment.centerLeft, child: mediaCard);
+    }
+    return SizedBox(width: double.infinity, child: mediaCard);
   }
 }

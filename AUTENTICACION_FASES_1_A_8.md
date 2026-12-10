@@ -1,27 +1,31 @@
 # Autenticación y seguridad — Estado de las fases 1 a 8
 
+> **Aviso de Arquitectura (Actualización 2026-11-21):**
+> - **MFA / TOTP / AAL2 retirado definitivamente:** el soporte y la exigencia de autenticación multifactor (TOTP) y AAL2 han sido **descartados definitivamente** de la arquitectura de Zanate (ver ADR-003 en `docs/adr/ADRS_ZANATE.md`). No es una característica pendiente ni diferida. La migración `20261121000100_drop_aal2_requirements.sql` eliminó formalmente toda exigencia AAL2 de las políticas RLS; las escrituras autenticadas operan en nivel AAL1. Las menciones a TOTP y AAL2 en las secciones siguientes se conservan exclusivamente con carácter histórico.
+> - **OCR on-device:** el OCR (`OcrService` + `CarnetPhotoValidator`) se conserva como herramienta de apoyo opcional en el dispositivo para asistir en la lectura del número de carné, sin subida de documentos a R2 ni persistencia de texto OCR en la base de datos (ver ADR-004).
+> - **Proyecto Supabase oficial único:** `hfvsstkfqszpjrsrwhql` (el identificador histórico `jsdshvnkbrkwobfhdysh` está formalmente deprecado; ver ADR-001).
+
 Este documento registra el código y las pruebas disponibles según la propuesta
 de fases compartida. Distingue el comportamiento implementado en la app de las
-migraciones aplicadas en remoto. El desglose TOTP 5.1–5.4 se conserva como el
-plan de seguridad adicional acordado.
+migraciones aplicadas en remoto.
 
-**Decisión de autenticación:** sin OTP por correo; con TOTP mediante app
-autenticadora para MFA. En este documento, “OTP por correo” se refiere al
-código enviado por email; TOTP es un código temporal generado por la app
-autenticadora, no enviado por correo.
+**Decisión actual de acceso:** la app ofrece únicamente Google OAuth; el primer
+acceso crea la cuenta automáticamente. No hay login ni registro por
+correo/contraseña. MFA / TOTP / AAL2 fue retirado definitivamente de la arquitectura. No se
+implementa OTP ni recuperación por correo.
 
 ## Estado general
 
-| Fase | Alcance | Estado |
-|---|---|---|
-| 1 | Flujo invitado y lectura pública | Implementada; pgTAP verifica restricciones de escritura |
-| 2 | Pantallas de login y registro | Integradas en `AuthModal` |
-| 3 | Confirmación de registro por correo | Se retiró el OTP enviado por correo; `enable_confirmations = false` localmente. TOTP para MFA se conserva. El proyecto remoto debe configurarse por separado |
-| 4 | Sesión, cierre de sesión y navegación | Login/logout probados en Auth local; persistencia tras cerrar y reabrir la app queda pendiente de E2E |
-| 5 | Perfil y compatibilidad con el esquema | Trigger y perfil comprobados en la prueba E2E local; migración de contribuciones guest antiguas sigue siendo una decisión de producto |
-| 6 | Google OAuth con PKCE | Código y callbacks web/móvil preparados; pendiente configurar proveedor/redirects y probar con credenciales reales |
-| 7 | Recuperación de contraseña | Aplazada; el flujo de recuperación por correo se retiró de la app por límites del SMTP incluido |
-| 8 | Seguridad adicional y pruebas | RLS de perfiles y visitantes cuenta con pruebas; el flujo TOTP existe en la app. La exigencia global de AAL2 en escrituras está en una migración local pendiente de aplicar y validar en remoto; Google requiere credenciales externas |
+| Fase | Alcance                                | Estado                                                                                                                                                                |
+| ---- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Flujo invitado y lectura pública       | Implementada; pgTAP verifica restricciones de escritura                                                                                                               |
+| 2    | Pantalla de acceso                     | `AuthModal` ofrece únicamente Google OAuth; el primer acceso crea la cuenta                                                                                           |
+| 3    | Confirmación de registro por correo    | Se retiró el OTP enviado por correo; `enable_confirmations = false` localmente. TOTP para MFA se conserva. El proyecto remoto debe configurarse por separado          |
+| 4    | Sesión, cierre de sesión y navegación  | Login/logout probados en Auth local; persistencia tras cerrar y reabrir la app queda pendiente de E2E                                                                 |
+| 5    | Perfil y compatibilidad con el esquema | Trigger y perfil comprobados en la prueba E2E local; migración de contribuciones guest antiguas sigue siendo una decisión de producto                                 |
+| 6    | Google OAuth con PKCE                  | Código y callbacks web/móvil preparados; pendiente configurar proveedor/redirects y probar con credenciales reales                                                    |
+| 7    | Recuperación de contraseña             | Aplazada; el flujo de recuperación por correo se retiró de la app por límites del SMTP incluido                                                                       |
+| 8    | Seguridad adicional y pruebas          | RLS de perfiles y visitantes cuenta con pruebas; el acceso no exige TOTP. La migración AAL2 local debe revisarse por separado y Google requiere credenciales externas |
 
 Las pruebas y configuración descritas aquí son locales o simuladas; no
 sustituyen una prueba real contra el proveedor. No se han publicado estas
@@ -79,11 +83,11 @@ alternativa.
 
 Una prueba E2E local histórica creó una cuenta descartable, confirmó el código
 OTP enviado por correo y comprobó la fila en `public.profiles` creada por el
-trigger. La confirmación por correo ya no forma parte del flujo actual; TOTP
-mediante app autenticadora se conserva para MFA. La política de conservar o migrar
-contribuciones de cuentas guest antiguas debe decidirse antes de vincularlas a
-cuentas nuevas; no se debe atribuir contenido anónimo automáticamente sin esa
-decisión.
+trigger. La confirmación por correo ya no forma parte del flujo actual. La
+inscripción TOTP permanece separada del login y no se solicita al entrar. La
+política de conservar o migrar contribuciones de cuentas guest antiguas debe
+decidirse antes de vincularlas a cuentas nuevas; no se debe atribuir contenido
+anónimo automáticamente sin esa decisión.
 
 ## Fase 6 — Google OAuth con PKCE
 
@@ -115,19 +119,15 @@ completaron los puntos que faltaban en la app:
 No se ejecutó esa configuración ni una autenticación real porque depende de
 credenciales del proveedor y acceso al proyecto remoto correcto.
 
-## Fases 2 y 3 — Pantallas de acceso y registro sin OTP de correo
+## Fases 2 y 3 — Acceso solo con Google
 
-- `AuthModal` contiene los formularios de login y registro por correo/
-  contraseña, y el acceso mediante Google OAuth.
-- La confirmación por OTP de correo se retiró. La configuración local establece
-  `auth.email.enable_confirmations = false`, para que el registro devuelva una
-  sesión y continúe al guard TOTP.
-- Si el proyecto remoto aún exige confirmación, hay que desactivar **Confirm
-  email** en Authentication > Sign In / Providers > Email. No se cambió ese
-  ajuste remoto.
-- Quitar confirmación significa que una cuenta de correo/contraseña puede
-  registrarse sin demostrar que controla esa dirección. TOTP es un segundo
-  factor y no comprueba la propiedad del correo.
+- `AuthModal` ofrece únicamente Google OAuth. Supabase crea la cuenta en el
+  primer acceso si todavía no existe.
+- La app no ofrece registro por correo/contraseña, confirmación por correo ni
+  OTP por email. El ajuste local `auth.email.enable_confirmations = false` no
+  modifica el proyecto alojado y no interviene en el acceso con Google.
+- Google nunca solicita el TOTP de Zanate. La inscripción TOTP del
+  perfil sigue separada del acceso y su uso futuro está pendiente.
 
 Archivos principales:
 
@@ -137,12 +137,12 @@ Archivos principales:
 
 ## Fases 4 y 7 — Sesión y recuperación de contraseña
 
-- El modal mantiene registro e inicio de sesión con correo/contraseña o Google,
-  sin solicitar ni enviar OTP de confirmación por correo.
+- El modal mantiene únicamente el inicio de sesión con Google OAuth; la
+  primera autenticación también crea la cuenta.
 - La recuperación de contraseña por correo se retiró de la app y queda
   aplazada hasta contar con un servicio de correo con límites adecuados.
-- TOTP es un segundo factor posterior al registro; no demuestra propiedad del
-  correo ni es un mecanismo para restablecer contraseñas.
+- TOTP no forma parte del acceso actual. No demuestra propiedad del correo ni
+  es un mecanismo para restablecer contraseñas.
 - La sesión la administra el SDK de Supabase. La autorización efectiva de datos
   debe permanecer en Postgres mediante permisos y RLS.
 
@@ -158,20 +158,15 @@ actual ya no incluye la plantilla de recuperación ni un servidor SMTP local.
 autenticador y verificar el primer código de seis dígitos. La inscripción es
 opcional y el acceso a la pantalla está disponible desde el perfil.
 
-### 5.2 Desafío opcional en la sesión
+### 5.2 TOTP fuera del flujo de acceso
 
-`TotpSessionGuard`, instalado como envoltura de la app en `main.dart`, revisa el
-estado Auth de cada cuenta registrada:
+El flujo principal de la app no instala `TotpSessionGuard`: iniciar sesión con
+Google no solicita inscripción ni desafío TOTP.
+La pantalla de inscripción TOTP disponible desde el perfil queda separada del
+login. Su uso como segundo factor se pospone hasta nueva decisión. Esta decisión
+solo describe el comportamiento de la app; no cambia políticas de base de datos.
 
-- Si no existe un TOTP verificado, permite el acceso normal a la app: el
-  autenticador es opcional y puede configurarse después desde el perfil.
-- Si existe un factor verificado pero la sesión está en AAL1, solicita el
-  desafío TOTP antes de mostrar el contenido de la app.
-- Si la verificación falla o no se puede consultar Auth, muestra una pantalla
-  de error/reintento/cierre de sesión.
-- Los visitantes sin cuenta no quedan sujetos al paso de MFA.
-
-### 5.3 Escrituras protegidas por AAL2 en la base de datos (pendiente en remoto)
+### 5.3 Política AAL2 en la base de datos (independiente del login)
 
 El 9 de octubre se retiró una migración anterior que exigía AAL2 para todas las
 escrituras autenticadas; en ese momento se decidió permitir escrituras AAL1
@@ -181,13 +176,19 @@ El 31 de octubre se agregó una nueva migración,
 `20261004000000_require_aal2_and_verified_sellers.sql`, que vuelve a exigir AAL2
 para las escrituras en tablas públicas protegidas por RLS. También incorpora
 verificación de vendedores para publicar en Marketplace y modifica controles de
-solicitudes de patrocinio. Esta migración **no está aplicada en remoto** y queda
-pendiente para revisión y pruebas posteriores. Su prueba asociada es
-`supabase/tests/authenticated_aal1_write_denied_test.sql`; no se declara validada
-hasta ejecutar la suite local con esta migración.
+solicitudes de patrocinio. El último `dry-run` documentado mostró esta migración
+como pendiente en remoto; no se ha vuelto a verificar su estado. Debe revisarse y probarse antes de
+publicarla. La prueba existente
+`supabase/tests/authenticated_writes_without_otp_test.sql` espera que escrituras
+AAL1 permitidas por RLS funcionen, por lo que entraría en conflicto con esta
+migración y requiere redefinir su expectativa si se decide conservar el requisito
+AAL2. No hay actualmente una prueba `authenticated_aal1_write_denied_test.sql`.
 
-El control TOTP de la interfaz descrito en 5.2 y la exigencia de AAL2 en la base
-de datos son controles distintos: el segundo requiere aplicar la migración.
+La migración exige AAL2 en escrituras si está aplicada en una base local o
+remota; quitar el desafío de la interfaz no cambia esa regla. Si la migración se
+aplica, las escrituras de sesiones AAL1 pueden ser rechazadas aunque el login
+entre correctamente. La aplicación remota seguía pendiente según el dry-run
+registrado arriba; no se alteró esta migración.
 
 ### 5.4 Recuperación y baja de TOTP
 
@@ -206,8 +207,8 @@ Configuración relacionada: `supabase/config.toml`, sección
 ## Migraciones y entorno remoto
 
 Estado verificado el 6 de noviembre de 2026: las seis migraciones anteriores ya
-estaban aplicadas al proyecto Comunidad_USAC (`jsdshvnkbrkwobfhdysh`). Un
-`supabase db push --dry-run --project-ref jsdshvnkbrkwobfhdysh` mostró como única
+estaban aplicadas al proyecto Comunidad_USAC (`hfvsstkfqszpjrsrwhql`). Un
+`supabase db push --dry-run --project-ref hfvsstkfqszpjrsrwhql` mostró como única
 pendiente `20261004000000_require_aal2_and_verified_sellers.sql`. El `dry-run`
 solo consultó el estado; no aplicó cambios. La migración AAL2 queda pendiente
 para después, junto con sus pruebas y la revisión de los cambios de vendedores
@@ -228,8 +229,7 @@ revisar el resultado. No reparar el historial remoto automáticamente.
 Los resultados siguientes son históricos y no validan la migración AAL2 añadida
 el 31 de octubre. En el entorno local levantado por Supabase:
 
-- `npx --yes supabase test db --local` — **PASS**, 11 archivos y 123 pruebas.
-  Incluye RLS de perfiles, lectura de visitantes y escrituras AAL1/AAL2.
+- `npx --yes supabase test db --local` — **PASS histórico**, 11 archivos y 123 pruebas antes de incorporar la migración AAL2. Incluye la expectativa de que las escrituras AAL1 permitidas por RLS funcionen; no valida la migración `20261004000000_require_aal2_and_verified_sellers.sql`.
 
 - Después de retirar recovery codes, desde `comunidad_universitaria/`:
   - Las pruebas dirigidas de servicio, guard y enrolamiento TOTP pasaron: **14**.
@@ -273,7 +273,7 @@ recuperación MFA.
 
 - `supabase/tests/anonymous_read_only_test.sql`
 - `supabase/tests/profiles_rls_test.sql`
-- `supabase/tests/authenticated_aal1_write_denied_test.sql` (asociada a la migración AAL2 pendiente)
+- `supabase/tests/authenticated_writes_without_otp_test.sql` (comprueba escrituras AAL1 bajo las políticas anteriores a la migración AAL2)
 - `comunidad_universitaria/lib/core/services/supabase_service.dart`
 - `comunidad_universitaria/lib/core/config/supabase_config.dart`
 - `comunidad_universitaria/lib/features/shared/widgets/auth_modal.dart`

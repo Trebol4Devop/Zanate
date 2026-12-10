@@ -130,4 +130,34 @@ class AnonymousAliasGenerator {
 
     return false;
   }
+
+  static const int minAliasLength = 2;
+  static const int maxAliasLength = 32;
+
+  /// Normaliza un alias personalizado colapsando espacios y saltos de línea.
+  static String normalizeCustomAlias(String alias) {
+    return alias
+        .replaceAll(RegExp(r'[\r\n\t]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  /// Valida la longitud de un alias libre personalizado por cuenta.
+  static bool isValidCustomAlias(String alias) {
+    final norm = normalizeCustomAlias(alias);
+    return norm.length >= minAliasLength && norm.length <= maxAliasLength;
+  }
+
+  /// Normaliza el alias libre para enviarlo al backend sin reemplazar
+  /// seudónimos personalizados por alias aleatorios del catálogo.
+  static String ensureValidForBackend(String alias) {
+    final norm = normalizeCustomAlias(alias);
+    if (norm.length < minAliasLength) {
+      return generate();
+    }
+    if (norm.length > maxAliasLength) {
+      return norm.substring(0, maxAliasLength).trim();
+    }
+    return norm;
+  }
 }

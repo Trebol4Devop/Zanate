@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'zanate_images.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+import '../../../core/constants/zanate_colors.dart';
 
 class ImageViewerDialog extends StatelessWidget {
   final String imageUrl;
@@ -34,8 +37,10 @@ class ImageViewerDialog extends StatelessWidget {
               maxScale: 4.0,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.network(
+                child: ZanateNetworkImage(
                   imageUrl,
+                  logicalWidth: MediaQuery.sizeOf(context).width * 2,
+                  maxPhysicalExtent: 2048,
                   fit: BoxFit.contain,
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) return child;
@@ -53,15 +58,15 @@ class ImageViewerDialog extends StatelessWidget {
                   errorBuilder: (context, error, stackTrace) => Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E293B),
+                      color: ZanateColors.darkSurface,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: const [
                         Icon(
-                          Icons.broken_image_outlined,
-                          color: Colors.amber,
+                          PhosphorIconsRegular.imageBroken,
+                          color: ZanateColors.zanateEyeYellow,
                           size: 48,
                         ),
                         SizedBox(height: 12),
@@ -93,7 +98,7 @@ class ImageViewerDialog extends StatelessWidget {
               color: Colors.black.withValues(alpha: 0.6),
               shape: const CircleBorder(),
               child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.white),
+                icon: const Icon(PhosphorIconsRegular.x, color: Colors.white),
                 tooltip: 'Cerrar visor',
                 onPressed: () => Navigator.of(context).pop(),
               ),

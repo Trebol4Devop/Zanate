@@ -37,22 +37,6 @@ class ModerationService {
     }
   }
 
-  /// Obtiene las estadísticas generales del panel de administración (JSONB).
-  static Future<Map<String, dynamic>?> getDashboardStats() async {
-    if (!SupabaseConfig.isConfigured) return null;
-
-    try {
-      final res = await SupabaseService.client.rpc('get_admin_dashboard_stats');
-      if (res is Map) {
-        return Map<String, dynamic>.from(res);
-      }
-      return null;
-    } catch (e) {
-      debugPrint('Error al obtener estadísticas del dashboard admin: $e');
-      return null;
-    }
-  }
-
   /// Obtiene el resumen de usuarios para la consola de administración.
   static Future<List<Map<String, dynamic>>> getUsersSummary() async {
     if (!SupabaseConfig.isConfigured) return [];
@@ -66,22 +50,6 @@ class ModerationService {
     } catch (e) {
       debugPrint('Error al obtener resumen de usuarios: $e');
       return [];
-    }
-  }
-
-  /// Obtiene estadísticas de verificación de perfiles y hashes de estudiantes.
-  static Future<Map<String, dynamic>?> getVerificationStats() async {
-    if (!SupabaseConfig.isConfigured) return null;
-
-    try {
-      final res = await SupabaseService.client.rpc('get_verification_stats');
-      if (res is Map) {
-        return Map<String, dynamic>.from(res);
-      }
-      return null;
-    } catch (e) {
-      debugPrint('Error al obtener estadísticas de verificación: $e');
-      return null;
     }
   }
 
@@ -108,7 +76,7 @@ class ModerationService {
 
   /// Oculta contenido reportado o inapropiado (moderation_status = 2) y registra en auditoría.
   static Future<bool> ocultarContenido({
-    required String tabla, // 'posts', 'comments', 'whatsapp_groups', 'marketplace_items'
+    required String tabla, // 'posts', 'comments', 'student_groups', 'marketplace_items'
     required String itemId,
     required String justificacion,
   }) async {
@@ -189,8 +157,8 @@ class ModerationService {
         'panel_aprobar',
         params: {
           'p_tabla': tabla,
-          'p_item_id': itemId,
-          'p_comentario': comentario?.trim(),
+          'p_id': itemId,
+          'p_reason': comentario?.trim(),
         },
       );
       return res == true;
@@ -213,8 +181,8 @@ class ModerationService {
         'panel_rechazar',
         params: {
           'p_tabla': tabla,
-          'p_item_id': itemId,
-          'p_motivo': motivo.trim(),
+          'p_id': itemId,
+          'p_reason': motivo.trim(),
         },
       );
       return res == true;
@@ -236,10 +204,10 @@ class ModerationService {
         'panel_remoderar',
         params: {
           'p_tabla': tabla,
-          'p_item_id': itemId,
+          'p_id': itemId,
         },
       );
-      return res == true;
+      return res != null && res.toString().trim().isNotEmpty;
     } catch (e) {
       debugPrint('Error al re-moderar en panel: $e');
       return false;

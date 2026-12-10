@@ -3,6 +3,24 @@ import 'package:flutter/material.dart';
 class ZanateColors {
   ZanateColors._();
 
+  /// Negro plumaje Zanate (textos principales, botones primarios, bordes de foco)
+  static const Color zanateBlack = Color(0xFF0B0D10);
+
+  /// Amarillo del ojo Zanate (acentos, barras bajo títulos, filtros activos)
+  static const Color zanateEyeYellow = Color(0xFFF5C518);
+
+  /// Textos secundarios y descriptivos
+  static const Color subtleText = Color(0xFF475569);
+
+  /// Textos tenues y metadatos
+  static const Color mutedText = Color(0xFF64748B);
+
+  /// Textos de sugerencia (placeholders)
+  static const Color hintText = Color(0xFF94A3B8);
+
+  /// Fondo de píldoras/chips inactivos
+  static const Color pillBg = Color(0xFFF1F5F9);
+
   /// Primario / Textos principales / Riel activo
   static const Color zanateDark = Color(0xFF0F172A);
 
@@ -20,6 +38,31 @@ class ZanateColors {
 
   /// Superficie blanca limpia de tarjetas y barras
   static const Color cardBg = Colors.white;
+
+  // ── Dark mode (Negro Plumaje + Amarillo Zanate) ────────────────────────────
+  static const Color darkBg = Color(0xFF0B0D10);
+  static const Color darkSurface = Color(0xFF14181F);
+  static const Color darkSurfaceSubtle = Color(0xFF1C212B);
+  static const Color darkBorder = Color(0xFF28303D);
+  static const Color darkTextPrimary = Color(0xFFF8FAFC);
+  static const Color darkTextSecondary = Color(0xFFCBD5E1);
+  static const Color darkTextMuted = Color(0xFF94A3B8);
+
+  // ── Semantic light/dark helpers ────────────────────────────────────────────
+  static Color bg(bool isDark) => isDark ? darkBg : Colors.white;
+  static Color card(bool isDark) => isDark ? darkSurface : cardBg;
+  static Color surface(bool isDark) => isDark ? darkSurfaceSubtle : surfaceBg;
+  static Color pill(bool isDark) => isDark ? darkSurfaceSubtle : pillBg;
+  static Color border(bool isDark) => isDark ? darkBorder : subtleBorder;
+  static Color textPrimary(bool isDark) =>
+      isDark ? darkTextPrimary : zanateBlack;
+  static Color textSecondary(bool isDark) =>
+      isDark ? darkTextSecondary : subtleText;
+  static Color textMuted(bool isDark) => isDark ? darkTextMuted : mutedText;
+  static Color focusBorder(bool isDark) =>
+      isDark ? zanateEyeYellow : zanateBlack;
+  static Color ctaBg(bool isDark) => isDark ? zanateEyeYellow : zanateBlack;
+  static Color ctaFg(bool isDark) => isDark ? zanateBlack : Colors.white;
 
   /// Gradiente activo de "En Llamas"
   static const LinearGradient hotFlameGradient = LinearGradient(

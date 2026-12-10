@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../shared/widgets/zanate_images.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../../core/constants/zanate_colors.dart';
 import '../../models/discord_forum_models.dart';
@@ -35,10 +36,8 @@ class ForumServerRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final railBackground =
-        isDark ? const Color(0xFF111827) : ZanateColors.railBg;
-    final borderColor =
-        isDark ? const Color(0xFF1F2937) : ZanateColors.subtleBorder;
+    final railBackground = isDark ? ZanateColors.darkBg : ZanateColors.surfaceBg;
+    final borderColor = ZanateColors.border(isDark);
 
     final visibleServers = <ForumServer>[];
     for (final server in servers) {
@@ -63,7 +62,7 @@ class ForumServerRail extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 children: [
-                  for (final server in visibleServers)
+                  for (final server in visibleServers.reversed)
                     _ServerButton(
                       server: server,
                       isSelected: server.id == activeServer.id,
@@ -81,7 +80,7 @@ class ForumServerRail extends StatelessWidget {
                     width: 46,
                     height: 46,
                     child: Material(
-                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                      color: ZanateColors.card(isDark),
                       borderRadius: BorderRadius.circular(16),
                       child: InkWell(
                         onTap: () => _addServer(context),
@@ -126,16 +125,16 @@ class _ServerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeBg =
-        isDark ? ZanateColors.zanateAccent : ZanateColors.zanateDark;
-    final inactiveBg = isDark ? const Color(0xFF313338) : Colors.white;
-    final activeFg = Colors.white;
-    final inactiveFg =
-        isDark ? const Color(0xFFDBDEE1) : const Color(0xFF313338);
+        isDark ? ZanateColors.zanateEyeYellow : ZanateColors.zanateBlack;
+    final inactiveBg = ZanateColors.surface(isDark);
+    final activeFg =
+        isDark ? ZanateColors.zanateBlack : Colors.white;
+    final inactiveFg = ZanateColors.textSecondary(isDark);
     final logoAsset = server.resolvedLogoAsset;
     final hasLogo = logoAsset != null && logoAsset.isNotEmpty;
 
     final containerBg = hasLogo
-        ? (isDark ? const Color(0xFF26282B) : Colors.white)
+        ? ZanateColors.card(isDark)
         : (isSelected ? activeBg : inactiveBg);
 
     return Padding(
@@ -156,8 +155,8 @@ class _ServerButton extends StatelessWidget {
                 height: isSelected ? 28 : 0,
                 decoration: BoxDecoration(
                   color: isDark
-                      ? ZanateColors.zanateAccent
-                      : ZanateColors.zanateDark,
+                      ? ZanateColors.zanateEyeYellow
+                      : ZanateColors.zanateBlack,
                   borderRadius: const BorderRadius.only(
                     topRight: Radius.circular(4),
                     bottomRight: Radius.circular(4),
@@ -179,9 +178,7 @@ class _ServerButton extends StatelessWidget {
                         ? Border.all(
                             color: isSelected
                                 ? activeBg
-                                : (isDark
-                                    ? const Color(0xFF383A40)
-                                    : const Color(0xFFE2E8F0)),
+                                : ZanateColors.border(isDark),
                             width: isSelected ? 2 : 1,
                           )
                         : null,
@@ -212,6 +209,10 @@ class _ServerButton extends StatelessWidget {
                                     logoAsset,
                                     width: 36,
                                     height: 36,
+                                    cacheWidth: resolveImageCacheExtent(
+                                      context,
+                                      36,
+                                    ),
                                     fit: BoxFit.contain,
                                     errorBuilder: (context, error, stackTrace) => Icon(
                                       server.icon,

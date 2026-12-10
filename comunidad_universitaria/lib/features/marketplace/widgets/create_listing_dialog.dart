@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
-import 'package:image_picker/image_picker.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/models/marketplace_item.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/marketplace_service.dart';
+import '../../../core/services/publish_cooldown_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/utils/responsive.dart';
+import '../../profile/screens/profile_screen.dart';
 import '../../profile/widgets/carne_validation_modal.dart';
 import '../../shared/widgets/identity_badge_chip.dart';
 import '../../../core/models/user_profile.dart';
+import '../marketplace_theme.dart';
+import 'marketplace_location_picker_dialog.dart';
+import 'marketplace_plans_sheet.dart';
 
 class CreateListingDialog extends StatefulWidget {
   final String activeAlias;
@@ -33,33 +39,16 @@ class CreateListingDialog extends StatefulWidget {
     required Function(MarketplaceItem) onListingCreated,
     bool isSponsored = false,
   }) {
-    if (Responsive.isMobile(context)) {
-      return showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute(
         builder: (ctx) => CreateListingDialog(
           activeAlias: activeAlias,
           onAliasChanged: onAliasChanged,
           onListingCreated: onListingCreated,
           isSponsored: isSponsored,
         ),
-      );
-    } else {
-      return showDialog(
-        context: context,
-        builder: (ctx) => CreateListingDialog(
-          activeAlias: activeAlias,
-          onAliasChanged: onAliasChanged,
-          onListingCreated: onListingCreated,
-          isSponsored: isSponsored,
-        ),
-      );
-    }
+      ),
+    );
   }
 
   @override
@@ -73,34 +62,41 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
   final _priceController = TextEditingController(text: '0.00');
   final _locationDetailController = TextEditingController();
 
-  // Contact channels
-  final _whatsappController = TextEditingController();
-  final _instagramController = TextEditingController();
-  final _messengerController = TextEditingController();
-  final _telegramController = TextEditingController();
-
   // Reference Social Links
   final _socialLinkInputController = TextEditingController();
   final List<String> _socialLinks = [];
 
-  // Uploaded images & video
-  final List<String> _imageUrls = [];
+  // Pending images & video link
+  final List<PickedImageData> _pendingImages = [];
   final _videoUrlController = TextEditingController();
 
   String _selectedCategory = 'comida_postres';
   String _selectedSede = 'central';
   String _selectedBuilding = 'T-3';
   String _selectedFacultad = 'todas';
+  String _selectedLocationLabel = 'T-3 · Edificio T-3 · Facultad de Ingeniería';
 
   bool _isFree = false;
   bool _isSubmitting = false;
-  bool _isUploadingImage = false;
+  bool _isPickingImage = false;
+  bool _isLoadingProfile = true;
   UserProfile? _userProfile;
+  MarketplaceSellerStatus? _sellerStatus;
 
   @override
   void initState() {
     super.initState();
     _loadUserProfile();
+    _loadSellerStatus();
+  }
+
+  Future<void> _loadSellerStatus() async {
+    try {
+      final status = await MarketplaceService.fetchMyStatus();
+      if (mounted && status != null) {
+        setState(() => _sellerStatus = status);
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadUserProfile() async {
@@ -108,19 +104,13 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
     if (mounted) {
       setState(() {
         _userProfile = prof;
-        if (prof.contactWhatsapp != null && _whatsappController.text.isEmpty) {
-          _whatsappController.text = prof.contactWhatsapp!;
-        }
-        if (prof.contactInstagram != null &&
-            _instagramController.text.isEmpty) {
-          _instagramController.text = prof.contactInstagram!;
-        }
-        if (prof.contactTelegram != null && _telegramController.text.isEmpty) {
-          _telegramController.text = prof.contactTelegram!;
-        }
+        _isLoadingProfile = false;
       });
     }
   }
+
+  bool get _hasConfiguredContactChannel =>
+      _userProfile?.hasContactChannel ?? false;
 
   @override
   void dispose() {
@@ -128,51 +118,56 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
     _descriptionController.dispose();
     _priceController.dispose();
     _locationDetailController.dispose();
-    _whatsappController.dispose();
-    _instagramController.dispose();
-    _messengerController.dispose();
-    _telegramController.dispose();
     _socialLinkInputController.dispose();
     _videoUrlController.dispose();
     super.dispose();
   }
 
-  int get _maxImages => widget.isSponsored ? 3 : 1;
+  int get _maxImages =>
+      _sellerStatus?.maxImagesPerItem ?? (widget.isSponsored ? 3 : 2);
 
-  Future<void> _pickAndUploadImage() async {
-    if (_imageUrls.length >= _maxImages) {
+  bool get _isQuotaExceeded =>
+      _sellerStatus != null &&
+      !_sellerStatus!.isUnlimited &&
+      _sellerStatus!.activeItems >= _sellerStatus!.maxActiveItems;
+
+  Future<void> _pickImage() async {
+    if (_pendingImages.length >= _maxImages) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             widget.isSponsored
-                ? 'Límite de 3 imágenes alcanzado para patrocinadores.'
-                : 'Límite de 1 imagen alcanzado para publicaciones regulares.',
+                ? 'Límite de $_maxImages imágenes alcanzado para patrocinadores.'
+                : 'Límite de $_maxImages imágenes alcanzado para publicaciones regulares.',
           ),
         ),
       );
       return;
     }
 
-    setState(() => _isUploadingImage = true);
+    setState(() => _isPickingImage = true);
 
     try {
-      final XFile? file = await StorageService.pickSingleImage();
-      if (file != null) {
-        final url = await StorageService.uploadImageFile(file);
-        if (url != null && mounted) {
-          setState(() {
-            _imageUrls.add(url);
-          });
-        }
+      final picked = await StorageService.pickSingleImageWithPreview();
+      if (picked != null && mounted) {
+        setState(() {
+          _pendingImages.add(picked);
+        });
       }
-    } catch (e) {
+    } on StorageUploadException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Error al subir imagen: $e')));
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo cargar la imagen.')),
+        );
       }
     } finally {
-      if (mounted) setState(() => _isUploadingImage = false);
+      if (mounted) setState(() => _isPickingImage = false);
     }
   }
 
@@ -194,19 +189,43 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    // Verify at least one contact channel
-    final hasWhatsapp = _whatsappController.text.trim().isNotEmpty;
-    final hasInstagram = _instagramController.text.trim().isNotEmpty;
-    final hasMessenger = _messengerController.text.trim().isNotEmpty;
-    final hasTelegram = _telegramController.text.trim().isNotEmpty;
+    // Verify at least one contact channel configured in profile
+    final whatsapp = _userProfile?.contactWhatsapp?.trim();
+    final instagram = _userProfile?.contactInstagram?.trim();
+    final messenger = _userProfile?.contactMessenger?.trim();
+    final telegram = _userProfile?.contactTelegram?.trim();
+
+    final hasWhatsapp = whatsapp != null && whatsapp.isNotEmpty;
+    final hasInstagram = instagram != null && instagram.isNotEmpty;
+    final hasMessenger = messenger != null && messenger.isNotEmpty;
+    final hasTelegram = telegram != null && telegram.isNotEmpty;
 
     if (!hasWhatsapp && !hasInstagram && !hasMessenger && !hasTelegram) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Debes proporcionar al menos un canal de contacto.'),
+          content: Text(
+            'Debes configurar al menos un canal de contacto en tu perfil.',
+          ),
           backgroundColor: Colors.orange,
         ),
       );
+      return;
+    }
+
+    final cooldownRemaining = await PublishCooldownService.remainingCooldown(
+      'listing',
+    );
+    if (cooldownRemaining != null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              PublishCooldownService.formatCooldownMessage(cooldownRemaining),
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
       return;
     }
 
@@ -217,6 +236,19 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
         : (double.tryParse(_priceController.text.trim()) ?? 0.0);
 
     try {
+      final List<String> uploadedUrls = [];
+      for (final item in _pendingImages) {
+        final url = await StorageService.uploadImageFile(
+          item.file,
+          folder: 'listings',
+          preloadedBytes: item.bytes,
+          throwOnError: true,
+        );
+        if (url != null && url.isNotEmpty) {
+          uploadedUrls.add(url);
+        }
+      }
+
       final created = await MarketplaceService.createListing(
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),
@@ -227,25 +259,16 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
         sede: _selectedSede,
         buildingCode: _selectedBuilding,
         locationDetail: _locationDetailController.text.trim(),
-        contactWhatsapp: hasWhatsapp ? _whatsappController.text.trim() : null,
-        contactInstagram: hasInstagram
-            ? _instagramController.text.trim()
-            : null,
-        contactMessenger: hasMessenger
-            ? _messengerController.text.trim()
-            : null,
-        contactTelegram: hasTelegram ? _telegramController.text.trim() : null,
+        contactWhatsapp: hasWhatsapp ? whatsapp : null,
+        contactInstagram: hasInstagram ? instagram : null,
+        contactMessenger: hasMessenger ? messenger : null,
+        contactTelegram: hasTelegram ? telegram : null,
         socialLinks: _socialLinks,
-        imageUrls: _imageUrls,
+        imageUrls: uploadedUrls,
         videoUrl: _videoUrlController.text.trim().isNotEmpty
             ? _videoUrlController.text.trim()
             : null,
-        authorAlias:
-            (_userProfile?.isCarneVerified == true &&
-                _userProfile?.studentName != null &&
-                _userProfile!.studentName!.isNotEmpty)
-            ? _userProfile!.studentName!
-            : widget.activeAlias,
+        authorAlias: widget.activeAlias,
       );
 
       if (mounted) {
@@ -258,7 +281,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
               content: Text(
                 '¡Publicación creada exitosamente en el Marketplace!',
               ),
-              backgroundColor: Color(0xFF004B87),
+              backgroundColor: ZanateColors.zanateBlack,
             ),
           );
         } else {
@@ -270,12 +293,25 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
           );
         }
       }
+    } on MarketplaceException catch (e) {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: Colors.red.shade700,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmitting = false);
         final msg = e is StateError
             ? e.toString().replaceFirst('Bad state: ', '')
-            : 'No se pudo publicar el anuncio. Revisa tu conexión e inténtalo de nuevo.';
+            : (e.toString().startsWith('Exception: ')
+                ? e.toString().replaceFirst('Exception: ', '')
+                : 'No se pudo publicar el anuncio. Revisa tu conexión e inténtalo de nuevo.');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(msg),
@@ -287,77 +323,67 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
     }
   }
 
+  InputDecoration _zanateInput(
+    bool isDark, {
+    required String labelText,
+    String? hintText,
+    String? prefixText,
+    Widget? prefixIcon,
+  }) {
+    final borderColor = ZanateColors.border(isDark);
+    final focusColor = ZanateColors.focusBorder(isDark);
+    return InputDecoration(
+      labelText: labelText,
+      hintText: hintText,
+      prefixText: prefixText,
+      prefixIcon: prefixIcon,
+      filled: true,
+      fillColor: ZanateColors.surface(isDark),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: borderColor, width: 1.2),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: borderColor, width: 1.2),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: focusColor, width: 1.6),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final isMobile = Responsive.isMobile(context);
-    final maxHeight =
-        MediaQuery.of(context).size.height * (isMobile ? 0.90 : 0.85);
+    final scaffoldBg = ZanateColors.bg(isDark);
+    final borderColor = ZanateColors.border(isDark);
+    final primaryText = ZanateColors.textPrimary(isDark);
+    final secondaryText = ZanateColors.textMuted(isDark);
 
     Widget content = Form(
       key: _formKey,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(isMobile ? 16 : 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: ZanateColors.zanateAccent.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      PhosphorIconsBold.storefront,
-                      color: ZanateColors.zanateAccent,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Publicar Producto o Servicio',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 17,
-                            letterSpacing: -0.2,
-                            color: theme.brightness == Brightness.dark ? Colors.white : ZanateColors.zanateDark,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        const Text(
-                          'Marketplace Universitario · Comunidad USAC',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: ZanateColors.zanateAccent,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 18 : 28,
+          vertical: isMobile ? 16 : 24,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
               // Selector visual drásticamente diferenciado (Identidad en Marketplace)
               IdentityBadgeChip(
                 mode: IdentityMode.marketplaceVerified,
-                displayName: _userProfile?.isCarneVerified == true
-                    ? _userProfile?.studentName ?? widget.activeAlias
-                    : widget.activeAlias,
-                carne: _userProfile?.isCarneVerified == true
-                    ? _userProfile?.carne
-                    : null,
+                displayName: widget.activeAlias,
+                carne: null,
                 isVerified: _userProfile?.isCarneVerified ?? false,
                 onSwitchIdentity: () {
                   if (_userProfile != null) {
@@ -374,7 +400,97 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 },
               ),
 
-              Container(height: 0.8, color: theme.brightness == Brightness.dark ? const Color(0xFF334155) : ZanateColors.subtleBorder),
+              // Tarjeta de límites del plan (UX-MKT-012)
+              if (_sellerStatus != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: _isQuotaExceeded
+                        ? const Color(0xFFEF4444).withValues(alpha: 0.1)
+                        : ZanateColors.pill(isDark),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _isQuotaExceeded
+                          ? const Color(0xFFEF4444)
+                          : borderColor,
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _isQuotaExceeded
+                            ? PhosphorIconsBold.warning
+                            : PhosphorIconsRegular.sparkle,
+                        size: 16,
+                        color: _isQuotaExceeded
+                            ? const Color(0xFFEF4444)
+                            : ZanateColors.focusBorder(isDark),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _isQuotaExceeded
+                              ? 'Alcanzaste el máximo de ${_sellerStatus!.maxActiveItems} publicaciones activas de tu plan.'
+                              : 'Plan ${_sellerStatus!.planName} · ${_sellerStatus!.isUnlimited ? "Publicaciones ilimitadas" : "${_sellerStatus!.activeItems}/${_sellerStatus!.maxActiveItems} publicaciones"} · hasta $_maxImages imágenes',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: _isQuotaExceeded
+                                ? const Color(0xFFDC2626)
+                                : primaryText,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 32),
+                        ),
+                        onPressed: () => MarketplacePlansSheet.show(context),
+                        child: Text(
+                          _isQuotaExceeded ? 'Mejorar plan' : 'Planes',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: ZanateColors.focusBorder(isDark),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
+              // Aviso de vigencia de 14 días en plan free
+              if (_sellerStatus == null || _sellerStatus!.planId == 'free') ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(
+                      PhosphorIconsRegular.clockCountdown,
+                      size: 13,
+                      color: primaryText,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Esta publicación se pausará automáticamente a los 14 días.',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: primaryText,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+
+              const SizedBox(height: 16),
+              Container(height: 0.8, color: borderColor),
+              const SizedBox(height: 18),
 
               // Category & Free Toggle
               Wrap(
@@ -387,12 +503,11 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                     child: DropdownButtonFormField<String>(
                       initialValue: _selectedCategory,
                       isExpanded: true,
-                      decoration: const InputDecoration(
+                      itemHeight: null,
+                      dropdownColor: ZanateColors.card(isDark),
+                      decoration: _zanateInput(
+                        isDark,
                         labelText: 'Categoría',
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
                       ),
                       items: USACConstants.marketplaceCategories
                           .where((c) => c.id != 'todos')
@@ -401,7 +516,6 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                               value: c.id,
                               child: Text(
                                 c.label,
-                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 13),
                               ),
                             ),
@@ -419,6 +533,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                     children: [
                       Checkbox(
                         value: _isFree,
+                        activeColor: ZanateColors.zanateBlack,
                         onChanged: (val) {
                           setState(() {
                             _isFree = val ?? false;
@@ -443,13 +558,10 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
               // Title
               TextFormField(
                 controller: _titleController,
-                decoration: const InputDecoration(
+                decoration: _zanateInput(
+                  isDark,
                   labelText: 'Título del producto o servicio',
                   hintText: 'Ej. Pastel de Zanahoria / Tutoría de Física 1',
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
                 ),
                 validator: (val) {
                   if (val == null || val.trim().length < 4) {
@@ -468,14 +580,11 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
+                  decoration: _zanateInput(
+                    isDark,
                     labelText: 'Precio en Quetzales',
                     hintText: '15.00',
                     prefixText: 'Q ',
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
                   ),
                   validator: (val) {
                     if (!_isFree) {
@@ -488,206 +597,156 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 const SizedBox(height: 12),
               ],
 
-              // Contact Channels Section Header
-              Text(
-                'Canales de Contacto',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              // WhatsApp
-              TextFormField(
-                controller: _whatsappController,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'WhatsApp',
-                  hintText: 'Ej. 55551234',
-                  prefixIcon: Icon(
-                    Icons.chat,
+              // Botón para configurar canales de contacto solo si no hay ninguno configurado
+              if (!_isLoadingProfile && !_hasConfiguredContactChannel) ...[
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: primaryText,
+                    backgroundColor: ZanateColors.surface(isDark),
+                    side: BorderSide(color: borderColor, width: 1.2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 13,
+                    ),
+                    minimumSize: const Size(double.infinity, 48),
+                  ),
+                  onPressed: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ProfileScreen(
+                          activeAlias: widget.activeAlias,
+                          onAliasChanged: widget.onAliasChanged,
+                          isDarkMode: isDark,
+                        ),
+                      ),
+                    );
+                    await _loadUserProfile();
+                  },
+                  icon: Icon(
+                    PhosphorIconsRegular.addressBook,
                     size: 18,
-                    color: Color(0xFF25D366),
+                    color: primaryText,
                   ),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              // Instagram
-              TextFormField(
-                controller: _instagramController,
-                decoration: const InputDecoration(
-                  labelText: 'Instagram',
-                  hintText: 'Ej. @mi_emprendimiento o enlace a tu perfil',
-                  prefixIcon: Icon(
-                    Icons.camera_alt_outlined,
-                    size: 18,
-                    color: Color(0xFFE1306C),
-                  ),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                  label: const Text(
+                    'Configurar canales de contacto',
+                    style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
+                const SizedBox(height: 16),
+              ],
 
-              // Messenger
-              TextFormField(
-                controller: _messengerController,
-                decoration: const InputDecoration(
-                  labelText: 'Facebook Messenger',
-                  hintText: 'Ej. @usuario o enlace m.me/tu_perfil',
-                  prefixIcon: Icon(
-                    Icons.message_outlined,
-                    size: 18,
-                    color: Color(0xFF0084FF),
-                  ),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-
-              // Telegram
-              TextFormField(
-                controller: _telegramController,
-                decoration: const InputDecoration(
-                  labelText: 'Telegram',
-                  hintText: 'Ej. @usuario_telegram',
-                  prefixIcon: Icon(
-                    Icons.send_outlined,
-                    size: 18,
-                    color: Color(0xFF229ED9),
-                  ),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 14),
-
-              // Sede & Building / Location
+              // Ubicación de entrega seleccionada en el mapa
               Text(
                 'Ubicación de Entrega en el Campus',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: primaryText,
                 ),
               ),
               const SizedBox(height: 8),
 
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                children: [
-                  SizedBox(
-                    width: isMobile ? double.infinity : 240,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _selectedSede,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Sede / Campus',
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                      ),
-                      items: USACConstants.sedes
-                          .map(
-                            (s) => DropdownMenuItem<String>(
-                              value: s['id']!,
-                              child: Text(
-                                s['nombre']!,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (val) =>
-                          setState(() => _selectedSede = val ?? 'central'),
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () async {
+                  final selection = await MarketplaceLocationPickerDialog.show(
+                    context,
+                    initialSedeId: _selectedSede,
+                    initialFacultadId: _selectedFacultad,
+                    initialBuildingCode: _selectedBuilding,
+                    allowClearAll: false,
+                  );
+                  if (selection != null && mounted) {
+                    setState(() {
+                      _selectedSede = selection.sedeId;
+                      _selectedFacultad = selection.facultadId;
+                      _selectedBuilding = selection.buildingCode;
+                      _selectedLocationLabel = selection.label;
+                    });
+                  }
+                },
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ZanateColors.surface(isDark),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: ZanateColors.border(isDark),
+                      width: 1.2,
                     ),
                   ),
-                  SizedBox(
-                    width: isMobile ? double.infinity : 240,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _selectedFacultad,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Facultad / Unidad',
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: ZanateColors.zanateEyeYellow
+                              .withValues(alpha: 0.24),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          PhosphorIconsFill.mapTrifold,
+                          size: 18,
+                          color: isDark
+                              ? ZanateColors.zanateEyeYellow
+                              : ZanateColors.zanateBlack,
                         ),
                       ),
-                      items: USACConstants.facultades
-                          .map(
-                            (f) => DropdownMenuItem<String>(
-                              value: f['id'].toString(),
-                              child: Text(
-                                f['nombre'].toString(),
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Elegir ubicación en el mapa',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: ZanateColors.textMuted(isDark),
                               ),
                             ),
-                          )
-                          .toList(),
-                      onChanged: (val) =>
-                          setState(() => _selectedFacultad = val ?? 'todas'),
-                    ),
-                  ),
-                  SizedBox(
-                    width: isMobile ? double.infinity : 240,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _selectedBuilding,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Edificio o Punto',
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
+                            const SizedBox(height: 2),
+                            Text(
+                              _selectedLocationLabel,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: primaryText,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      items: USACConstants.campusBuildings
-                          .map(
-                            (b) => DropdownMenuItem<String>(
-                              value: b['building_code'].toString(),
-                              child: Text(
-                                '${b['building_code']} — ${b['nombre']}',
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (val) =>
-                          setState(() => _selectedBuilding = val ?? 'T-3'),
-                    ),
+                      const SizedBox(width: 8),
+                      Icon(
+                        PhosphorIconsRegular.caretRight,
+                        size: 16,
+                        color: ZanateColors.textMuted(isDark),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
 
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
 
               TextFormField(
                 controller: _locationDetailController,
-                decoration: const InputDecoration(
+                decoration: _zanateInput(
+                  isDark,
                   labelText: 'Punto específico / Horario de entrega',
                   hintText: 'Ej. Frente a cafetería entre 11:00 y 13:00 hrs.',
-                  prefixIcon: Icon(Icons.place_outlined, size: 18),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: PhosphorIcon(PhosphorIconsRegular.mapPin, size: 18),
                   ),
                 ),
               ),
@@ -698,7 +757,8 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
               TextFormField(
                 controller: _descriptionController,
                 maxLines: 3,
-                decoration: const InputDecoration(
+                decoration: _zanateInput(
+                  isDark,
                   labelText: 'Descripción detallada',
                   hintText:
                       'Indica sabores, temas de la tutoría, estado del libro o especificaciones...',
@@ -718,9 +778,10 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 widget.isSponsored
                     ? 'Fotos de Patrocinador · Hasta 3 imágenes'
                     : 'Foto del Producto o Servicio',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: primaryText,
                 ),
               ),
               const SizedBox(height: 6),
@@ -730,21 +791,21 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  ..._imageUrls.map(
-                    (url) => Stack(
+                  ..._pendingImages.map(
+                    (item) => Stack(
                       children: [
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: Image.network(
-                            url,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
                             width: 70,
                             height: 70,
-                            fit: BoxFit.cover,
-                            errorBuilder: (ctx, err, stack) => Container(
+                            color: ZanateColors.surface(isDark),
+                            child: Image.memory(
+                              item.bytes,
                               width: 70,
                               height: 70,
-                              color: Colors.grey.shade300,
-                              child: const Icon(Icons.broken_image, size: 24),
+                              fit: BoxFit.cover,
+                              cacheWidth: resolveImageCacheExtent(context, 70),
                             ),
                           ),
                         ),
@@ -752,16 +813,20 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                           top: 2,
                           right: 2,
                           child: InkWell(
-                            onTap: () => setState(() => _imageUrls.remove(url)),
+                            onTap: _isSubmitting
+                                ? null
+                                : () => setState(
+                                      () => _pendingImages.remove(item),
+                                    ),
                             child: Container(
-                              padding: const EdgeInsets.all(2),
+                              padding: const EdgeInsets.all(3),
                               decoration: const BoxDecoration(
                                 color: Colors.black54,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
-                                Icons.close,
-                                size: 14,
+                              child: const PhosphorIcon(
+                                PhosphorIconsRegular.x,
+                                size: 12,
                                 color: Colors.white,
                               ),
                             ),
@@ -770,27 +835,36 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                       ],
                     ),
                   ),
-                  if (_imageUrls.length < _maxImages)
+                  if (_pendingImages.length < _maxImages)
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
+                        foregroundColor: primaryText,
+                        backgroundColor: ZanateColors.surface(isDark),
+                        side: BorderSide(color: borderColor, width: 1.2),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
+                          horizontal: 14,
+                          vertical: 11,
                         ),
                       ),
-                      onPressed: _isUploadingImage ? null : _pickAndUploadImage,
-                      icon: _isUploadingImage
+                      onPressed: (_isPickingImage || _isSubmitting)
+                          ? null
+                          : _pickImage,
+                      icon: _isPickingImage
                           ? const SizedBox(
                               width: 14,
                               height: 14,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Icon(
-                              Icons.add_photo_alternate_outlined,
+                          : PhosphorIcon(
+                              PhosphorIconsRegular.image,
                               size: 18,
+                              color: primaryText,
                             ),
                       label: Text(
-                        _isUploadingImage ? 'Subiendo...' : 'Subir Foto',
+                        _isPickingImage ? 'Cargando...' : 'Elegir Foto',
                       ),
                     ),
                 ],
@@ -801,9 +875,10 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
               // Reference Social Links
               Text(
                 'Publicaciones de Referencia en Redes Sociales',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: primaryText,
                 ),
               ),
               const SizedBox(height: 6),
@@ -813,13 +888,13 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                   Expanded(
                     child: TextField(
                       controller: _socialLinkInputController,
-                      decoration: const InputDecoration(
+                      decoration: _zanateInput(
+                        isDark,
                         labelText: 'Enlace de publicación',
                         hintText: 'https://instagram.com/p/...',
-                        prefixIcon: Icon(Icons.link, size: 18),
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
+                        prefixIcon: const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: PhosphorIcon(PhosphorIconsRegular.link, size: 18),
                         ),
                       ),
                       onSubmitted: (_) => _addSocialLink(),
@@ -827,7 +902,14 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                   ),
                   const SizedBox(width: 8),
                   IconButton.filledTonal(
-                    icon: const Icon(Icons.add, size: 20),
+                    style: IconButton.styleFrom(
+                      backgroundColor: ZanateColors.pill(isDark),
+                      foregroundColor: primaryText,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const PhosphorIcon(PhosphorIconsBold.plus, size: 18),
                     tooltip: 'Fijar enlace',
                     onPressed: _addSocialLink,
                   ),
@@ -843,12 +925,13 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                       .map(
                         (link) => Chip(
                           label: Text(
-                            link.length > 30
-                                ? '${link.substring(0, 27)}...'
-                                : link,
+                            link,
                             style: const TextStyle(fontSize: 11),
                           ),
-                          deleteIcon: const Icon(Icons.close, size: 14),
+                          deleteIcon: const PhosphorIcon(
+                            PhosphorIconsRegular.x,
+                            size: 13,
+                          ),
                           onDeleted: () =>
                               setState(() => _socialLinks.remove(link)),
                         ),
@@ -857,18 +940,21 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 ),
               ],
 
-              // Video URL (Exclusive for sponsors)
-              if (widget.isSponsored) ...[
+              // Video URL (if allowVideo or sponsored)
+              if (_sellerStatus?.allowVideo == true || widget.isSponsored) ...[
                 const SizedBox(height: 14),
                 TextFormField(
                   controller: _videoUrlController,
-                  decoration: const InputDecoration(
+                  decoration: _zanateInput(
+                    isDark,
                     labelText: 'Enlace de Video Promocional',
                     hintText: 'https://youtube.com/watch?v=...',
-                    prefixIcon: Icon(Icons.play_circle_outline, size: 18),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
+                    prefixIcon: const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: PhosphorIcon(
+                        PhosphorIconsRegular.playCircle,
+                        size: 18,
+                      ),
                     ),
                   ),
                 ),
@@ -878,15 +964,23 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
 
               // Disclaimer
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBEB),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
+                  color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.45),
+                  ),
                 ),
-                child: const Text(
+                child: Text(
                   'Nota: Toda compra, venta o asesoría se coordina directamente entre estudiantes de forma voluntaria. La plataforma no maneja dinero.',
-                  style: TextStyle(color: Color(0xFF92400E), fontSize: 11),
+                  style: TextStyle(
+                    color: isDark
+                        ? const Color(0xFFFDE68A)
+                        : ZanateColors.zanateBlack,
+                    fontSize: 11.5,
+                    height: 1.35,
+                  ),
                 ),
               ),
 
@@ -902,25 +996,43 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                   runSpacing: 8,
                   children: [
                     TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: secondaryText,
+                      ),
                       onPressed: _isSubmitting
                           ? null
                           : () => Navigator.of(context).pop(),
-                      child: const Text('Cancelar'),
+                      child: const Text(
+                        'Cancelar',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                     ),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: ZanateColors.zanateAccent,
-                        foregroundColor: Colors.white,
+                        backgroundColor: _isQuotaExceeded
+                            ? ZanateColors.zanateEyeYellow
+                            : (isDark
+                                ? ZanateColors.zanateEyeYellow
+                                : ZanateColors.zanateBlack),
+                        foregroundColor: _isQuotaExceeded
+                            ? ZanateColors.zanateBlack
+                            : (isDark
+                                ? ZanateColors.zanateBlack
+                                : Colors.white),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 11,
+                          horizontal: 20,
+                          vertical: 13,
                         ),
                       ),
-                      onPressed: _isSubmitting ? null : _submit,
+                      onPressed: _isSubmitting
+                          ? null
+                          : (_isQuotaExceeded
+                              ? () => MarketplacePlansSheet.show(context)
+                              : _submit),
                       icon: _isSubmitting
                           ? const SizedBox(
                               width: 16,
@@ -930,9 +1042,18 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Icon(PhosphorIconsBold.paperPlaneTilt, size: 16),
+                          : Icon(
+                              _isQuotaExceeded
+                                  ? PhosphorIconsBold.sparkle
+                                  : PhosphorIconsBold.paperPlaneTilt,
+                              size: 16,
+                            ),
                       label: Text(
-                        _isSubmitting ? 'Publicando...' : 'Publicar Anuncio',
+                        _isSubmitting
+                            ? 'Publicando...'
+                            : (_isQuotaExceeded
+                                ? 'Mejorar plan'
+                                : 'Publicar Anuncio'),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -942,31 +1063,42 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
             ],
           ),
         ),
+        ),
       ),
     );
 
-    if (isMobile) {
-      return Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
-        ),
-        child: content,
-      );
-    } else {
-      return Dialog(
-        backgroundColor: theme.brightness == Brightness.dark ? const Color(0xFF1E293B) : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: theme.brightness == Brightness.dark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
-            width: 0.8,
+    return MarketplaceTheme.wrap(
+      context,
+      Scaffold(
+        backgroundColor: scaffoldBg,
+        appBar: AppBar(
+          backgroundColor: scaffoldBg,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            tooltip: 'Volver',
+            icon: PhosphorIcon(
+              PhosphorIconsBold.caretLeft,
+              color: primaryText,
+              size: 22,
+            ),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          title: Text(
+            'Publicar Producto o Servicio',
+            style: GoogleFonts.outfit(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: primaryText,
+            ),
+          ),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(1),
+            child: Divider(height: 1, color: borderColor),
           ),
         ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: content,
-        ),
-      );
-    }
+        body: SafeArea(child: content),
+      ),
+    );
   }
 }

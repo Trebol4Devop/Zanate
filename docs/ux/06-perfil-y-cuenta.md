@@ -175,7 +175,7 @@ flowchart TD
 
 - **Actor / rol:** Todos (Visitante, Estudiante registrado, Estudiante verificado, Moderador, Administrador)
 - **Prioridad:** Should
-- **Estado objetivo:** El estudiante puede personalizar la identidad gráfica de su avatar público seleccionando entre una paleta de 7 colores institucionales/estudiantiles y un catálogo de iconos representativos de la vida Zanate (academia, persona, libro, ciencia, tecnología, arte, deportes). La previsualización es instantánea.
+- **Estado objetivo:** El estudiante puede personalizar la identidad gráfica de su avatar público seleccionando entre una paleta de 7 colores institucionales/estudiantiles y un catálogo de iconos representativos de la vida universitaria (academia, persona, libro, ciencia, tecnología, arte, deportes). La previsualización es instantánea.
 - **Precondiciones:** Acceso a `ProfileScreen`.
 - **UI / contenido:**
   - Modal adaptativo `AvatarPickerModal` (`showModalBottomSheet` en móvil, `Dialog` en desktop) con título `"Personaliza tu Avatar Estudiantil"`.
@@ -500,7 +500,7 @@ flowchart TD
   - El cierre de sesión no borra las preferencias locales de conveniencia del dispositivo (tema seleccionado, sede activa).
   - Se purgan las credenciales en memoria para evitar accesos indebidos en terminales compartidas (laboratorios de cómputo del campus).
 - **Accesibilidad:** El botón de cerrar sesión utiliza color y semántica de alerta destructiva suave (`#DC2626`). Confirmación auditiva a través del SnackBar al completar el logout.
-- **Responsive:** Adaptación responsiva: botón alineado a la derecha en pantallas de más de 700px; botón apilado y accesible con el pulgar en móviles.
+- **Responsive:** Adaptación responsiva: botón alineado a la derecha en pantallas deZanate botón apilado y accesible con el pulgar en móviles.
 - **Criterios de aceptación (Gherkin):**
   - **Given** un estudiante con sesión iniciada con su correo institucional, **When** presiona el botón "Cerrar Sesión", **Then** la sesión se cierra en Supabase, el perfil cambia a modo visitante y se despliega el mensaje "Sesión cerrada."
   - **Given** un visitante en la pantalla de perfil, **When** presiona el botón "Acceder" y se autentica mediante Google o correo en el modal AuthModal, **Then** el perfil se actualiza en tiempo real mostrando su correo, insignia de cuenta verificada y su actividad sincronizada.
@@ -515,7 +515,7 @@ flowchart TD
 - **Precondiciones:** El usuario acaba de completar el registro y autenticación con éxito (`SupabaseService.isAuthenticated == true`). La clave local `usac_onboarding_done` no existe o es `false` (nuevo).
 - **Estado objetivo:** Al primer inicio de sesión, la aplicación presenta un menú inicial (wizard de incorporación) con pantalla de bienvenida institucional, indicador de progreso por pasos (UX-PRF-016 a UX-PRF-020) y un botón persistente "Omitir" visible en todo momento. Al completar o saltar el menú, se marca `usac_onboarding_done = true` en almacenamiento local y se navega al feed personalizado (UX-PRF-021).
 - **UI / contenido:**
-  - Pantalla de bienvenida con logotipo institucional USAC, título "Bienvenido a la Comunidad USAC" y subtítulo motivacional de una línea.
+  - Pantalla de bienvenida con logotipo institucional USAC, título "Bienvenido a la Zanate" y subtítulo motivacional de una línea.
   - Indicador de progreso por pasos (`StepProgressIndicator` (nuevo)) con etiquetas numéricas y nombre de cada paso.
   - Botón secundario contorneado "Omitir configuración" alineado en la esquina superior derecha, siempre visible.
   - Botón primario "Comenzar" que inicia la secuencia guiada.
@@ -1041,6 +1041,8 @@ flowchart TD
 
 ---
 
+Zanate
+
 ### UX-PRF-034 — Control y previsualización de mi tarjeta [Mejora]
 
 - **Actor / rol:** Todos (Visitante, Estudiante registrado, Estudiante verificado, Moderador, Administrador)
@@ -1072,9 +1074,9 @@ flowchart TD
 
 ### UX-PRF-035 — Admisión de vendedor externo (no estudiante) (nuevo)
 
-- **Actor / rol:** Persona no estudiante aspirante a vendedor; Administrador (aprobador)
+- **Actor / rol:** Persona no estudiante aspirante a vendedor; AdZanate
 - **Prioridad:** Must
-- **Estado objetivo:** una persona no estudiante que vende en la comunidad USAC solicita admisión identificándose con documentos personales; un administrador revisa y aprueba; al aprobarse queda catalogada como "Vendedor externo verificado" y puede vender en el Marketplace y postularse a patrocinador.
+- **Estado objetivo:** una persona no estudiante que vende en la Zanatea admisión identificándose con documentos personales; un administrador revisa y aprueba; al aprobarse queda catalogada como "Vendedor externo verificado" y puede vender en el Marketplace y postularse a patrocinador.
 - **Precondiciones:** El aspirante no posee carné universitario ni correo institucional y cuenta con documentos de identidad vigentes. La solicitud se abre desde el perfil o desde el flujo de publicación del Marketplace.
 - **UI / contenido:** formulario de solicitud con carga de documentos y consentimiento informado de tratamiento de datos; estados de la solicitud (pendiente, en revisión, aprobado, rechazado con motivo); insignia "Vendedor externo verificado". Al aprobarse se crea o actualiza `seller_profiles` con `seller_type = 'local_business'`, datos comerciales (nombre, logo, banner, horario) y plan inicial `free`. Panel de revisión para el administrador (`ExternalSellerReviewPanel` (nuevo)) con los documentos y los botones "Aprobar" y "Rechazar".
 - **Interacciones:** al enviar la solicitud, esta queda pendiente; el administrador la revisa y decide; al aprobar, el solicitante recibe la insignia y se habilitan sus permisos de venta; ante rechazo puede ver el motivo y volver a solicitar.

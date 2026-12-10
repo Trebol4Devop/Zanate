@@ -1,11 +1,11 @@
 {
-    "name": "Zanate | Comunidad USAC",
+    "name": "Zanate",
     "short_name": "Zanate",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "Zanate: la comunidad Zanate de la USAC.",
+    "background_color": "#F8FAFC",
+    "theme_color": "#0B0D10",
+    "description": "Zanate: la comunidad universitaria de la USAC.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

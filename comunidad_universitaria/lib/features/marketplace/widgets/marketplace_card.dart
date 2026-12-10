@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/constants/categories.dart';
@@ -17,6 +19,11 @@ class MarketplaceCard extends StatefulWidget {
   final VoidCallback? onSponsoredHide;
   final VoidCallback? onShare;
   final bool isOwner;
+  final VoidCallback? onTap;
+  final VoidCallback? onOpenStore;
+  final VoidCallback? onToggleBookmark;
+  final VoidCallback? onShowPlans;
+  final VoidCallback? onOpenMySales;
 
   const MarketplaceCard({
     super.key,
@@ -27,6 +34,11 @@ class MarketplaceCard extends StatefulWidget {
     this.onSponsoredHide,
     this.onShare,
     this.isOwner = false,
+    this.onTap,
+    this.onOpenStore,
+    this.onToggleBookmark,
+    this.onShowPlans,
+    this.onOpenMySales,
   });
 
   @override
@@ -84,23 +96,49 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
     return PhosphorIconsRegular.link;
   }
 
+  Widget _buildCardImage(
+    BuildContext context,
+    MarketplaceItem item,
+    String imgUrl,
+    int index,
+  ) {
+    return InkWell(
+      onTap: () => ImageViewerDialog.show(
+        context,
+        imageUrl: imgUrl,
+        title: '${item.title} (${index + 1}/${item.imageUrls.length})',
+      ),
+      child: ZanateNetworkImage(
+        imgUrl,
+        logicalHeight: 185,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Center(
+          child: Icon(
+            _getCategoryIcon(item.category),
+            size: 48,
+            color: Colors.grey.shade400,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final item = widget.item;
 
-    return Container(
+    final cardWidget = Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? const Color(0xFF1E293B) : ZanateColors.subtleBorder,
-            width: 0.8,
-          ),
+        color: ZanateColors.card(isDark),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: ZanateColors.border(isDark),
+          width: 1.0,
         ),
       ),
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: Clip.hardEdge,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -108,40 +146,23 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
           Stack(
             children: [
               Container(
-                height: 140,
+                height: 185,
                 width: double.infinity,
-                color: isDark
-                    ? const Color(0xFF252525)
-                    : const Color(0xFFF1F5F9),
-                child: item.imageUrls.isNotEmpty
+                color: ZanateColors.surface(isDark),
+                child: item.imageUrls.length > 1
                     ? PageView.builder(
                         itemCount: item.imageUrls.length,
                         onPageChanged: (idx) =>
                             setState(() => _currentImageIndex = idx),
-                        itemBuilder: (ctx, i) {
-                          final imgUrl = item.imageUrls[i];
-                          return InkWell(
-                            onTap: () => ImageViewerDialog.show(
-                              context,
-                              imageUrl: imgUrl,
-                              title:
-                                  '${item.title} (${i + 1}/${item.imageUrls.length})',
-                            ),
-                            child: Image.network(
-                              imgUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Center(
-                                    child: Icon(
-                                      _getCategoryIcon(item.category),
-                                      size: 48,
-                                      color: Colors.grey.shade400,
-                                    ),
-                                  ),
-                            ),
-                          );
-                        },
+                        itemBuilder: (ctx, i) => _buildCardImage(
+                          context,
+                          item,
+                          item.imageUrls[i],
+                          i,
+                        ),
                       )
+                    : item.imageUrls.isNotEmpty
+                    ? _buildCardImage(context, item, item.imageUrls.first, 0)
                     : Center(
                         child: Icon(
                           _getCategoryIcon(item.category),
@@ -229,33 +250,57 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                   ),
                 ),
 
-              // Price badge (Top Right)
+              // Price badge & Bookmark (Top Right)
               Positioned(
                 top: 10,
                 right: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF0F172A) : ZanateColors.zanateDark,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.15),
-                        blurRadius: 4,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.onToggleBookmark != null)
+                      Container(
+                        margin: const EdgeInsets.only(right: 6),
+                        decoration: BoxDecoration(
+                          color: ZanateColors.bg(isDark).withValues(alpha: 0.88),
+                          shape: BoxShape.circle,
+                        ),
+                        child: IconButton(
+                          iconSize: 18,
+                          padding: const EdgeInsets.all(5),
+                          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                          icon: PhosphorIcon(
+                            item.isBookmarked
+                                ? PhosphorIconsFill.bookmarkSimple
+                                : PhosphorIconsRegular.bookmarkSimple,
+                            color: item.isBookmarked
+                                ? ZanateColors.zanateEyeYellow
+                                : (isDark
+                                    ? Colors.white70
+                                    : ZanateColors.zanateBlack),
+                          ),
+                          tooltip: item.isBookmarked ? 'Guardado' : 'Guardar',
+                          onPressed: widget.onToggleBookmark,
+                        ),
                       ),
-                    ],
-                  ),
-                  child: Text(
-                    item.isSold ? 'VENDIDO' : item.formattedPrice,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ZanateColors.ctaBg(isDark),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        item.isSold ? 'VENDIDO' : item.formattedPrice,
+                        style: TextStyle(
+                          color: ZanateColors.ctaFg(isDark),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ),
 
@@ -269,10 +314,10 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.92) : Colors.white.withValues(alpha: 0.94),
+                    color: ZanateColors.card(isDark).withValues(alpha: 0.94),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
+                      color: ZanateColors.border(isDark),
                       width: 0.8,
                     ),
                   ),
@@ -320,58 +365,138 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Author and verification
-                Row(
-                  children: [
-                    Icon(
-                      PhosphorIconsRegular.userCircle,
-                      size: 16,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              item.authorAlias,
-                              overflow: TextOverflow.ellipsis,
+                InkWell(
+                  onTap: widget.onOpenStore,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Row(
+                    children: [
+                      Icon(
+                        PhosphorIconsRegular.userCircle,
+                        size: 16,
+                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 4,
+                          runSpacing: 2,
+                          children: [
+                            Text(
+                              (item.sellerBusinessName != null && item.sellerBusinessName!.trim().isNotEmpty)
+                                  ? item.sellerBusinessName!
+                                  : item.authorAlias,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                          ),
-                          if (item.isSellerVerified) ...[
-                            const SizedBox(width: 4),
-                            Tooltip(
-                              message: 'Vendedor verificado',
-                              child: Icon(
-                                Icons.verified_outlined,
-                                size: 14,
-                                color: theme.colorScheme.onSurfaceVariant,
+                            if (item.isSellerVerified)
+                              Tooltip(
+                                message: 'Vendedor verificado',
+                                child: PhosphorIcon(
+                                  PhosphorIconsFill.sealCheck,
+                                  size: 14,
+                                  color: isDark
+                                      ? ZanateColors.zanateEyeYellow
+                                      : ZanateColors.zanateBlack,
+                                ),
                               ),
-                            ),
+                            if (item.sellerBadgeText != null && item.sellerBadgeText!.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: ZanateColors.zanateEyeYellow
+                                      .withValues(alpha: 0.25),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  item.sellerBadgeText!,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: isDark
+                                        ? ZanateColors.zanateEyeYellow
+                                        : ZanateColors.zanateBlack,
+                                  ),
+                                ),
+                              ),
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                    Text(
-                      TimeUtils.timeAgo(item.createdAt),
-                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
-                    ),
-                  ],
+                      Text(
+                        TimeUtils.timeAgo(item.createdAt),
+                        style: theme.textTheme.bodySmall?.copyWith(fontSize: 10),
+                      ),
+                    ],
+                  ),
                 ),
+
+                // Presence Chip & Expiration
+                if (item.sellerIsOnCampus || (item.expiresAt != null && item.sellerPlanId == 'free')) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (item.sellerIsOnCampus)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const PhosphorIcon(
+                                PhosphorIconsFill.mapPin,
+                                size: 12,
+                                color: Color(0xFF059669),
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                item.sellerBuildingCode != null && item.sellerBuildingCode!.isNotEmpty
+                                    ? 'Entregando ahora · ${item.sellerBuildingCode}'
+                                    : 'Entregando ahora en el campus',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF059669),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (item.expiresAt != null && item.sellerPlanId == 'free' && item.venceEnDias != null)
+                        Text(
+                          'Vence en ${item.venceEnDias} días',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: item.venceEnDias! <= 3 ? const Color(0xFFDC2626) : Colors.grey.shade600,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 8),
 
                 // Title
                 Text(
                   item.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15.5,
                     height: 1.25,
+                    color: isDark ? Colors.white : ZanateColors.zanateBlack,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -379,8 +504,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                 // Description
                 Text(
                   item.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontSize: 12,
                     color: isDark
@@ -393,11 +516,15 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
 
                 // Delivery location
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      PhosphorIconsRegular.mapPin,
-                      size: 14,
-                      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1),
+                      child: Icon(
+                        PhosphorIconsRegular.mapPin,
+                        size: 14,
+                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      ),
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -407,7 +534,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                             : (item.locationDetail.isNotEmpty
                                   ? item.locationDetail
                                   : _getSedeName(item.sede)),
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
@@ -484,10 +610,12 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.play_circle_outline,
-                            size: 13,
-                            color: theme.colorScheme.onSurface,
+                          PhosphorIcon(
+                            PhosphorIconsRegular.playCircle,
+                            size: 14,
+                            color: isDark
+                                ? Colors.white
+                                : ZanateColors.zanateBlack,
                           ),
                           const SizedBox(width: 4),
                           Text(
@@ -508,11 +636,15 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                 if (!item.isSellerVerified && !item.isSold) ...[
                   const SizedBox(height: 6),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        PhosphorIconsRegular.shieldWarning,
-                        size: 13,
-                        color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 1),
+                        child: Icon(
+                          PhosphorIconsRegular.shieldWarning,
+                          size: 13,
+                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                        ),
                       ),
                       const SizedBox(width: 5),
                       Expanded(
@@ -522,8 +654,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                             fontSize: 10.5,
                             color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
@@ -540,20 +670,20 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF0F172A) : ZanateColors.surfaceBg,
+                        color: ZanateColors.surface(isDark),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
+                          color: ZanateColors.border(isDark),
                           width: 0.8,
                         ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          PhosphorIcon(
                             PhosphorIconsRegular.tag,
                             size: 12,
-                            color: ZanateColors.zanateAccent,
+                            color: ZanateColors.focusBorder(isDark),
                           ),
                           const SizedBox(width: 5),
                           Text(
@@ -561,14 +691,14 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
-                              color: isDark ? Colors.white : ZanateColors.zanateDark,
+                              color: ZanateColors.textPrimary(isDark),
                             ),
                           ),
                           const SizedBox(width: 4),
                           Icon(
                             PhosphorIconsRegular.caretDown,
                             size: 11,
-                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                            color: ZanateColors.textMuted(isDark),
                           ),
                         ],
                       ),
@@ -606,7 +736,7 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                 const SizedBox(height: 12),
                 Container(
                   height: 0.8,
-                  color: isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
+                  color: ZanateColors.border(isDark),
                 ),
                 const SizedBox(height: 10),
 
@@ -624,14 +754,15 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                         ),
                         decoration: BoxDecoration(
                           color: item.isUpvotedByMe
-                              ? const Color(0xFFEF4444).withValues(alpha: 0.1)
-                              : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
-                          borderRadius: BorderRadius.circular(20),
+                              ? ZanateColors.zanateEyeYellow
+                                  .withValues(alpha: isDark ? 0.22 : 0.30)
+                              : ZanateColors.surface(isDark),
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: item.isUpvotedByMe
-                                ? const Color(0xFFEF4444)
-                                : (isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder),
-                            width: 0.8,
+                                ? ZanateColors.focusBorder(isDark)
+                                : ZanateColors.border(isDark),
+                            width: item.isUpvotedByMe ? 1.2 : 0.8,
                           ),
                         ),
                         child: Row(
@@ -639,12 +770,12 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                           children: [
                             Icon(
                               item.isUpvotedByMe
-                                  ? PhosphorIconsFill.heart
-                                  : PhosphorIconsRegular.heart,
+                                  ? PhosphorIconsFill.thumbsUp
+                                  : PhosphorIconsRegular.thumbsUp,
                               size: 14,
                               color: item.isUpvotedByMe
-                                  ? const Color(0xFFEF4444)
-                                  : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B)),
+                                  ? ZanateColors.focusBorder(isDark)
+                                  : ZanateColors.textMuted(isDark),
                             ),
                             const SizedBox(width: 4),
                             Text(
@@ -653,8 +784,8 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: item.isUpvotedByMe
-                                    ? const Color(0xFFEF4444)
-                                    : (isDark ? const Color(0xFFE2E8F0) : ZanateColors.zanateDark),
+                                    ? ZanateColors.focusBorder(isDark)
+                                    : ZanateColors.textPrimary(isDark),
                               ),
                             ),
                           ],
@@ -674,10 +805,10 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                            color: ZanateColors.surface(isDark),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
+                              color: ZanateColors.border(isDark),
                               width: 0.8,
                             ),
                           ),
@@ -687,7 +818,7 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                               Icon(
                                 PhosphorIconsRegular.shareNetwork,
                                 size: 14,
-                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                                color: ZanateColors.textMuted(isDark),
                               ),
                               if (item.sharesCount > 0) ...[
                                 const SizedBox(width: 4),
@@ -710,9 +841,21 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
 
                     // Contact icons / buttons
                     Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
+                      child: item.isSold
+                          ? const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                              child: Text(
+                                'Este artículo ya fue vendido',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            )
+                          : SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
                           children: [
                             // WhatsApp
                             if (item.whatsappUrl != null)
@@ -891,20 +1034,20 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                     if (!item.isSponsored && widget.onReport != null)
                       PopupMenuButton<String>(
                         tooltip: 'Más opciones',
-                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        color: ZanateColors.card(isDark),
                         surfaceTintColor: Colors.transparent,
                         elevation: 3,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                           side: BorderSide(
-                            color: isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
+                            color: ZanateColors.border(isDark),
                             width: 0.8,
                           ),
                         ),
                         icon: Icon(
                           PhosphorIconsRegular.dotsThreeVertical,
                           size: 18,
-                          color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                          color: ZanateColors.textMuted(isDark),
                         ),
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
@@ -947,5 +1090,15 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
         ],
       ),
     );
+
+    if (widget.onTap != null) {
+      return RepaintBoundary(
+        child: InkWell(
+          onTap: widget.onTap,
+          child: cardWidget,
+        ),
+      );
+    }
+    return RepaintBoundary(child: cardWidget);
   }
 }

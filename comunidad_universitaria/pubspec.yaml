@@ -4,7 +4,7 @@ publish_to: "none"
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.12.2
+  sdk: ^3.14.0
 
 dependencies:
   flutter:
@@ -15,6 +15,8 @@ dependencies:
   intl: ^0.20.2
   google_fonts: ^8.2.1
   image_picker: ^1.1.2
+  image: ^4.5.4
+  video_player: ^2.9.2
   http: ^1.2.0
   qr_flutter: ^4.1.0
   share_plus: 13.3.1
@@ -23,11 +25,20 @@ dependencies:
   usac_campus_map:
     git:
       url: https://github.com/Trebol4Devop/usac_campus_map.git
-      ref: develop
+      ref: f8a6b5398ba6bae82bb27c7bde311b177ca830ac
   connectivity_plus: ^7.3.2
   pretty_animated_text: ^3.3.0
   morphtext: ^0.2.1
   phosphoricons_flutter: ^1.1.1
+  google_mlkit_text_recognition: ^1.0.3
+  mobile_scanner: ^7.5.0
+  google_sign_in_all_platforms: ^2.0.3
+  go_router: ^18.2.0
+
+dependency_overrides:
+  shared_preferences_android: 2.4.28
+  jni: 1.0.3
+  jni_flutter: 1.0.3
 
 dev_dependencies:
   flutter_test:
@@ -36,9 +47,12 @@ dev_dependencies:
   mocktail: ^1.0.4
   integration_test:
     sdk: flutter
+  flutter_native_splash: ^2.4.8
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/zanate_logo.png
+    - assets/images/Logo Trébol Asociados_sinFondo.png
     - assets/images/facultades/

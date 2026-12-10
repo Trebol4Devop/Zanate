@@ -11,9 +11,16 @@ on:
       - develop
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # Versión fijada de Flutter SDK; sincronizada con deploy-cloudflare-pages.yml
+  FLUTTER_VERSION: '3.47.4'
 
 jobs:
   # ===========================================================================
@@ -32,6 +39,7 @@ jobs:
       - name: Configurar Flutter SDK
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: 'stable'
           cache: true
           cache-key: 'flutter-:os:-:channel:-:version:-:arch:-:hash:'
@@ -43,6 +51,12 @@ jobs:
       - name: Análisis estático (Linter)
         working-directory: comunidad_universitaria
         run: flutter analyze
+
+      - name: Verificar contratos SQL vs Dart
+        run: python3 scripts/ci/check_sql_contracts.py
+
+      - name: Verificar contrato de sincronización del ecosistema
+        run: python3 scripts/ci/check_ecosystem_sync.py
 
       - name: Ejecutar pruebas unitarias y de widgets con cobertura
         working-directory: comunidad_universitaria
@@ -56,7 +70,67 @@ jobs:
           retention-days: 14
 
   # ===========================================================================
-  # Job 2: Pruebas de Integración pgTAP en Base de Datos Supabase (Opcional / Gated)
+  # Job 2: Pruebas Unitarias de Cloudflare Worker (Verificación Estudiantil/Comercial)
+  # No requiere secrets. Se ejecuta en cada PR y push.
+  # ===========================================================================
+  worker-tests:
+    name: Cloudflare Worker Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: workers/verification/package-lock.json
+
+      - name: Instalar dependencias de worker
+        working-directory: workers/verification
+        run: npm ci
+
+      - name: Ejecutar pruebas unitarias de worker
+        working-directory: workers/verification
+        run: npm test
+
+  # ===========================================================================
+  # Job 2b: Pruebas Unitarias de Cloudflare Worker (Facturación Recurrente)
+  # No requiere secrets. Se ejecuta en cada PR y push.
+  # ===========================================================================
+  billing-worker-tests:
+    name: Cloudflare Billing Worker Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: workers/billing/package-lock.json
+
+      - name: Instalar dependencias de billing worker
+        working-directory: workers/billing
+        run: npm ci
+
+      - name: Verificar tipos de billing worker
+        working-directory: workers/billing
+        run: npm run typecheck
+
+      - name: Ejecutar pruebas unitarias de billing worker
+        working-directory: workers/billing
+        run: npm test
+
+  # ===========================================================================
+  # Job 3: Pruebas de Integración pgTAP en Base de Datos Supabase (Opcional / Gated)
   #
   # SECRETS Y VARIABLES REQUERIDAS:
   # - ENABLE_DB_TESTS: (Variable en GitHub Settings -> Variables) Fijada en 'true'.
@@ -86,7 +160,7 @@ jobs:
         run: |
           supabase start
 
-      - name: Ejecutar suite de integración pgTAP
+      - name: Ejecutar suite completa pgTAP (Bloqueante)
         run: |
           chmod +x scripts/db/run_pgtap.sh
           ./scripts/db/run_pgtap.sh
@@ -96,7 +170,7 @@ jobs:
         run: supabase stop
 
   # ===========================================================================
-  # Job 3: Pruebas E2E en Linux con integration_test (Opcional / Gated)
+  # Job 4: Pruebas E2E en Linux con integration_test (Opcional / Gated)
   #
   # SECRETS Y VARIABLES REQUERIDAS:
   # - ENABLE_E2E_TESTS: (Variable en GitHub Settings -> Variables) Fijada en 'true'.
@@ -130,6 +204,7 @@ jobs:
       - name: Configurar Flutter SDK
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: 'stable'
           cache: true
 

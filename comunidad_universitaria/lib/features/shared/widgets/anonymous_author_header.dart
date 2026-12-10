@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+import '../../../core/constants/zanate_colors.dart';
 import '../../../core/utils/time_utils.dart';
+import 'user_avatar_circle.dart';
 
 /// Encabezado reutilizable de autor anónimo para el foro.
 /// Garantiza una identidad visual 100% determinista basada en authorHash.
 class AnonymousAuthorHeader extends StatelessWidget {
   final String authorAlias;
   final String? authorHash;
+  final int? avatarColorIndex;
+  final int? avatarIconIndex;
   final bool isOp;
   final bool isMine;
   final DateTime? createdAt;
@@ -18,6 +23,8 @@ class AnonymousAuthorHeader extends StatelessWidget {
     super.key,
     required this.authorAlias,
     this.authorHash,
+    this.avatarColorIndex,
+    this.avatarIconIndex,
     this.isOp = false,
     this.isMine = false,
     this.createdAt,
@@ -78,17 +85,17 @@ class AnonymousAuthorHeader extends StatelessWidget {
 
     // Insignia OP (Autor original)
     final opBadge = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
       decoration: BoxDecoration(
-        color: const Color(0xFFD97706), // Ámbar/naranja de acento
-        borderRadius: BorderRadius.circular(4),
+        color: ZanateColors.zanateEyeYellow,
+        borderRadius: BorderRadius.circular(5),
       ),
       child: Text(
         'OP',
         style: TextStyle(
-          color: Colors.white,
+          color: ZanateColors.zanateBlack,
           fontSize: compact ? 9 : 10,
-          fontWeight: FontWeight.bold,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );
@@ -97,16 +104,14 @@ class AnonymousAuthorHeader extends StatelessWidget {
     final mineBadge = Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(
-          color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
-        ),
+        color: ZanateColors.surface(isDark),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: ZanateColors.border(isDark)),
       ),
       child: Text(
         'Tú',
         style: TextStyle(
-          color: isDark ? Colors.grey.shade200 : Colors.grey.shade800,
+          color: ZanateColors.textPrimary(isDark),
           fontSize: compact ? 9 : 10,
           fontWeight: FontWeight.w600,
         ),
@@ -116,16 +121,14 @@ class AnonymousAuthorHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        CircleAvatar(
-          radius: compact ? 11 : 14,
-          backgroundColor: isDark
-              ? const Color(0xFF3B82F6).withValues(alpha: 0.2)
-              : theme.colorScheme.primary.withValues(alpha: 0.12),
-          child: Icon(
-            Icons.person,
-            size: compact ? 12 : 16,
-            color: theme.colorScheme.primary,
-          ),
+        UserAvatarCircle(
+          authorAlias: authorAlias,
+          authorHash: authorHash,
+          avatarColorIndex: avatarColorIndex,
+          avatarIconIndex: avatarIconIndex,
+          isMine: isMine,
+          size: compact ? 24 : 30,
+          iconSize: compact ? 13 : 16,
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -137,8 +140,9 @@ class AnonymousAuthorHeader extends StatelessWidget {
               Text(
                 authorAlias,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: compact ? 12 : 13,
+                  fontWeight: FontWeight.w700,
+                  fontSize: compact ? 12.5 : 13.5,
+                  color: ZanateColors.textPrimary(isDark),
                 ),
               ),
               ?hashChip,
@@ -148,7 +152,8 @@ class AnonymousAuthorHeader extends StatelessWidget {
                 Text(
                   '• ${TimeUtils.timeAgo(createdAt!)}',
                   style: theme.textTheme.bodySmall?.copyWith(
-                    fontSize: compact ? 10 : 11,
+                    fontSize: compact ? 10.5 : 11,
+                    color: ZanateColors.textMuted(isDark),
                   ),
                 ),
             ],
@@ -156,8 +161,8 @@ class AnonymousAuthorHeader extends StatelessWidget {
         ),
         if (isMine && onDelete != null)
           IconButton(
-            icon: const Icon(Icons.delete_outline, size: 18),
-            color: Colors.red.shade400,
+            icon: const Icon(PhosphorIconsRegular.trash, size: 17),
+            color: const Color(0xFFEF4444),
             tooltip: 'Eliminar (soft delete)',
             padding: EdgeInsets.zero,
             constraints: BoxConstraints(
@@ -169,9 +174,9 @@ class AnonymousAuthorHeader extends StatelessWidget {
         if (!isMine && onReport != null)
           IconButton(
             icon: Icon(
-              Icons.flag_outlined,
+              PhosphorIconsRegular.flag,
               size: 16,
-              color: Colors.grey.shade500,
+              color: ZanateColors.textMuted(isDark),
             ),
             tooltip: 'Reportar',
             padding: EdgeInsets.zero,

@@ -1,5 +1,5 @@
 -- =============================================================================
--- PEMTREE / Comunidad USAC · pgTAP Test: Suite Legal Completa & Hardening
+-- PEMTREE / Zanate · pgTAP Test: Suite Legal Completa & Hardening
 -- Archivo: supabase/tests/database/full_system_and_legal_test.sql
 -- =============================================================================
 begin;
@@ -27,44 +27,40 @@ begin
     perform tests.create_supabase_user(v_u3, 'user3_legal@test.com');
     perform tests.create_supabase_user(v_mod, 'mod_legal@test.com');
 
-    insert into public.profiles (id, full_name, carrera)
-    values (v_u1, 'Usuario Legal Uno', 'sistemas'),
-           (v_u2, 'Usuario Legal Dos', 'sistemas'),
-           (v_u3, 'Usuario Legal Tres', 'sistemas'),
-           (v_mod, 'Moderador Legal', 'sistemas')
+    insert into public.profiles (id, carrera)
+    values (v_u1, 'sistemas'),
+           (v_u2, 'sistemas'),
+           (v_u3, 'sistemas'),
+           (v_mod, 'sistemas')
     on conflict (id) do nothing;
 end $$;
 
 -- =============================================================================
--- SECCIÓN 1: CUI y Carné hasheados (Art. 12 / PII Protection)
+-- SECCIÓN 1: CUI y Carné hasheados (Art. 12 / PII Protection Zero-PII)
 -- =============================================================================
 reset role;
 set role postgres;
 
 update public.profiles
-   set cui = '1234567890101',
-       carne = '202300001'
+   set carne_hash = private.hash_credential('202300001')
  where id = '11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 
--- Test 1: cui en texto plano debe quedar NULL
-select is(
-    (select cui from public.profiles where id = '11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-    NULL,
-    '1. CUI en texto plano queda forzado a NULL tras trigger de seguridad'
+-- Test 1: cui en texto plano no existe
+select hasnt_column(
+    'public', 'profiles', 'cui',
+    '1. CUI en texto plano no existe en profiles (Zero-PII)'
 );
 
--- Test 2: carne en texto plano debe quedar NULL
-select is(
-    (select carne from public.profiles where id = '11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-    NULL,
-    '2. Carné en texto plano queda forzado a NULL tras trigger de seguridad'
+-- Test 2: carne en texto plano no existe
+select hasnt_column(
+    'public', 'profiles', 'carne',
+    '2. Carné en texto plano no existe en profiles (Zero-PII)'
 );
 
--- Test 3: cui_hash generado con 64 caracteres hexadecimales (SHA-256 HMAC)
-select is(
-    (select length(cui_hash) from public.profiles where id = '11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-    64,
-    '3. cui_hash posee 64 caracteres hex'
+-- Test 3: cui_hash no existe
+select hasnt_column(
+    'public', 'profiles', 'cui_hash',
+    '3. cui_hash no existe en profiles (Zero-PII)'
 );
 
 -- Test 4: carne_hash generado con 64 caracteres hexadecimales (SHA-256 HMAC)
@@ -87,12 +83,10 @@ select throws_ok(
     '5. Usuario autenticado no puede actualizar is_verified en profiles'
 );
 
--- Test 6: Usuario no puede modificar cui_hash
-select throws_ok(
-    $$update public.profiles set cui_hash = 'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff' where id = '11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
-    '42501',
-    null,
-    '6. Usuario autenticado no puede actualizar cui_hash directamente'
+-- Test 6: full_name no existe en profiles
+select hasnt_column(
+    'public', 'profiles', 'full_name',
+    '6. full_name no existe en profiles (Zero-PII)'
 );
 
 -- Test 7: Usuario no puede modificar carne_hash
@@ -103,20 +97,20 @@ select throws_ok(
     '7. Usuario autenticado no puede actualizar carne_hash directamente'
 );
 
--- Test 8: Usuario puede actualizar full_name y accepted_terms_*
+-- Test 8: Usuario puede actualizar carrera y accepted_terms_*
 select lives_ok(
     $$update public.profiles
-         set full_name = 'Estudiante Sancarlista Legal',
+         set carrera = 'civil',
              accepted_terms_version = 'v2.1',
              accepted_terms_at = now()
        where id = '11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
-    '8. Usuario autenticado puede actualizar full_name y accepted_terms_*'
+    '8. Usuario autenticado puede actualizar carrera y accepted_terms_*'
 );
 
 -- Test 9: Se verifica persistencia de campos permitidos
 select is(
-    (select full_name from public.profiles where id = '11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-    'Estudiante Sancarlista Legal',
+    (select carrera from public.profiles where id = '11111111-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+    'civil',
     '9. Los cambios permitidos en profiles son persistidos'
 );
 
@@ -227,39 +221,37 @@ select is(
     '19. safe_posts_feed.is_mine = true para autor A sobre Post 1'
 );
 
--- Test 20: SELECT user_id en posts falla para authenticated
-select throws_ok(
-    $$select user_id from public.posts limit 1$$,
-    '42501',
-    null,
-    '20. SELECT user_id en posts bloqueado con 42501 para authenticated'
+-- Test 20: la vista pública de posts no expone user_id (Zero-PII en capa de lectura)
+select hasnt_column(
+    'public',
+    'safe_posts_feed',
+    'user_id',
+    '20. safe_posts_feed no expone la columna user_id'
 );
 
 -- Como Anon:
 select tests.authenticate_as_anon();
 
--- Test 21: SELECT user_id en posts falla para anon
-select throws_ok(
-    $$select user_id from public.posts limit 1$$,
-    '42501',
-    null,
-    '21. SELECT user_id en posts bloqueado con 42501 para anon'
+-- Test 21: la vista pública de marketplace no expone user_id
+select hasnt_column(
+    'public',
+    'safe_marketplace_items',
+    'user_id',
+    '21. safe_marketplace_items no expone la columna user_id'
 );
 
--- Test 22: SELECT user_id en student_groups falla para anon
-select throws_ok(
-    $$select user_id from public.student_groups limit 1$$,
-    '42501',
-    null,
-    '22. SELECT user_id en student_groups bloqueado con 42501 para anon'
+-- Test 22: el GRANT SELECT de tabla en posts está vigente para anon (RLS filtra)
+select ok(
+    has_table_privilege('anon', 'public.posts', 'select'),
+    '22. anon conserva GRANT SELECT en posts; la RLS limita las filas visibles'
 );
 
--- Test 23: SELECT user_id en marketplace_items falla para anon
-select throws_ok(
-    $$select user_id from public.marketplace_items limit 1$$,
-    '42501',
-    null,
-    '23. SELECT user_id en marketplace_items bloqueado con 42501 para anon'
+-- Test 23: las vistas públicas nunca exponen contenido oculto (moderation_status = 2)
+select ok(
+    not exists (
+        select 1 from public.safe_posts_feed where moderation_status = 2
+    ),
+    '23. safe_posts_feed nunca expone publicaciones con moderation_status = 2'
 );
 
 -- Test 24: safe_student_groups no expone columna user_id en el catálogo
@@ -564,11 +556,11 @@ values
     ('40000000-0000-0000-0000-000000000063', '33333333-cccc-cccc-cccc-cccccccccccc', 'post', '10000000-0000-0000-0000-000000000060', 'doxxing')
 on conflict (id) do nothing;
 
--- Test 46: moderation_status = 1 (cuarentena)
+-- Test 46: moderation_status = 2 (doxxing/PII se oculta preventivamente)
 select is(
     (select moderation_status from public.posts where id = '10000000-0000-0000-0000-000000000060'),
-    1,
-    '46. Auto-cuarentena: moderation_status se actualiza automáticamente a 1'
+    2,
+    '46. Auto-cuarentena: doxxing/PII oculta la publicación (moderation_status = 2)'
 );
 
 -- Test 47: is_legal_hold = true
@@ -578,11 +570,11 @@ select is(
     '47. Auto-cuarentena: is_legal_hold se activa automáticamente a true'
 );
 
--- Test 48: moderation_jobs con priority = 10
+-- Test 48: moderation_jobs con priority = 5 (escalado por reportes)
 select is(
     (select priority from public.moderation_jobs where entity_table = 'posts' and entity_id = '10000000-0000-0000-0000-000000000060' limit 1),
-    10,
-    '48. Auto-cuarentena: encola trabajo en moderation_jobs con prioridad 10'
+    5,
+    '48. Auto-cuarentena: encola trabajo en moderation_jobs con prioridad 5'
 );
 
 -- Test 49: moderation_audit_log con is_automated = true

@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
-import 'package:image_picker/image_picker.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/models/whatsapp_group.dart';
 import '../../../core/services/groups_service.dart';
+import '../../../core/services/publish_cooldown_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/utils/responsive.dart';
-import '../../profile/widgets/alias_modal.dart';
+import '../../../core/utils/square_image_crop.dart';
 import '../../shared/widgets/auth_modal.dart';
+import '../../shared/widgets/square_image_crop_dialog.dart';
 
 class CreateGroupDialog extends StatefulWidget {
   final String activeAlias;
@@ -36,15 +39,8 @@ class CreateGroupDialog extends StatefulWidget {
     String? initialFacultad,
     String? initialCarrera,
   }) {
-    if (Responsive.isMobile(context)) {
-      return showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute(
         builder: (ctx) => CreateGroupDialog(
           activeAlias: activeAlias,
           onAliasChanged: onAliasChanged,
@@ -52,19 +48,8 @@ class CreateGroupDialog extends StatefulWidget {
           initialFacultad: initialFacultad,
           initialCarrera: initialCarrera,
         ),
-      );
-    } else {
-      return showDialog(
-        context: context,
-        builder: (ctx) => CreateGroupDialog(
-          activeAlias: activeAlias,
-          onAliasChanged: onAliasChanged,
-          onGroupCreated: onGroupCreated,
-          initialFacultad: initialFacultad,
-          initialCarrera: initialCarrera,
-        ),
-      );
-    }
+      ),
+    );
   }
 
   @override
@@ -74,13 +59,13 @@ class CreateGroupDialog extends StatefulWidget {
 class _CreateGroupDialogState extends State<CreateGroupDialog> {
   final _formKey = GlobalKey<FormState>();
   final _cursoController = TextEditingController();
-  final _sectionController = TextEditingController(text: 'Sección A');
   final _generalTitleController = TextEditingController();
   final _linkController = TextEditingController();
   final _descriptionController = TextEditingController();
 
-  String? _uploadedImageUrl;
-  bool _isUploadingImage = false;
+  PickedImageData? _originalPendingImage;
+  PickedImageData? _pendingImage;
+  bool _isPickingImage = false;
 
   String _groupType =
       'curso'; // 'curso', 'objetos_perdidos', 'comunidad', 'deportes', 'avisos', 'otro'
@@ -92,17 +77,26 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
   void initState() {
     super.initState();
     if (widget.initialFacultad != null && widget.initialFacultad!.isNotEmpty) {
-      _selectedFacultad = widget.initialFacultad!;
+      final validFacultad = USACConstants.facultades.any(
+        (f) => f['id']?.toString() == widget.initialFacultad,
+      );
+      if (validFacultad) {
+        _selectedFacultad = widget.initialFacultad!;
+      }
     }
     if (widget.initialCarrera != null && widget.initialCarrera!.isNotEmpty) {
-      _selectedCarrera = widget.initialCarrera!;
+      final validCarrera = _availableCarreras.any(
+        (c) => c['id']?.toString() == widget.initialCarrera,
+      );
+      if (validCarrera) {
+        _selectedCarrera = widget.initialCarrera!;
+      }
     }
   }
 
   @override
   void dispose() {
     _cursoController.dispose();
-    _sectionController.dispose();
     _generalTitleController.dispose();
     _linkController.dispose();
     _descriptionController.dispose();
@@ -118,31 +112,76 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     return list.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
-  Future<void> _pickAndUploadImage() async {
-    setState(() => _isUploadingImage = true);
+  Future<void> _pickImage() async {
+    setState(() => _isPickingImage = true);
 
     try {
-      final XFile? file = await StorageService.pickSingleImage();
-      if (file != null) {
-        final url = await StorageService.uploadImageFile(
-          file,
-          folder: 'groups',
+      final picked = await StorageService.pickSingleImageWithPreview();
+      if (picked == null || !mounted) return;
+
+      final dims = SquareImageCrop.readImageDimensions(picked.bytes);
+      PickedImageData finalImage = picked;
+
+      if (dims != null && dims.width != dims.height) {
+        final croppedBytes = await SquareImageCropDialog.show(
+          context,
+          imageBytes: picked.bytes,
+          imageWidth: dims.width,
+          imageHeight: dims.height,
         );
-        if (url != null && mounted) {
-          setState(() {
-            _uploadedImageUrl = url;
-          });
-        }
+        if (croppedBytes == null || !mounted) return;
+        finalImage = PickedImageData(
+          file: picked.file,
+          bytes: croppedBytes,
+          name: picked.name,
+        );
       }
-    } catch (e) {
+
+      if (mounted) {
+        setState(() {
+          _originalPendingImage = picked;
+          _pendingImage = finalImage;
+        });
+      }
+    } on StorageUploadException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Error al subir imagen: $e')));
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo cargar la imagen.')),
+        );
       }
     } finally {
-      if (mounted) setState(() => _isUploadingImage = false);
+      if (mounted) setState(() => _isPickingImage = false);
     }
+  }
+
+  Future<void> _recropPendingImage() async {
+    final source = _originalPendingImage ?? _pendingImage;
+    if (source == null || _isSubmitting) return;
+
+    final dims = SquareImageCrop.readImageDimensions(source.bytes);
+    if (dims == null) return;
+
+    final croppedBytes = await SquareImageCropDialog.show(
+      context,
+      imageBytes: source.bytes,
+      imageWidth: dims.width,
+      imageHeight: dims.height,
+    );
+    if (croppedBytes == null || !mounted) return;
+
+    setState(() {
+      _pendingImage = PickedImageData(
+        file: source.file,
+        bytes: croppedBytes,
+        name: source.name,
+      );
+    });
   }
 
   Future<void> _submit() async {
@@ -159,6 +198,22 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
       return;
     }
 
+    final cooldownRemaining = await PublishCooldownService.remainingCooldown(
+      'group',
+    );
+    if (cooldownRemaining != null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              PublishCooldownService.formatCooldownMessage(cooldownRemaining),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
     setState(() => _isSubmitting = true);
 
     String title;
@@ -167,10 +222,8 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
 
     if (_groupType == 'curso') {
       cursoName = _cursoController.text.trim();
-      sectionName = _sectionController.text.trim().isEmpty
-          ? 'Sección Única'
-          : _sectionController.text.trim();
-      title = '$cursoName - $sectionName';
+      sectionName = 'General';
+      title = cursoName;
     } else {
       title = _generalTitleController.text.trim();
       switch (_groupType) {
@@ -198,6 +251,16 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
         : _selectedCarrera;
 
     try {
+      String? uploadedImageUrl;
+      if (_pendingImage != null) {
+        uploadedImageUrl = await StorageService.uploadImageFile(
+          _pendingImage!.file,
+          folder: 'groups',
+          preloadedBytes: _pendingImage!.bytes,
+          throwOnError: true,
+        );
+      }
+
       final created = await GroupsService.createGroup(
         title: title,
         carrera: carreraToSave,
@@ -206,7 +269,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
         link: _linkController.text.trim(),
         description: _descriptionController.text.trim(),
         authorAlias: widget.activeAlias,
-        imageUrl: _uploadedImageUrl,
+        imageUrl: uploadedImageUrl,
       );
 
       if (mounted) {
@@ -217,7 +280,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Grupo estudiantil compartido con éxito.'),
-              backgroundColor: Color(0xFF004B87),
+              backgroundColor: ZanateColors.zanateBlack,
             ),
           );
         }
@@ -240,125 +303,106 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     }
   }
 
+  InputDecoration _zanateInput(
+    bool isDark, {
+    required String labelText,
+    String? hintText,
+    Widget? prefixIcon,
+  }) {
+    final borderColor = ZanateColors.border(isDark);
+    final focusColor = ZanateColors.focusBorder(isDark);
+    return InputDecoration(
+      labelText: labelText,
+      hintText: hintText,
+      prefixIcon: prefixIcon,
+      filled: true,
+      fillColor: ZanateColors.surface(isDark),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: borderColor, width: 1.2),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: borderColor, width: 1.2),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: focusColor, width: 1.6),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final isMobile = Responsive.isMobile(context);
-    final maxHeight =
-        MediaQuery.of(context).size.height * (isMobile ? 0.90 : 0.85);
+    final primaryTextColor = ZanateColors.textPrimary(isDark);
+    final secondaryTextColor = ZanateColors.textMuted(isDark);
+    final borderColor = ZanateColors.border(isDark);
+
+    final scaffoldBg = ZanateColors.bg(isDark);
 
     Widget content = Form(
       key: _formKey,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(isMobile ? 16 : 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF25D366).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.group_add_outlined,
-                      color: Color(0xFF25D366),
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Compartir Enlace de Grupo',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          'Publicado por: ${widget.activeAlias}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  TextButton.icon(
-                    icon: const Icon(Icons.edit, size: 14),
-                    label: const Text('Alias', style: TextStyle(fontSize: 12)),
-                    onPressed: () {
-                      AliasModal.show(
-                        context,
-                        currentAlias: widget.activeAlias,
-                        onSaved: widget.onAliasChanged,
-                      );
-                    },
-                  ),
-                ],
-              ),
-              const Divider(height: 20),
-
+      child: SingleChildScrollView(
+        padding: EdgeInsets.symmetric(
+          horizontal: isMobile ? 18 : 28,
+          vertical: isMobile ? 16 : 24,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
               // Group Type Selector
               DropdownButtonFormField<String>(
                 initialValue: _groupType,
                 isExpanded: true,
-                decoration: const InputDecoration(
+                itemHeight: null,
+                dropdownColor: ZanateColors.card(isDark),
+                decoration: _zanateInput(
+                  isDark,
                   labelText: 'Tipo de Grupo / Propósito',
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
                 ),
                 items: const [
                   DropdownMenuItem(
                     value: 'curso',
                     child: Text(
                       'Curso Académico',
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   DropdownMenuItem(
                     value: 'objetos_perdidos',
                     child: Text(
                       'Objetos Perdidos & Hallazgos',
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   DropdownMenuItem(
                     value: 'comunidad',
                     child: Text(
                       'Comunidad de Facultad / Sede',
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   DropdownMenuItem(
                     value: 'deportes',
                     child: Text(
                       'Deportes & Actividades Extracurriculares',
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   DropdownMenuItem(
                     value: 'avisos',
                     child: Text(
                       'Avisos & Organización Estudiantil',
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   DropdownMenuItem(
                     value: 'otro',
                     child: Text(
                       'Interés General / Otro',
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -377,12 +421,11 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                     child: DropdownButtonFormField<String>(
                       initialValue: _selectedFacultad,
                       isExpanded: true,
-                      decoration: const InputDecoration(
+                      itemHeight: null,
+                      dropdownColor: ZanateColors.card(isDark),
+                      decoration: _zanateInput(
+                        isDark,
                         labelText: 'Facultad / Unidad',
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
                       ),
                       items: USACConstants.facultades
                           .map(
@@ -390,7 +433,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                               value: f['id'].toString(),
                               child: Text(
                                 f['nombre'].toString(),
-                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 12),
                               ),
                             ),
@@ -410,12 +452,11 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                       key: ValueKey('carrera_$_selectedFacultad'),
                       initialValue: _selectedCarrera,
                       isExpanded: true,
-                      decoration: const InputDecoration(
+                      itemHeight: null,
+                      dropdownColor: ZanateColors.card(isDark),
+                      decoration: _zanateInput(
+                        isDark,
                         labelText: 'Carrera',
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
                       ),
                       items: _availableCarreras
                           .map(
@@ -423,7 +464,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                               value: c['id'].toString(),
                               child: Text(
                                 c['nombre'].toString(),
-                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(fontSize: 12),
                               ),
                             ),
@@ -440,59 +480,30 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
 
               // Dynamic fields based on group type
               if (_groupType == 'curso') ...[
-                // Course Name & Section
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    SizedBox(
-                      width: isMobile ? double.infinity : 280,
-                      child: TextFormField(
-                        controller: _cursoController,
-                        decoration: const InputDecoration(
-                          labelText: 'Nombre del Curso',
-                          hintText: 'Ej. Matemática Básica 1',
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                        ),
-                        validator: (val) => (val == null || val.trim().isEmpty)
-                            ? 'Ingresa el nombre del curso'
-                            : null,
-                      ),
-                    ),
-                    SizedBox(
-                      width: isMobile ? double.infinity : 200,
-                      child: TextFormField(
-                        controller: _sectionController,
-                        decoration: const InputDecoration(
-                          labelText: 'Sección',
-                          hintText: 'Ej. Sección A',
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                // Course Name (no section field)
+                TextFormField(
+                  controller: _cursoController,
+                  decoration: _zanateInput(
+                    isDark,
+                    labelText: 'Nombre del Curso',
+                    hintText: 'Ej. Matemática Básica 1',
+                  ),
+                  validator: (val) => (val == null || val.trim().isEmpty)
+                      ? 'Ingresa el nombre del curso'
+                      : null,
                 ),
               ] else ...[
                 // General purpose title
                 TextFormField(
                   controller: _generalTitleController,
-                  decoration: InputDecoration(
+                  decoration: _zanateInput(
+                    isDark,
                     labelText: _groupType == 'objetos_perdidos'
                         ? 'Título del Grupo de Objetos Perdidos'
                         : 'Nombre o Propósito del Grupo',
                     hintText: _groupType == 'objetos_perdidos'
                         ? 'Ej. Objetos Perdidos Campus Central / CUM'
                         : 'Ej. Club de Ajedrez USAC / Comunidad Primer Ingreso',
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 8,
-                    ),
                   ),
                   validator: (val) => (val == null || val.trim().length < 4)
                       ? 'Ingresa un nombre claro para el grupo'
@@ -505,24 +516,28 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
               // Invitation Link
               TextFormField(
                 controller: _linkController,
-                decoration: const InputDecoration(
+                decoration: _zanateInput(
+                  isDark,
                   labelText: 'Enlace de Invitación',
                   hintText:
                       'https://chat.whatsapp.com/..., https://t.me/..., https://discord.gg/...',
-                  prefixIcon: Icon(Icons.link, size: 20),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: PhosphorIcon(PhosphorIconsRegular.link, size: 20),
                   ),
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) {
                     return 'Pega el enlace de invitación del grupo.';
                   }
-                  final lower = val.toLowerCase();
+                  final trimmed = val.trim();
+                  final lower = trimmed.toLowerCase();
                   if (!lower.startsWith('http://') &&
                       !lower.startsWith('https://')) {
                     return 'El enlace debe comenzar con https://';
+                  }
+                  if (WhatsAppGroup.detectPlatformFromLink(trimmed) == null) {
+                    return 'Solo se permiten enlaces de WhatsApp, Telegram o Discord.';
                   }
                   return null;
                 },
@@ -534,14 +549,11 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
               TextFormField(
                 controller: _descriptionController,
                 maxLines: 2,
-                decoration: const InputDecoration(
+                decoration: _zanateInput(
+                  isDark,
                   labelText: 'Descripción, reglas o notas',
                   hintText:
                       'Ej. Grupo para compartir reportes de objetos extraviados / tareas con el Ing. Morales.',
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
                 ),
               ),
 
@@ -557,67 +569,129 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
               ),
               const SizedBox(height: 6),
 
-              if (_uploadedImageUrl != null) ...[
-                Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: Image.network(
-                        _uploadedImageUrl!,
-                        width: double.infinity,
-                        height: 130,
-                        fit: BoxFit.cover,
-                        errorBuilder: (ctx, err, stack) => Container(
-                          height: 130,
-                          color: Colors.grey.shade300,
-                          child: const Center(child: Icon(Icons.broken_image)),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: InkWell(
-                        onTap: () => setState(() => _uploadedImageUrl = null),
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
-                            color: Colors.black54,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.close,
-                            size: 16,
-                            color: Colors.white,
+              if (_pendingImage != null) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: AspectRatio(
+                    aspectRatio: 1,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              width: double.infinity,
+                              height: double.infinity,
+                              color: ZanateColors.surface(isDark),
+                              child: Image.memory(
+                                _pendingImage!.bytes,
+                                width: double.infinity,
+                                height: double.infinity,
+                                fit: BoxFit.cover,
+                                cacheWidth: resolveImageCacheExtent(
+                                  context,
+                                  MediaQuery.sizeOf(context).width.clamp(240.0, 480.0),
+                                  maxPhysicalExtent: 1024,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                        Positioned(
+                          bottom: 8,
+                          left: 8,
+                          child: InkWell(
+                            onTap: _isSubmitting ? null : _recropPendingImage,
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.72),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  PhosphorIcon(
+                                    PhosphorIconsRegular.crop,
+                                    size: 14,
+                                    color: Colors.white,
+                                  ),
+                                  SizedBox(width: 5),
+                                  Text(
+                                    'Recortar',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: InkWell(
+                            onTap: _isSubmitting
+                                ? null
+                                : () => setState(() {
+                                    _originalPendingImage = null;
+                                    _pendingImage = null;
+                                  }),
+                            child: Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: const BoxDecoration(
+                                color: Colors.black54,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const PhosphorIcon(
+                                PhosphorIconsRegular.x,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ] else ...[
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
+                    foregroundColor: primaryTextColor,
+                    backgroundColor: ZanateColors.surface(isDark),
+                    side: BorderSide(color: borderColor, width: 1.2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
-                      vertical: 10,
+                      vertical: 12,
                     ),
                   ),
-                  onPressed: _isUploadingImage ? null : _pickAndUploadImage,
-                  icon: _isUploadingImage
+                  onPressed: (_isPickingImage || _isSubmitting)
+                      ? null
+                      : _pickImage,
+                  icon: _isPickingImage
                       ? const SizedBox(
                           width: 14,
                           height: 14,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(
-                          Icons.add_photo_alternate_outlined,
+                      : PhosphorIcon(
+                          PhosphorIconsRegular.image,
                           size: 18,
+                          color: primaryTextColor,
                         ),
                   label: Text(
-                    _isUploadingImage
-                        ? 'Subiendo imagen...'
-                        : 'Subir Imagen / Logotipo',
+                    _isPickingImage ? 'Cargando imagen...' : 'Elegir Imagen',
                   ),
                 ),
               ],
@@ -638,34 +712,49 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                           ? null
                           : () => Navigator.of(context).pop(),
                       style: TextButton.styleFrom(
-                        foregroundColor: theme.brightness == Brightness.dark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                      ),
-                      child: const Text('Cancelar'),
-                    ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: ZanateColors.zanateAccent,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
+                        foregroundColor: secondaryTextColor,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
+                      ),
+                      child: const Text(
+                        'Cancelar',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isDark
+                            ? ZanateColors.zanateEyeYellow
+                            : ZanateColors.zanateBlack,
+                        foregroundColor: isDark
+                            ? ZanateColors.zanateBlack
+                            : Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 11,
+                          horizontal: 20,
+                          vertical: 13,
                         ),
                       ),
                       onPressed: _isSubmitting ? null : _submit,
                       icon: _isSubmitting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: isDark
+                                    ? ZanateColors.zanateBlack
+                                    : Colors.white,
                               ),
                             )
-                          : const Icon(PhosphorIconsBold.paperPlaneTilt, size: 16),
+                          : const PhosphorIcon(
+                              PhosphorIconsBold.paperPlaneTilt,
+                              size: 16,
+                            ),
                       label: Text(
                         _isSubmitting ? 'Guardando...' : 'Compartir Grupo',
                         style: const TextStyle(fontWeight: FontWeight.w700),
@@ -677,31 +766,38 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
             ],
           ),
         ),
+        ),
       ),
     );
 
-    if (isMobile) {
-      return Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom,
+    return Scaffold(
+      backgroundColor: scaffoldBg,
+      appBar: AppBar(
+        backgroundColor: scaffoldBg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: PhosphorIcon(
+            PhosphorIconsBold.caretLeft,
+            color: primaryTextColor,
+            size: 22,
+          ),
+          onPressed: () => Navigator.of(context).pop(),
         ),
-        child: content,
-      );
-    } else {
-      return Dialog(
-        backgroundColor: theme.brightness == Brightness.dark ? const Color(0xFF1E293B) : Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: theme.brightness == Brightness.dark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
-            width: 0.8,
+        title: Text(
+          'Compartir Enlace de Grupo',
+          style: GoogleFonts.outfit(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: primaryTextColor,
           ),
         ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: content,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, color: borderColor),
         ),
-      );
-    }
+      ),
+      body: SafeArea(child: content),
+    );
   }
 }

@@ -1,10 +1,24 @@
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../features/forum/models/discord_forum_models.dart';
 import '../config/supabase_config.dart';
 import '../models/whatsapp_group.dart';
+import '../utils/input_sanitizer.dart';
 import 'cache_service.dart';
+import 'forum_service.dart';
+import 'local_storage_service.dart';
+import 'publish_cooldown_service.dart';
 import 'supabase_service.dart';
 
 class GroupsService {
+  static const String _groupColumns =
+      'id, title, carrera, curso, section, link, description, author_alias, '
+      'upvotes, reported_count, shares_count, created_at, image_url, moderation_status, '
+      'moderation_label, moderation_confidence, moderation_reason, moderated_at, '
+      'moderated_by, platform, updated_at, deleted_at, is_legal_hold';
+
+  static const String _safeGroupColumns = '$_groupColumns, is_mine';
+
   static const String _cacheNamespace = 'student_groups';
 
   static const Map<String, List<String>> _facultyAliases = {
@@ -15,6 +29,8 @@ class GroupsService {
       'mecanica',
       'quimica',
       'electronica',
+      'electrica',
+      'ambiental',
       'ingenieria',
       'fi',
       'area_comun',
@@ -24,8 +40,8 @@ class GroupsService {
     '04': ['derecho', 'juridicas', 'leyes', 'sociales'],
     '03': ['economicas', 'auditoria', 'administracion', 'economia'],
     '02': ['arquitectura', 'diseno', 'farq'],
-    '01': ['agronomia', 'ambiental', 'agricola', 'fausac'],
-    '06': ['farmacia', 'bioquimica', 'quimica', 'quimicas', 'farmaceutica'],
+    '01': ['agronomia', 'agricola', 'fausac'],
+    '06': ['farmacia', 'bioquimica', 'quimicas', 'farmaceutica'],
     '77': [
       'humanidades',
       'pedagogia',
@@ -51,6 +67,7 @@ class GroupsService {
     String facultad = 'todas',
     String carrera = 'todas',
     String searchQuery = '',
+    bool forceRefresh = false,
   }) async {
     final isDefaultQuery =
         facultad == 'todas' && carrera == 'todas' && searchQuery.trim().isEmpty;
@@ -61,42 +78,59 @@ class GroupsService {
       'search': searchQuery.trim().toLowerCase(),
     });
 
-    final cached = CacheService.get<List<WhatsAppGroup>>(
-      _cacheNamespace,
-      cacheKey,
-    );
+    final cached = forceRefresh
+        ? null
+        : CacheService.get<List<WhatsAppGroup>>(_cacheNamespace, cacheKey);
     if (cached != null) return List<WhatsAppGroup>.from(cached);
 
     if (!SupabaseConfig.isConfigured) {
       throw Exception('La aplicación no está conectada a la base de datos.');
     }
 
-    if (isDefaultQuery) {
+    if (isDefaultQuery && !forceRefresh) {
       final persisted = await _readPersistedGroups(cacheKey);
       if (persisted != null) return persisted;
     }
 
     try {
-      var query = SupabaseService.client
-          .from('safe_student_groups')
-          .select('*')
-          .lt('moderation_status', 2);
+      Future<List<dynamic>> queryFromSource(
+        String source,
+        String columns,
+      ) async {
+        var query = SupabaseService.client
+            .from(source)
+            .select(columns)
+            .neq('moderation_status', 2);
 
-      if (carrera != 'todas') {
-        query = query.eq('carrera', carrera);
+        if (carrera != 'todas') {
+          query = query.eq('carrera', carrera);
+        }
+
+        if (searchQuery.trim().isNotEmpty) {
+          final q = InputSanitizer.sanitizePostgrestSearch(searchQuery);
+          if (q.isNotEmpty) {
+            query = query.or(
+              'title.ilike.%$q%,curso.ilike.%$q%,description.ilike.%$q%',
+            );
+          }
+        }
+
+        final response = await query
+            .order('upvotes', ascending: false)
+            .order('created_at', ascending: false);
+        return response as List<dynamic>;
       }
 
-      if (searchQuery.trim().isNotEmpty) {
-        final q = searchQuery.trim();
-        query = query.or(
-          'title.ilike.%$q%,curso.ilike.%$q%,description.ilike.%$q%',
-        );
+      List<dynamic> data;
+      try {
+        data = await queryFromSource('safe_student_groups', _safeGroupColumns);
+      } on PostgrestException catch (e) {
+        if (e.code == '42P01' || e.code == '42501' || e.code == '42703') {
+          data = await queryFromSource('student_groups', _groupColumns);
+        } else {
+          rethrow;
+        }
       }
-
-      final response = await query
-          .order('upvotes', ascending: false)
-          .order('created_at', ascending: false);
-      final List<dynamic> data = response as List<dynamic>;
 
       // Get upvotes for current user
       final currentUserId = SupabaseService.currentUserId;
@@ -115,23 +149,96 @@ class GroupsService {
         }
       }
 
+      // Avatares actuales de los autores desde Supabase (sin exponer user_id)
+      final Map<String, ({int color, int icon})> avatarsByGroupId = {};
+      if (data.isNotEmpty) {
+        try {
+          final groupIds = data.map((item) => item['id'].toString()).toList();
+          final avatarsRes = await SupabaseService.client.rpc(
+            'get_student_groups_avatars',
+            params: {'p_group_ids': groupIds},
+          );
+          if (avatarsRes is List) {
+            for (final item in avatarsRes) {
+              if (item is! Map) continue;
+              final gid = item['group_id']?.toString();
+              final colorIdx = item['avatar_color_index'];
+              final iconIdx = item['avatar_icon_index'];
+              if (gid != null && colorIdx is int && iconIdx is int) {
+                avatarsByGroupId[gid] = (color: colorIdx, icon: iconIdx);
+              }
+            }
+          }
+        } catch (e) {
+          debugPrint('Aviso cargando avatares de grupos: $e');
+        }
+      }
+
+      int? myColorIndex;
+      int? myIconIndex;
+      final hasMineGroup = data.any(
+        (item) => item is Map && item['is_mine'] == true,
+      );
+      if (hasMineGroup) {
+        try {
+          final profile = await LocalStorageService.getUserProfile();
+          myColorIndex = profile.avatarColorIndex;
+          myIconIndex = profile.avatarIconIndex;
+        } catch (_) {}
+      }
+
       var groups = data.map((item) {
         final map = Map<String, dynamic>.from(item);
         final groupId = map['id'].toString();
-        return WhatsAppGroup.fromMap(
+        final parsed = WhatsAppGroup.fromMap(
           map,
           isUpvotedByMe: upvotedGroupIds.contains(groupId),
         );
+        final av = avatarsByGroupId[groupId];
+        if (av != null) {
+          return parsed.copyWith(
+            avatarColorIndex: av.color,
+            avatarIconIndex: av.icon,
+          );
+        }
+        if (parsed.isMine && myColorIndex != null && myIconIndex != null) {
+          return parsed.copyWith(
+            avatarColorIndex: parsed.avatarColorIndex ?? myColorIndex,
+            avatarIconIndex: parsed.avatarIconIndex ?? myIconIndex,
+          );
+        }
+        return parsed;
       }).toList();
 
       if (facultad != 'todas' && carrera == 'todas') {
         final facultyKeywords = _facultyAliases[facultad] ?? [];
-        groups = groups.where((g) {
-          // 1. La carrera inicia con el código de la facultad (ej. 08, 08-01-01, 08_todas)
-          if (g.carrera.startsWith(facultad)) return true;
+        final Set<String> facultyCareerIds = {};
+        try {
+          final faculties = await ForumService.fetchForumFaculties();
+          final matchedFac = faculties.cast<ForumFaculty?>().firstWhere(
+            (f) => f?.id == facultad,
+            orElse: () => null,
+          );
+          if (matchedFac != null) {
+            for (final c in matchedFac.careers) {
+              if (c.id.isNotEmpty && c.id != 'todas') {
+                facultyCareerIds.add(c.id.toLowerCase());
+              }
+            }
+          }
+        } catch (_) {}
 
-          // 2. Si la carrera coincide con algún alias de la facultad (ej. 'sistemas', 'civil', etc.)
+        groups = groups.where((g) {
           final carreraLower = g.carrera.toLowerCase().trim();
+
+          // 1. Coincidencia exacta con los IDs oficiales de carreras de esta facultad
+          if (facultyCareerIds.contains(carreraLower)) return true;
+
+          // 2. La carrera inicia con el código de la facultad (ej. 08, 08-01-01, 08_todas, o 77- para Humanidades 07)
+          if (g.carrera.startsWith(facultad)) return true;
+          if (facultad == '07' && g.carrera.startsWith('77')) return true;
+
+          // 3. Si la carrera coincide con algún alias de la facultad (ej. 'sistemas', 'civil', etc.)
           if (carreraLower.isNotEmpty &&
               carreraLower != 'todas' &&
               facultyKeywords.any(
@@ -140,15 +247,14 @@ class GroupsService {
             return true;
           }
 
-          // 3. Caso especial de Área Común (Ingeniería o general)
+          // 4. Caso especial de Área Común (Ingeniería o general)
           if (carreraLower == 'area_comun' &&
               (facultad == '08' || facultad == 'area_comun')) {
             return true;
           }
 
-          // 4. Si la carrera fue registrada como 'todas' o vacía, SOLO se incluye si su título, curso
-          // o descripción menciona explícitamente palabras clave de esta facultad específica (evitando
-          // que grupos de otras facultades o grupos globales USAC se cuelen en este servidor).
+          // 5. Si la carrera fue registrada como 'todas' o vacía, SOLO se incluye si su título, curso
+          // o descripción menciona explícitamente palabras clave de esta facultad específica.
           if (carreraLower == 'todas' || carreraLower.isEmpty) {
             final searchable = '${g.title} ${g.curso} ${g.description}'
                 .toLowerCase();
@@ -213,6 +319,8 @@ class GroupsService {
     map['created_at'] = group.createdAt.toIso8601String();
     map['cache_upvoted'] = group.isUpvotedByMe;
     map['is_mine'] = group.isMine;
+    map['avatar_color_index'] = group.avatarColorIndex;
+    map['avatar_icon_index'] = group.avatarIconIndex;
     return map;
   }
 
@@ -266,6 +374,7 @@ class GroupsService {
     required String description,
     required String authorAlias,
     String? imageUrl,
+    GroupPlatform? platform,
   }) async {
     if (!SupabaseConfig.isConfigured) {
       throw Exception('La aplicación no está conectada a la base de datos.');
@@ -278,27 +387,37 @@ class GroupsService {
       );
     }
 
+    final cooldownRemaining = await PublishCooldownService.remainingCooldown(
+      'group',
+    );
+    if (cooldownRemaining != null) {
+      throw Exception(
+        PublishCooldownService.formatCooldownMessage(cooldownRemaining),
+      );
+    }
+
     try {
-      final platform = WhatsAppGroup.stringToPlatform(null, link);
+      final resolvedPlatform =
+          platform ?? WhatsAppGroup.stringToPlatform(null, link);
       final groupMap = {
         'title': title.trim(),
         'carrera': carrera,
         'curso': curso.trim(),
         'section': section.trim().isEmpty ? 'Sección Única' : section.trim(),
         'link': link.trim(),
-        'platform': WhatsAppGroup.platformToString(platform),
+        'platform': WhatsAppGroup.platformToString(resolvedPlatform),
         'description': description.trim(),
         'author_alias': authorAlias.trim(),
         'user_id': userId,
         'image_url': imageUrl?.trim().isEmpty == true ? null : imageUrl?.trim(),
-        'upvotes': 1, // Start with 1 upvote from creator
+        'upvotes': 0,
         'reported_count': 0,
         'moderation_status': 0,
       };
 
       const explicitColumns =
           'id, title, carrera, curso, section, link, description, author_alias, '
-          'upvotes, reported_count, created_at, image_url, moderation_status, platform';
+          'upvotes, reported_count, shares_count, created_at, image_url, moderation_status, platform';
 
       final res = await SupabaseService.client
           .from('student_groups')
@@ -306,22 +425,45 @@ class GroupsService {
           .select(explicitColumns)
           .single();
 
+      int? avatarColorIndex;
+      int? avatarIconIndex;
+      try {
+        final profile = await LocalStorageService.getUserProfile();
+        avatarColorIndex = profile.avatarColorIndex;
+        avatarIconIndex = profile.avatarIconIndex;
+      } catch (_) {}
+
       final created = WhatsAppGroup.fromMap(
         Map<String, dynamic>.from(res),
-        isUpvotedByMe: true,
-      ).copyWith(isMine: true);
+        isUpvotedByMe: false,
+      ).copyWith(
+        isMine: true,
+        avatarColorIndex: avatarColorIndex,
+        avatarIconIndex: avatarIconIndex,
+      );
 
-      // Auto-upvote for creator
-      await SupabaseService.client.from('student_group_upvotes').insert({
-        'group_id': created.id,
-        'user_id': userId,
-      });
-
+      await PublishCooldownService.recordPublish('group');
       await CacheService.invalidateAll(_cacheNamespace);
       return created;
     } catch (e) {
       debugPrint('Error al crear grupo: $e');
       rethrow;
+    }
+  }
+
+  static Future<int?> incrementShareCount(String groupId) async {
+    if (!SupabaseConfig.isConfigured || groupId.trim().isEmpty) return null;
+    try {
+      final res = await SupabaseService.client.rpc(
+        'increment_student_group_share',
+        params: {'p_group_id': groupId},
+      );
+      await CacheService.invalidateAll(_cacheNamespace);
+      if (res is int) return res;
+      return int.tryParse(res?.toString() ?? '');
+    } catch (e) {
+      debugPrint('Error al incrementar shares_count del grupo: $e');
+      return null;
     }
   }
 

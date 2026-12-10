@@ -1,5 +1,3 @@
-import '../services/share_count_service.dart';
-
 class PollOption {
   final String id;
   final String pollId;
@@ -93,10 +91,14 @@ class Post {
   final int likes;
   final String? userId;
   final String? authorHash;
+  final int? avatarColorIndex;
+  final int? avatarIconIndex;
   final DateTime createdAt;
   final String carrera;
+  final String? forumServerId;
   final String? imageUrl;
   final String? gifUrl;
+  final String? videoUrl;
   final String? quotedPostId;
   final Post? quotedPost;
   final PostPoll? poll;
@@ -126,10 +128,14 @@ class Post {
     required this.likes,
     this.userId,
     this.authorHash,
+    this.avatarColorIndex,
+    this.avatarIconIndex,
     required this.createdAt,
     this.carrera = 'todas',
+    this.forumServerId,
     this.imageUrl,
     this.gifUrl,
+    this.videoUrl,
     this.quotedPostId,
     this.quotedPost,
     this.poll,
@@ -159,10 +165,14 @@ class Post {
     int? likes,
     String? userId,
     String? authorHash,
+    int? avatarColorIndex,
+    int? avatarIconIndex,
     DateTime? createdAt,
     String? carrera,
+    String? forumServerId,
     String? imageUrl,
     String? gifUrl,
+    String? videoUrl,
     String? quotedPostId,
     Post? quotedPost,
     PostPoll? poll,
@@ -190,10 +200,14 @@ class Post {
       likes: likes ?? this.likes,
       userId: userId ?? this.userId,
       authorHash: authorHash ?? this.authorHash,
+      avatarColorIndex: avatarColorIndex ?? this.avatarColorIndex,
+      avatarIconIndex: avatarIconIndex ?? this.avatarIconIndex,
       createdAt: createdAt ?? this.createdAt,
       carrera: carrera ?? this.carrera,
+      forumServerId: forumServerId ?? this.forumServerId,
       imageUrl: imageUrl ?? this.imageUrl,
       gifUrl: gifUrl ?? this.gifUrl,
+      videoUrl: videoUrl ?? this.videoUrl,
       quotedPostId: quotedPostId ?? this.quotedPostId,
       quotedPost: quotedPost ?? this.quotedPost,
       poll: poll ?? this.poll,
@@ -259,12 +273,20 @@ class Post {
           : int.tryParse(map['likes']?.toString() ?? '0') ?? 0,
       userId: null,
       authorHash: map['author_hash']?.toString(),
+      avatarColorIndex: map['avatar_color_index'] is int
+          ? map['avatar_color_index'] as int
+          : int.tryParse(map['avatar_color_index']?.toString() ?? ''),
+      avatarIconIndex: map['avatar_icon_index'] is int
+          ? map['avatar_icon_index'] as int
+          : int.tryParse(map['avatar_icon_index']?.toString() ?? ''),
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
       carrera: map['carrera'] ?? 'todas',
+      forumServerId: map['forum_server_id']?.toString(),
       imageUrl: map['image_url'],
       gifUrl: map['gif_url'],
+      videoUrl: map['video_url']?.toString(),
       quotedPostId: map['quoted_post_id']?.toString(),
       quotedPost: quotedPost,
       poll: poll,
@@ -273,15 +295,10 @@ class Post {
           : int.tryParse(map['reposts_count']?.toString() ?? '0') ?? 0,
       sharesCount: () {
         final rawShares = map['shares_count'] ?? map['shares'];
-        int parsedShares = 0;
-        if (rawShares != null) {
-          parsedShares = (rawShares is int)
-              ? rawShares
-              : int.tryParse(rawShares.toString()) ?? 0;
-        }
-        final postId = map['id']?.toString() ?? '';
-        final localShares = ShareCountService.getCachedCount(postId);
-        return localShares > parsedShares ? localShares : parsedShares;
+        if (rawShares == null) return 0;
+        return (rawShares is int)
+            ? rawShares
+            : int.tryParse(rawShares.toString()) ?? 0;
       }(),
       isPinned: map['is_pinned'] == true,
       moderationStatus: (map['moderation_status'] is int)
@@ -308,6 +325,8 @@ class Post {
       'carrera': carrera,
       'image_url': imageUrl,
       'gif_url': gifUrl,
+      if (videoUrl != null && videoUrl!.trim().isNotEmpty)
+        'video_url': videoUrl!.trim(),
       'quoted_post_id': quotedPostId,
       'is_pinned': isPinned,
       'likes': likes,
@@ -324,6 +343,8 @@ class PostComment {
   final String content;
   final String? userId;
   final String? authorHash;
+  final int? avatarColorIndex;
+  final int? avatarIconIndex;
   final DateTime createdAt;
   final String? parentId;
   final String? gifUrl;
@@ -345,6 +366,8 @@ class PostComment {
     required this.content,
     this.userId,
     this.authorHash,
+    this.avatarColorIndex,
+    this.avatarIconIndex,
     required this.createdAt,
     this.parentId,
     this.gifUrl,
@@ -367,6 +390,8 @@ class PostComment {
     String? content,
     String? userId,
     String? authorHash,
+    int? avatarColorIndex,
+    int? avatarIconIndex,
     DateTime? createdAt,
     String? parentId,
     String? gifUrl,
@@ -386,6 +411,8 @@ class PostComment {
       content: content ?? this.content,
       userId: userId ?? this.userId,
       authorHash: authorHash ?? this.authorHash,
+      avatarColorIndex: avatarColorIndex ?? this.avatarColorIndex,
+      avatarIconIndex: avatarIconIndex ?? this.avatarIconIndex,
       createdAt: createdAt ?? this.createdAt,
       parentId: parentId ?? this.parentId,
       gifUrl: gifUrl ?? this.gifUrl,
@@ -430,6 +457,12 @@ class PostComment {
       content: map['content'] ?? '',
       userId: null,
       authorHash: map['author_hash']?.toString(),
+      avatarColorIndex: map['avatar_color_index'] is int
+          ? map['avatar_color_index'] as int
+          : int.tryParse(map['avatar_color_index']?.toString() ?? ''),
+      avatarIconIndex: map['avatar_icon_index'] is int
+          ? map['avatar_icon_index'] as int
+          : int.tryParse(map['avatar_icon_index']?.toString() ?? ''),
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),

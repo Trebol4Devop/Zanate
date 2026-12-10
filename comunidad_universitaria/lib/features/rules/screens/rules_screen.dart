@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/categories.dart';
+import '../../../core/constants/zanate_colors.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/url_utils.dart';
 
@@ -8,342 +11,363 @@ class RulesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final canPop = Navigator.of(context).canPop();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = ZanateColors.textPrimary(isDark);
+    final textSecondary = ZanateColors.textSecondary(isDark);
+    final borderColor = ZanateColors.border(isDark);
+    final surfaceColor = ZanateColors.surface(isDark);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Normas Comunitarias y Descargo'),
-        leading: Navigator.of(context).canPop()
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back),
-                tooltip: 'Regresar',
-                onPressed: () => Navigator.of(context).pop(),
-              )
-            : null,
-      ),
-      body: SingleChildScrollView(
-        child: MaxWidthContainer(
-          maxWidth: 900,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF222222)
-                      : const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: isDark
-                        ? const Color(0xFF303030)
-                        : const Color(0xFFE2E8F0),
-                  ),
+      backgroundColor: ZanateColors.bg(isDark),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Container(
+              height: 58,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              decoration: BoxDecoration(
+                color: ZanateColors.card(isDark),
+                border: Border(
+                  bottom: BorderSide(color: borderColor),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primary.withValues(
-                          alpha: 0.12,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  if (canPop)
+                    IconButton(
+                      icon: Icon(
+                        PhosphorIconsBold.caretLeft,
+                        size: 22,
+                        color: textPrimary,
                       ),
-                      child: Icon(
-                        Icons.shield_outlined,
-                        color: theme.colorScheme.primary,
-                        size: 28,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Normas Comunitarias & Descargo Legal',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Comunidad Zanate es una iniciativa estudiantil independiente, libre y sin fines de lucro entre compañeros universitarios.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Reglas del Foro y Grupos
-              Text(
-                'Reglas de Convivencia Estudiantil',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 17,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              _buildRuleTile(
-                context,
-                number: '1',
-                title: 'Respeto mutuo y fraternidad universitaria',
-                description:
-                    'Queda estrictamente prohibido el acoso, las faltas de respeto, discriminación o difamación entre compañeros o hacia catedráticos.',
-                icon: Icons.favorite_outline,
-              ),
-              _buildRuleTile(
-                context,
-                number: '2',
-                title: 'Veracidad y enlaces limpios',
-                description:
-                    'Solo comparte enlaces legítimos de grupos académicos. No se permiten acortadores con publicidad ni enlaces maliciosos.',
-                icon: Icons.link_outlined,
-              ),
-              _buildRuleTile(
-                context,
-                number: '3',
-                title: 'Prohibición de venta de exámenes o fraude académico',
-                description:
-                    'La comunidad está pensada para apoyarnos con resolución de dudas, resúmenes y material libre. No se tolera el comercio de notas, parciales filtrados ni suplantación.',
-                icon: Icons.block_outlined,
-              ),
-              _buildRuleTile(
-                context,
-                number: '4',
-                title: 'Protección de Privacidad y Seudónimos',
-                description:
-                    'Utiliza seudónimos estudiantiles para formular preguntas con confianza. No publiques datos personales sensibles como números de teléfono privados, DPIs o direcciones personales.',
-                icon: Icons.lock_outline,
-              ),
-
-              const SizedBox(height: 24),
-
-              // Reglas del Marketplace y Emprendimientos
-              Text(
-                'Normas del Marketplace & Servicios Estudiantiles',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 17,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              _buildRuleTile(
-                context,
-                number: '5',
-                title: 'Trato directo y sin intermediación financiera',
-                description:
-                    'La plataforma no interviene en las transacciones comerciales, no custodia dinero ni cobra comisiones. Toda compraventa, entrega o coordinación de tutoría se realiza de forma directa y voluntaria entre los estudiantes.',
-                icon: Icons.handshake_outlined,
-              ),
-              _buildRuleTile(
-                context,
-                number: '6',
-                title:
-                    'Prohibición estricta de sustancias y productos ilegales',
-                description:
-                    'Queda terminantemente prohibido publicar bebidas alcohólicas, sustancias ilícitas, medicamentos bajo prescripción médica, armas o cualquier artículo prohibido por el reglamento universitario y las leyes de Guatemala.',
-                icon: Icons.gavel_outlined,
-              ),
-              _buildRuleTile(
-                context,
-                number: '7',
-                title: 'Seguridad en puntos de encuentro',
-                description:
-                    'Recomendamos realizar las entregas de comidas, libros o asesorías en áreas comunes y transitadas del campus o sede durante las jornadas diurnas o cambios de clase.',
-                icon: Icons.place_outlined,
-              ),
-
-              const SizedBox(height: 24),
-
-              // Descargo de Responsabilidad (Disclaimer)
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFFBEB),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFFDE68A)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: const [
-                        Icon(
-                          Icons.info_outline,
-                          color: Color(0xFFB45309),
-                          size: 20,
-                        ),
-                        SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Descargo de Responsabilidad Legal e Independencia',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF92400E),
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Comunidad Zanate es una plataforma y directorio estudiantil independiente y sin fines de lucro. No representa, no forma parte ni actúa en nombre de las autoridades de la Universidad de San Carlos de Guatemala. Los datos de pensums, materias y facultades se basan en publicaciones de libre acceso con carácter exclusivamente informativo.\n\nLos administradores de la plataforma no se hacen responsables de los acuerdos particulares, compras, ventas o contenidos intercambiados en enlaces de terceros.',
-                      style: TextStyle(
-                        color: Color(0xFF92400E),
-                        fontSize: 12,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Sección de Cumplimiento Legal y Privacidad
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF1E293B)
-                      : const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isDark
-                        ? const Color(0xFF3B82F6).withValues(alpha: 0.3)
-                        : const Color(0xFFBFDBFE),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.gavel_rounded,
-                          color: isDark
-                              ? const Color(0xFF60A5FA)
-                              : const Color(0xFF1D4ED8),
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Cumplimiento legal y privacidad',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              color: isDark
-                                  ? const Color(0xFF93C5FD)
-                                  : const Color(0xFF1E40AF),
-                              fontSize: 15,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    _buildLegalBullet(
-                      isDark: isDark,
-                      boldPrefix: 'Art. 3:',
-                      text:
-                          ' el proveedor no edita transmisiones ajenas; solo aprueba u oculta.',
-                    ),
-                    const SizedBox(height: 8),
-                    _buildLegalBullet(
-                      isDark: isDark,
-                      boldPrefix: 'Art. 12/13/14/16:',
-                      text:
-                          ' suplantación, acceso ilícito, fraude y amenazas están prohibidos.',
-                    ),
-                    const SizedBox(height: 8),
-                    _buildLegalBullet(
-                      isDark: isDark,
-                      boldPrefix: 'Art. 20/21:',
-                      text:
-                          ' retención de evidencia hasta 90 días y congelamiento legal.',
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Portales Oficiales de la USAC
-              Text(
-                'Portales Oficiales de Unidades Académicas',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Los siguientes enlaces conducen a los sitios web institucionales externos de cada facultad:',
-                style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
-              ),
-              const SizedBox(height: 12),
-
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: USACConstants.facultades
-                    .where((f) => f['id'] != 'todas')
-                    .map(
-                      (f) => ActionChip(
-                        avatar: const Icon(Icons.open_in_new, size: 14),
-                        label: Text(
-                          f['nombre'].toString(),
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        onPressed: () =>
-                            UrlUtils.openUrl(context, f['sitio'].toString()),
-                      ),
+                      tooltip: 'Regresar',
+                      onPressed: () => Navigator.of(context).pop(),
                     )
-                    .toList(),
+                  else
+                    const SizedBox(width: 48),
+                  Expanded(
+                    child: Text(
+                      'Normas y Descargo',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.outfit(
+                        fontSize: 17.5,
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
               ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                child: MaxWidthContainer(
+                  maxWidth: 720,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 20,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Zanate es una iniciativa estudiantil independiente, libre y sin fines de lucro entre compañeros universitarios.',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.4,
+                          color: textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
 
-              const SizedBox(height: 40),
-            ],
-          ),
+                      // Reglas del Foro y Grupos
+                      Text(
+                        'Reglas de Convivencia Estudiantil',
+                        style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
+                          letterSpacing: -0.2,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      _buildRuleTile(
+                        isDark: isDark,
+                        number: '1',
+                        title: 'Respeto mutuo y fraternidad universitaria',
+                        description:
+                            'Queda estrictamente prohibido el acoso, las faltas de respeto, discriminación o difamación entre compañeros o hacia catedráticos.',
+                      ),
+                      _buildRuleTile(
+                        isDark: isDark,
+                        number: '2',
+                        title: 'Veracidad y enlaces limpios',
+                        description:
+                            'Solo comparte enlaces legítimos de grupos académicos. No se permiten acortadores con publicidad ni enlaces maliciosos.',
+                      ),
+                      _buildRuleTile(
+                        isDark: isDark,
+                        number: '3',
+                        title:
+                            'Prohibición de venta de exámenes o fraude académico',
+                        description:
+                            'La comunidad está pensada para apoyarnos con resolución de dudas, resúmenes y material libre. No se tolera el comercio de notas, parciales filtrados ni suplantación.',
+                      ),
+                      _buildRuleTile(
+                        isDark: isDark,
+                        number: '4',
+                        title: 'Protección de Privacidad y Seudónimos',
+                        description:
+                            'Utiliza seudónimos estudiantiles para formular preguntas con confianza. No publiques datos personales sensibles como números de teléfono privados, DPIs o direcciones personales.',
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Reglas del Marketplace y Emprendimientos
+                      Text(
+                        'Normas del Marketplace & Servicios Estudiantiles',
+                        style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
+                          letterSpacing: -0.2,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      _buildRuleTile(
+                        isDark: isDark,
+                        number: '5',
+                        title: 'Trato directo y sin intermediación financiera',
+                        description:
+                            'La plataforma no interviene en las transacciones comerciales, no custodia dinero ni cobra comisiones. Toda compraventa, entrega o coordinación de tutoría se realiza de forma directa y voluntaria entre los estudiantes.',
+                      ),
+                      _buildRuleTile(
+                        isDark: isDark,
+                        number: '6',
+                        title:
+                            'Prohibición estricta de sustancias y productos ilegales',
+                        description:
+                            'Queda terminantemente prohibido publicar bebidas alcohólicas, sustancias ilícitas, medicamentos bajo prescripción médica, armas o cualquier artículo prohibido por el reglamento universitario y las leyes de Guatemala.',
+                      ),
+                      _buildRuleTile(
+                        isDark: isDark,
+                        number: '7',
+                        title: 'Seguridad en puntos de encuentro',
+                        description:
+                            'Recomendamos realizar las entregas de comidas, libros o asesorías en áreas comunes y transitadas del campus o sede durante las jornadas diurnas o cambios de clase.',
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Descargo de Responsabilidad (Disclaimer)
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? const Color(0xFF2B2108)
+                              : const Color(0xFFFFFBEB),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isDark
+                                ? const Color(0xFF78350F)
+                                : const Color(0xFFFDE68A),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  PhosphorIconsRegular.info,
+                                  color: isDark
+                                      ? ZanateColors.zanateEyeYellow
+                                      : const Color(0xFFB45309),
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Descargo de Responsabilidad Legal e Independencia',
+                                    style: GoogleFonts.outfit(
+                                      fontWeight: FontWeight.w700,
+                                      color: isDark
+                                          ? const Color(0xFFFDE68A)
+                                          : const Color(0xFF92400E),
+                                      fontSize: 14.5,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Zanate es una plataforma y directorio estudiantil independiente y sin fines de lucro. No representa, no forma parte ni actúa en nombre de las autoridades de la Universidad de San Carlos de Guatemala. Los datos de pensums, materias y facultades se basan en publicaciones de libre acceso con carácter exclusivamente informativo.\n\nLos administradores de la plataforma no se hacen responsables de los acuerdos particulares, compras, ventas o contenidos intercambiados en enlaces de terceros.',
+                              style: TextStyle(
+                                color: isDark
+                                    ? const Color(0xFFFDE68A)
+                                    : const Color(0xFF92400E),
+                                fontSize: 12.5,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Sección de Cumplimiento Legal y Privacidad
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: surfaceColor,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: borderColor,
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  PhosphorIconsRegular.scales,
+                                  color: ZanateColors.focusBorder(isDark),
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Cumplimiento legal y privacidad',
+                                    style: GoogleFonts.outfit(
+                                      fontWeight: FontWeight.w700,
+                                      color: textPrimary,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            _buildLegalBullet(
+                              isDark: isDark,
+                              boldPrefix: 'Art. 3:',
+                              text:
+                                  ' el proveedor no edita transmisiones ajenas; solo aprueba u oculta.',
+                            ),
+                            const SizedBox(height: 8),
+                            _buildLegalBullet(
+                              isDark: isDark,
+                              boldPrefix: 'Art. 12/13/14/16:',
+                              text:
+                                  ' suplantación, acceso ilícito, fraude y amenazas están prohibidos.',
+                            ),
+                            const SizedBox(height: 8),
+                            _buildLegalBullet(
+                              isDark: isDark,
+                              boldPrefix: 'Art. 20/21:',
+                              text:
+                                  ' retención de evidencia hasta 90 días y congelamiento legal.',
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Portales Oficiales de la USAC
+                      Text(
+                        'Portales Oficiales de Unidades Académicas',
+                        style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16.5,
+                          letterSpacing: -0.2,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Los siguientes enlaces conducen a los sitios web institucionales externos de cada facultad:',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.4,
+                          color: textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: USACConstants.facultades
+                            .where((f) => f['id'] != 'todas')
+                            .map(
+                              (f) => ActionChip(
+                                backgroundColor: surfaceColor,
+                                side: BorderSide(
+                                  color: borderColor,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                avatar: Icon(
+                                  PhosphorIconsRegular.arrowSquareOut,
+                                  size: 15,
+                                  color: textPrimary,
+                                ),
+                                label: Text(
+                                  f['nombre'].toString(),
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                                onPressed: () => UrlUtils.openUrl(
+                                  context,
+                                  f['sitio'].toString(),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
+
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildRuleTile(
-    BuildContext context, {
+  Widget _buildRuleTile({
+    required bool isDark,
     required String number,
     required String title,
     required String description,
-    required IconData icon,
   }) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
+    final textPrimary = ZanateColors.textPrimary(isDark);
+    final textSecondary = ZanateColors.textSecondary(isDark);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-        ),
+        color: ZanateColors.surface(isDark),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: ZanateColors.border(isDark), width: 1.2),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,15 +376,15 @@ class RulesScreen extends StatelessWidget {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.1),
+              color: ZanateColors.ctaBg(isDark),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Center(
               child: Text(
                 number,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: theme.colorScheme.primary,
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.w700,
+                  color: ZanateColors.ctaFg(isDark),
                   fontSize: 13,
                 ),
               ),
@@ -373,17 +397,19 @@ class RulesScreen extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                    color: textPrimary,
                   ),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   description,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontSize: 12,
-                    height: 1.35,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.4,
+                    color: textSecondary,
                   ),
                 ),
               ],
@@ -399,15 +425,20 @@ class RulesScreen extends StatelessWidget {
     required String boldPrefix,
     required String text,
   }) {
+    final textPrimary = ZanateColors.textPrimary(isDark);
+    final textSecondary = ZanateColors.textSecondary(isDark);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Icon(
-            Icons.circle,
-            size: 6,
-            color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB),
+          padding: const EdgeInsets.only(top: 6),
+          child: Container(
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(
+              color: ZanateColors.focusBorder(isDark),
+              shape: BoxShape.circle,
+            ),
           ),
         ),
         const SizedBox(width: 10),
@@ -417,12 +448,15 @@ class RulesScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.4,
-                color: isDark ? Colors.grey.shade300 : const Color(0xFF1E293B),
+                color: textSecondary,
               ),
               children: [
                 TextSpan(
                   text: boldPrefix,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
+                  ),
                 ),
                 TextSpan(text: text),
               ],

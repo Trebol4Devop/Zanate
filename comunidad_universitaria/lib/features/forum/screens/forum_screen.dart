@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/config/supabase_config.dart';
@@ -7,23 +9,24 @@ import '../../../core/constants/zanate_colors.dart';
 import '../../../core/models/post.dart';
 import '../../../core/models/user_profile.dart';
 import '../../../core/services/forum_service.dart';
-import '../../../core/services/share_count_service.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/forum_server_preferences_service.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../core/utils/url_utils.dart';
 import '../models/discord_forum_models.dart';
 import '../widgets/create_post_dialog.dart';
 import '../widgets/discord/forum_channel_sidebar.dart';
 import '../widgets/discord/forum_carrera_picker_dialog.dart';
 import '../widgets/discord/forum_server_rail.dart';
-import '../widgets/discord/popular_servers_sidebar.dart';
 import '../widgets/post_card.dart';
+import '../widgets/post_card_skeleton.dart';
 import 'post_detail_screen.dart';
 import '../../groups/screens/groups_screen.dart';
 import '../../../core/services/profile_service.dart';
 import '../../shared/widgets/auth_modal.dart';
 import '../../shared/widgets/empty_state_widget.dart';
+import '../../shared/widgets/network_state_widgets.dart';
 
 class ForumScreen extends StatefulWidget {
   final String activeAlias;
@@ -71,26 +74,50 @@ class _ForumScreenState extends State<ForumScreen> {
   late ForumChannel _groupsActiveChannel;
   List<ForumChannel> _channels = List.from(ForumChannel.defaultChannels);
   List<ForumFaculty> _faculties = List.from(ForumFaculty.defaultFaculties);
-  List<PopularServerItem> _popularServers = [];
-  bool _isLoadingPopular = false;
+  List<ForumServer> _groupsSubservers =
+      List.from(ForumServer.groupsSubservers);
+  List<ForumServer> _pickerServers = List<ForumServer>.from(
+    ForumServer.defaultServers,
+  ).where((server) => !server.isGroups).toList();
+  Map<String, List<ForumServer>> _subserversByParent = const {};
+  List<ForumServer> _subservers = const [];
+  ForumServer? _activeSubserver;
+
+  /// Servidor efectivo para publicar/filtrar: subservidor si existe.
+  ForumServer get _scopeServer => _activeSubserver ?? _activeServer;
 
   // Data & Search States
   List<Post> _posts = [];
   bool _isLoading = true;
   bool _isOffline = false;
+  int _loadRequestId = 0;
   UserProfile? _currentUserProfile;
   String _searchQuery = '';
   FeedMode _feedMode = FeedMode.hot;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _feedScrollController = ScrollController();
+  Timer? _searchDebounce;
 
   @override
   void initState() {
     super.initState();
-    final generalServer = ForumServer.defaultServers.first;
+    const generalServer = ForumServer(
+      id: 'general',
+      name: 'General',
+      shortCode: 'USAC',
+      icon: Icons.school,
+      facultadId: 'todas',
+      carreraId: 'general',
+      description: 'Espacio general de la comunidad USAC.',
+      serverKind: 'general',
+      scopeKey: 'general',
+      isSystem: true,
+    );
     _servers = [generalServer];
     _activeServer =
-        widget.activeServer != null && !widget.activeServer!.isGroups
+        widget.activeServer != null &&
+            !widget.activeServer!.isGroups &&
+            widget.activeServer!.id != 'todas'
         ? widget.activeServer!
         : generalServer;
     if (!_servers.any((server) => server.id == _activeServer.id)) {
@@ -104,26 +131,39 @@ class _ForumScreenState extends State<ForumScreen> {
           orElse: () => ForumChannel.defaultChannels.first,
         );
     final initialGroupsChannels = ForumChannel.groupsChannelsForSubserver(
-      _activeServer.isGroups
-          ? _activeServer
-          : ForumServer.groupsSubservers.first,
+      _activeServer.isGroups ? _activeServer : _groupsSubservers.first,
       _faculties,
     );
     _groupsActiveChannel = initialGroupsChannels.first;
-    if (widget.initialPopularServers != null) {
-      _popularServers = List.from(widget.initialPopularServers!);
-    }
     _searchQuery = widget.searchQuery;
     if (_searchQuery.isNotEmpty) {
       _searchController.text = _searchQuery;
     }
     _loadUserProfile();
     _loadForumStructure();
-    if (widget.initialPopularServers == null) {
-      _loadPopularServers();
-    }
+    ProfileService.profileRevision.addListener(_onProfileRevisionChanged);
     if (!_activeServer.isGroups) {
       _loadPosts();
+    }
+  }
+
+  Future<void> _onProfileRevisionChanged() async {
+    try {
+      final profile = await LocalStorageService.getUserProfile();
+      if (!mounted) return;
+      setState(() {
+        _currentUserProfile = profile;
+        _posts = _posts.map((p) {
+          if (!p.isMine) return p;
+          return p.copyWith(
+            avatarColorIndex: profile.avatarColorIndex,
+            avatarIconIndex: profile.avatarIconIndex,
+          );
+        }).toList();
+      });
+    } catch (_) {}
+    if (mounted) {
+      _loadPosts(showLoadingIndicator: false, forceRefresh: true);
     }
   }
 
@@ -132,41 +172,64 @@ class _ForumScreenState extends State<ForumScreen> {
     if (!mounted || savedServers.isEmpty) return;
     setState(() {
       for (final server in savedServers) {
-        if (!_servers.any((item) => item.id == server.id)) {
+        if (server.id != 'todas' &&
+            !server.isGroups &&
+            !_servers.any((item) => item.id == server.id)) {
           _servers.add(server);
         }
       }
     });
   }
 
-  Future<void> _loadPopularServers() async {
-    setState(() => _isLoadingPopular = true);
-    try {
-      final popular = await ForumService.fetchPopularServers(
-        faculties: _faculties,
-      );
-      if (mounted) {
-        setState(() {
-          _popularServers = popular;
-          _isLoadingPopular = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _isLoadingPopular = false);
-    }
-  }
-
   Future<void> _loadForumStructure() async {
     try {
-      final channels = await ForumService.fetchForumChannels();
-      final faculties = await ForumService.fetchForumFaculties();
+      final results = await Future.wait([
+        ForumService.fetchForumChannels(),
+        ForumService.fetchForumFaculties(),
+        ForumService.fetchForumServers(),
+        ForumServerPreferencesService.load(),
+      ]);
+      final channels = results[0] as List<ForumChannel>;
+      final faculties = results[1] as List<ForumFaculty>;
+      final catalog = results[2] as ForumServerCatalog;
+      final savedServers = results[3] as List<ForumServer>;
+
       if (mounted) {
         setState(() {
           _channels = channels;
           _faculties = faculties;
-          if (_activeChannel.id == 'general' ||
-              (!_channels.any((c) => c.id == _activeChannel.id) &&
-                  _activeChannel.id != ForumChannel.bookmarksChannel.id)) {
+          _groupsSubservers = catalog.groups.isEmpty
+              ? List.from(ForumServer.groupsSubservers)
+              : catalog.groups;
+          _pickerServers = catalog.picker.isEmpty
+              ? List<ForumServer>.from(ForumServer.defaultServers)
+                    .where((server) => !server.isGroups && server.id != 'todas')
+                    .toList()
+              : catalog.picker;
+
+          final validExtras = <ForumServer>[];
+          for (final server in [..._servers, ...savedServers]) {
+            if (server.isGroups || server.id == 'todas') continue;
+            if (catalog.rail.any((rail) => rail.id == server.id)) continue;
+            // Verificar que el servidor exista activo en el catálogo de DB
+            final activeMatch = catalog.picker
+                .cast<ForumServer?>()
+                .firstWhere((p) => p?.id == server.id, orElse: () => null);
+            if (activeMatch == null) continue;
+            if (!validExtras.any((e) => e.id == activeMatch.id)) {
+              validExtras.add(activeMatch);
+            }
+          }
+
+          final nextServers = [...catalog.rail, ...validExtras];
+          _servers = nextServers;
+          _subserversByParent = catalog.children;
+          _activeServer = nextServers.firstWhere(
+            (server) => server.id == _activeServer.id,
+            orElse: () => nextServers.first,
+          );
+          if (!_channels.any((c) => c.id == _activeChannel.id) &&
+              _activeChannel.id != ForumChannel.bookmarksChannel.id) {
             _activeChannel = _channels.firstWhere(
               (c) => c.id == 'todos',
               orElse: () => _channels.first,
@@ -174,9 +237,28 @@ class _ForumScreenState extends State<ForumScreen> {
           }
         });
       }
+      await _applyServerScope();
     } catch (e) {
       debugPrint('Error cargando estructura del foro desde DB: $e');
     }
+  }
+
+  Future<void> _loadChannelsForServer(ForumServer server) async {
+    if (server.isGroups) return;
+    final channels = await ForumService.fetchServerChannels(server);
+    if (!mounted) return;
+    setState(() {
+      _channels = channels.isEmpty
+          ? List<ForumChannel>.from(ForumChannel.defaultChannels)
+          : channels;
+      if (!_channels.any((channel) => channel.id == _activeChannel.id)) {
+        _activeChannel = _channels.firstWhere(
+          (channel) => channel.id == 'todos',
+          orElse: () => _channels.first,
+        );
+      }
+    });
+    _loadPosts();
   }
 
   Future<void> _loadUserProfile() async {
@@ -220,13 +302,21 @@ class _ForumScreenState extends State<ForumScreen> {
 
   @override
   void dispose() {
+    ProfileService.profileRevision.removeListener(_onProfileRevisionChanged);
+    _searchDebounce?.cancel();
     _searchController.dispose();
     _feedScrollController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadPosts() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadPosts({
+    bool showLoadingIndicator = true,
+    bool forceRefresh = false,
+  }) async {
+    final currentRequestId = ++_loadRequestId;
+    if (showLoadingIndicator) {
+      setState(() => _isLoading = true);
+    }
 
     try {
       final isBookmarks = _activeChannel.isSpecial;
@@ -235,27 +325,30 @@ class _ForumScreenState extends State<ForumScreen> {
       final posts = await ForumService.fetchPosts(
         category: category,
         facultad: _activeServer.facultadId,
-        carrera: _activeServer.carreraId,
+        carrera: _scopeServer.carreraId,
+        forumServerId: _scopeServer.id,
+        serverKind: _scopeServer.serverKind,
+        childServerIds: _activeSubserver == null
+            ? _subservers.map((s) => s.id).toList()
+            : null,
         searchQuery: _searchQuery,
         showOnlyBookmarks: isBookmarks,
         feedMode: _feedMode,
+        forceRefresh: forceRefresh,
+        faculties: _faculties,
       );
 
-      await ShareCountService.preload(posts.map((p) => p.id).toList());
-      final enrichedPosts = posts.map((p) {
-        final count = ShareCountService.getCachedCount(p.id);
-        return count > p.sharesCount ? p.copyWith(sharesCount: count) : p;
-      }).toList();
+      if (!mounted || currentRequestId != _loadRequestId) return;
 
-      if (mounted) {
+      if (mounted && currentRequestId == _loadRequestId) {
         setState(() {
-          _posts = enrichedPosts;
+          _posts = posts;
           _isLoading = false;
           _isOffline = false;
         });
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && currentRequestId == _loadRequestId) {
         setState(() {
           _isLoading = false;
           _isOffline = true;
@@ -268,6 +361,8 @@ class _ForumScreenState extends State<ForumScreen> {
     ForumServer? selectedServer;
     await ForumCarreraPickerDialog.show(
       context,
+      servers: _pickerServers,
+      existingServerIds: _servers.map((s) => s.id).toSet(),
       onServerSelected: (server) {
         selectedServer = server;
         _onAddServer(server);
@@ -308,16 +403,41 @@ class _ForumScreenState extends State<ForumScreen> {
     });
     widget.onServerChanged?.call(server);
     if (!server.isGroups) {
+      _applyServerScope();
+    } else {
       _loadPosts();
     }
   }
 
+  /// Selecciona el subservidor indicado (o ninguno para mostrar el servidor padre).
+  Future<void> _applyServerScope({ForumServer? subserver}) async {
+    final children = _subserversByParent[_activeServer.id] ?? const <ForumServer>[];
+    setState(() {
+      _subservers = List<ForumServer>.from(children);
+      _activeSubserver = subserver;
+    });
+    await _loadChannelsForServer(subserver ?? _activeServer);
+  }
+
+  Future<void> _onSelectSubserver(ForumServer subserver) async {
+    if (_activeSubserver?.id == subserver.id) {
+      setState(() => _activeSubserver = null);
+      await _loadChannelsForServer(_activeServer);
+      return;
+    }
+    setState(() => _activeSubserver = subserver);
+    await _loadChannelsForServer(subserver);
+  }
+
   void _onAddServer(ForumServer newServer) {
-    if (newServer.isGroups) return;
+    if (newServer.isGroups || newServer.id == 'todas') return;
     final exists = _servers.any((server) => server.id == newServer.id);
     if (!exists) {
       setState(() => _servers.add(newServer));
-      ForumServerPreferencesService.save(_servers);
+      ForumServerPreferencesService.addServer(
+        newServer.id,
+        sortOrder: _servers.length,
+      );
     }
   }
 
@@ -515,10 +635,17 @@ class _ForumScreenState extends State<ForumScreen> {
       }
     });
 
-    await ShareCountService.incrementShare(post.id, table: 'posts');
+    final persistedCount = await ForumService.incrementShareCount(post.id);
+    if (mounted && persistedCount != null && persistedCount > 0) {
+      setState(() {
+        final idx = _posts.indexWhere((p) => p.id == post.id);
+        if (idx != -1) {
+          _posts[idx] = _posts[idx].copyWith(sharesCount: persistedCount);
+        }
+      });
+    }
 
-    final shareText =
-        '${post.title}\n\n${post.content}\n\n— ${post.authorAlias} (Comunidad USAC)';
+    final shareText = UrlUtils.currentSiteUrl('/foro/${post.id}');
     try {
       await SharePlus.instance.share(
         ShareParams(text: shareText, subject: post.title),
@@ -528,8 +655,10 @@ class _ForumScreenState extends State<ForumScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Publicación compartida ($newCount veces). El texto se copió.'),
-          backgroundColor: ZanateColors.zanateAccent,
+          content: Text(
+            'Publicación compartida ($newCount veces). El texto se copió.',
+          ),
+          backgroundColor: ZanateColors.zanateBlack,
         ),
       );
       return;
@@ -540,30 +669,195 @@ class _ForumScreenState extends State<ForumScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Citar',
+        title: 'Inicia Sesión para Repostear',
         subtitle:
-            'Para republicar o citar esta consulta en el foro, debes iniciar sesión.',
+            'Para repostear o citar esta consulta en el foro, debes iniciar sesión.',
         onAuthenticated: () => _handleQuotePost(post),
       );
       return;
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = ZanateColors.textPrimary(isDark);
+    final subtleColor = ZanateColors.textMuted(isDark);
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: ZanateColors.bg(isDark),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: ZanateColors.border(isDark),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: PhosphorIcon(
+                      PhosphorIconsBold.arrowsClockwise,
+                      size: 20,
+                      color: isDark
+                          ? ZanateColors.zanateEyeYellow
+                          : ZanateColors.zanateBlack,
+                    ),
+                  ),
+                ),
+                title: Text(
+                  'Repostear ahora',
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    color: primaryColor,
+                  ),
+                ),
+                subtitle: Text(
+                  'Comparte esta publicación en el foro al instante',
+                  style: TextStyle(fontSize: 12, color: subtleColor),
+                ),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _performDirectRepost(post);
+                },
+              ),
+              const SizedBox(height: 4),
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: ZanateColors.surface(isDark),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: PhosphorIcon(
+                      PhosphorIconsRegular.quotes,
+                      size: 20,
+                      color: primaryColor,
+                    ),
+                  ),
+                ),
+                title: Text(
+                  'Citar publicación',
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                    color: primaryColor,
+                  ),
+                ),
+                subtitle: Text(
+                  'Agrega tu comentario o punto de vista',
+                  style: TextStyle(fontSize: 12, color: subtleColor),
+                ),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _openQuoteDialog(post);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _performDirectRepost(Post post) async {
+    try {
+      final profile = await LocalStorageService.getUserProfile();
+      final effectiveAlias = profile.alias.trim().isNotEmpty
+          ? profile.alias.trim()
+          : widget.activeAlias;
+      final created = await ForumService.createPost(
+        title: 'Repost: ${post.title}',
+        content: post.content.isNotEmpty ? post.content : post.title,
+        category: post.category,
+        carrera: post.carrera,
+        forumServerId: post.forumServerId ?? _scopeServer.id,
+        authorAlias: effectiveAlias,
+        quotedPostId: post.id,
+      );
+      if (!mounted) return;
+      if (created != null) {
+        setState(() {
+          final idx = _posts.indexWhere((p) => p.id == post.id);
+          if (idx != -1) {
+            _posts[idx] = _posts[idx].copyWith(
+              repostsCount: _posts[idx].repostsCount + 1,
+            );
+          }
+          _posts.insert(0, created.copyWith(quotedPost: post));
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Publicación reposteada en el foro.')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'No se pudo repostear: ${e.toString().replaceAll('Exception: ', '')}',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _openQuoteDialog(Post post) async {
+    final profile = await LocalStorageService.getUserProfile();
+    if (!mounted) return;
+    final effectiveAlias = profile.alias.trim().isNotEmpty
+        ? profile.alias.trim()
+        : widget.activeAlias;
     CreatePostDialog.show(
       context,
-      activeAlias: widget.activeAlias,
+      activeAlias: effectiveAlias,
       quotedPost: post,
-      serverName: _activeServer.name,
+      serverName: _scopeServer.name,
       channelName: _activeChannel.name,
       initialCategory: _activeChannel.isSpecial
           ? 'prerrequisitos'
           : (_activeChannel.id == 'todos'
                 ? 'todos'
                 : _activeChannel.categoryId),
-      initialCarrera: _activeServer.carreraId,
-      initialFacultad: _activeServer.facultadId,
+      initialCarrera: _scopeServer.carreraId,
+      initialFacultad: _scopeServer.facultadId,
+      initialServerId: _scopeServer.id,
+      availableChannels: _channels,
+      availableFaculties: _faculties,
       onAliasChanged: widget.onAliasChanged,
       onPostCreated: (newPost) {
         setState(() {
+          final idx = _posts.indexWhere((p) => p.id == post.id);
+          if (idx != -1) {
+            _posts[idx] = _posts[idx].copyWith(
+              repostsCount: _posts[idx].repostsCount + 1,
+            );
+          }
           _posts.insert(0, newPost);
         });
       },
@@ -587,18 +881,26 @@ class _ForumScreenState extends State<ForumScreen> {
     _showCreateDialog();
   }
 
-  void _showCreateDialog() {
+  Future<void> _showCreateDialog() async {
     if (_activeChannel.isSpecial) return;
+    final profile = await LocalStorageService.getUserProfile();
+    if (!mounted) return;
+    final effectiveAlias = profile.alias.trim().isNotEmpty
+        ? profile.alias.trim()
+        : widget.activeAlias;
     CreatePostDialog.show(
       context,
-      activeAlias: widget.activeAlias,
-      serverName: _activeServer.name,
+      activeAlias: effectiveAlias,
+      serverName: _scopeServer.name,
       channelName: _activeChannel.name,
       initialCategory: _activeChannel.id == 'todos'
           ? 'todos'
           : _activeChannel.categoryId,
-      initialCarrera: _activeServer.carreraId,
-      initialFacultad: _activeServer.facultadId,
+      initialCarrera: _scopeServer.carreraId,
+      initialFacultad: _scopeServer.facultadId,
+      initialServerId: _scopeServer.id,
+      availableChannels: _channels,
+      availableFaculties: _faculties,
       onAliasChanged: widget.onAliasChanged,
       onPostCreated: (newPost) {
         setState(() {
@@ -614,10 +916,17 @@ class _ForumScreenState extends State<ForumScreen> {
         builder: (_) => PostDetailScreen(
           initialPost: post,
           activeAlias: widget.activeAlias,
+          categoryLabels: {
+            for (final ch in _channels) ch.categoryId: ch.label,
+          },
+          activeServer: _scopeServer,
+          activeChannel: _activeChannel,
+          availableChannels: _channels,
+          availableFaculties: _faculties,
         ),
       ),
     );
-    _loadPosts();
+    _loadPosts(forceRefresh: true);
   }
 
   @override
@@ -625,9 +934,8 @@ class _ForumScreenState extends State<ForumScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final isDesktopOrTablet = !Responsive.isMobile(context);
-    final showRightSidebar = Responsive.isDesktop(context);
 
-    final feedBg = isDark ? const Color(0xFF0F172A) : ZanateColors.surfaceBg;
+    final feedBg = ZanateColors.bg(isDark);
 
     final isGroups = _activeServer.isGroups;
     final currentChannel = isGroups ? _groupsActiveChannel : _activeChannel;
@@ -655,8 +963,13 @@ class _ForumScreenState extends State<ForumScreen> {
               activeServer: _activeServer,
               activeChannel: currentChannel,
               channels: currentChannels,
+              subservers: isGroups ? const [] : _subservers,
+              activeSubserver: _activeSubserver,
+              onSelectSubserver: _onSelectSubserver,
               onSelectChannel: _onSelectChannel,
               onAddServer: _addServerFromSidebar,
+              onSearch: _openSearchDialog,
+              hasActiveSearch: _searchQuery.isNotEmpty,
               activeAlias: widget.activeAlias,
               onAliasChanged: widget.onAliasChanged,
               onToggleTheme: widget.onToggleTheme,
@@ -681,15 +994,7 @@ class _ForumScreenState extends State<ForumScreen> {
             else
               Expanded(child: _buildFeedContainer(theme, isDark)),
 
-            // 4. Barra lateral derecha fija y general: Top 5 comunidades más populares
-            if (showRightSidebar)
-              PopularServersSidebar(
-                popularServers: _popularServers,
-                activeServer: _activeServer,
-                isLoading: _isLoadingPopular,
-                onSelectServer: _onSelectServer,
-                onRefresh: _loadPopularServers,
-              ),
+            // 4. Barra lateral derecha eliminada: el filtro "En Llamas" ya cubre lo popular.
           ],
         ),
       );
@@ -718,57 +1023,25 @@ class _ForumScreenState extends State<ForumScreen> {
               showAddButton: false,
             ),
             Expanded(
-              child: Column(
-                children: [
-                  Container(
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                      border: Border(
-                        bottom: BorderSide(
-                          color: isDark
-                              ? const Color(0xFF334155)
-                              : ZanateColors.subtleBorder,
-                          width: 0.8,
-                        ),
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          icon: const PhosphorIcon(
-                            PhosphorIconsRegular.magnifyingGlass,
-                            size: 20,
-                          ),
-                          tooltip: 'Buscar publicaciones',
-                          onPressed: _openSearchFromDrawer,
-                        ),
-                        IconButton(
-                          icon: const PhosphorIcon(
-                            PhosphorIconsFill.flame,
-                            size: 20,
-                            color: Color(0xFFF59E0B),
-                          ),
-                          tooltip: 'Comunidades populares',
-                          onPressed: _openPopularServersFromDrawer,
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: ForumChannelSidebar(
-                      activeServer: _activeServer,
-                      activeChannel: currentChannel,
-                      channels: currentChannels,
-                      onSelectChannel: _onSelectChannel,
-                      onAddServer: _addServerFromSidebar,
-                      activeAlias: widget.activeAlias,
-                      onAliasChanged: widget.onAliasChanged,
-                      onToggleTheme: widget.onToggleTheme,
-                    ),
-                  ),
-                ],
+              child: SafeArea(
+                left: false,
+                right: false,
+                bottom: false,
+                child: ForumChannelSidebar(
+                  activeServer: _activeServer,
+                  activeChannel: currentChannel,
+                  channels: currentChannels,
+                  subservers: isGroups ? const [] : _subservers,
+                  activeSubserver: _activeSubserver,
+                  onSelectSubserver: _onSelectSubserver,
+                  onSelectChannel: _onSelectChannel,
+                  onAddServer: _addServerFromSidebar,
+                  onSearch: _openSearchDialog,
+                  hasActiveSearch: _searchQuery.isNotEmpty,
+                  activeAlias: widget.activeAlias,
+                  onAliasChanged: widget.onAliasChanged,
+                  onToggleTheme: widget.onToggleTheme,
+                ),
               ),
             ),
           ],
@@ -804,16 +1077,14 @@ class _ForumScreenState extends State<ForumScreen> {
   }
 
   Widget _buildMobileGroupsHeader(ThemeData theme, bool isDark) {
+    final titleColor = ZanateColors.textPrimary(isDark);
     return Container(
-      height: 52,
+      height: 54,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: ZanateColors.card(isDark),
         border: Border(
-          bottom: BorderSide(
-            color: isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
-            width: 0.8,
-          ),
+          bottom: BorderSide(color: ZanateColors.border(isDark), width: 1.0),
         ),
       ),
       child: Row(
@@ -823,165 +1094,147 @@ class _ForumScreenState extends State<ForumScreen> {
             icon: PhosphorIcon(
               PhosphorIconsRegular.list,
               size: 22,
-              color: isDark ? Colors.white : ZanateColors.zanateDark,
+              color: titleColor,
             ),
             tooltip: 'Menú de canales',
             splashRadius: 22,
           ),
           const SizedBox(width: 4),
-          const PhosphorIcon(
-            PhosphorIconsFill.whatsappLogo,
-            size: 20,
-            color: Color(0xFF25D366),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.22),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: PhosphorIcon(
+              PhosphorIconsFill.usersThree,
+              size: 16,
+              color: isDark
+                  ? ZanateColors.zanateEyeYellow
+                  : ZanateColors.zanateBlack,
+            ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               _groupsActiveChannel.name,
-              style: TextStyle(
+              style: GoogleFonts.outfit(
                 fontWeight: FontWeight.w700,
-                fontSize: 14.5,
-                color: isDark ? Colors.white : ZanateColors.zanateDark,
+                fontSize: 15.5,
+                color: titleColor,
               ),
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFF25D366).withValues(alpha: 0.15),
+              color: ZanateColors.zanateEyeYellow,
               borderRadius: BorderRadius.circular(6),
             ),
             child: const Text(
-              'WAPP',
+              'GRUPOS',
               style: TextStyle(
                 fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF25D366),
+                fontWeight: FontWeight.w800,
+                color: ZanateColors.zanateBlack,
               ),
             ),
-          ),
-          const SizedBox(width: 4),
-          IconButton(
-            icon: const PhosphorIcon(
-              PhosphorIconsFill.flame,
-              size: 20,
-              color: Color(0xFFF59E0B),
-            ),
-            tooltip: 'Comunidades Populares',
-            onPressed: () => _showPopularServersModal(context),
           ),
         ],
       ),
     );
   }
 
-  String _welcomeChannelTitle() {
-    final serverName = _activeServer.name
-        .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
-        .trim();
-    return '$serverName · ${_activeChannel.name}';
-  }
-
-  Widget _buildMobileChannelHeader(ThemeData theme) {
-    final isDark = theme.brightness == Brightness.dark;
-    final serverName = _activeServer.name
+  Widget _buildChannelHeaderTitle(bool isDark) {
+    final titleColor = ZanateColors.textPrimary(isDark);
+    final serverName = _scopeServer.name
         .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
         .trim()
         .toUpperCase();
     final channelName = _activeChannel.name.replaceAll('#', '').trim();
 
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          serverName,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+            color: ZanateColors.textMuted(isDark),
+          ),
+        ),
+        const SizedBox(height: 1),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              '#',
+              style: GoogleFonts.outfit(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: titleColor,
+              ),
+            ),
+            const SizedBox(width: 3),
+            Flexible(
+              child: Text(
+                channelName,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                  color: titleColor,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMobileChannelHeader(ThemeData theme) {
+    final isDark = theme.brightness == Brightness.dark;
+    final titleColor = ZanateColors.textPrimary(isDark);
+
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: ZanateColors.card(isDark),
         border: Border(
-          bottom: BorderSide(
-            color: isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
-            width: 0.8,
-          ),
+          bottom: BorderSide(color: ZanateColors.border(isDark), width: 1.0),
         ),
       ),
       child: Row(
         children: [
-          // Botón de menú minimalista (sin contenedor de color)
           IconButton(
             onPressed: () => _scaffoldKey.currentState?.openDrawer(),
             icon: PhosphorIcon(
               PhosphorIconsRegular.list,
-              size: 24,
-              color: isDark ? Colors.white : ZanateColors.zanateDark,
+              size: 23,
+              color: titleColor,
             ),
             tooltip: 'Menú de canales',
             splashRadius: 22,
           ),
           const SizedBox(width: 4),
-
-          // Título central con doble jerarquía
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  serverName,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: isDark
-                        ? const Color(0xFF94A3B8)
-                        : Colors.blueGrey.shade400,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      '#',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: ZanateColors.zanateAccent,
-                      ),
-                    ),
-                    const SizedBox(width: 3),
-                    Flexible(
-                      child: Text(
-                        channelName,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.3,
-                          color: isDark
-                              ? Colors.white
-                              : ZanateColors.zanateDark,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          Expanded(child: _buildChannelHeaderTitle(isDark)),
           const SizedBox(width: 4),
-
-          // Botón + minimalista (sin contenedor de color)
           if (!_activeChannel.isSpecial)
             IconButton(
               onPressed: _openCreateDialog,
               icon: PhosphorIcon(
                 PhosphorIconsBold.plus,
                 size: 22,
-                color: isDark ? Colors.white : ZanateColors.zanateDark,
+                color: titleColor,
               ),
               tooltip: 'Nueva consulta',
               splashRadius: 22,
@@ -993,85 +1246,102 @@ class _ForumScreenState extends State<ForumScreen> {
     );
   }
 
-  void _openSearchFromDrawer() {
-    Navigator.of(context).pop();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _showSearchDialog();
-    });
+  void _submitSearch(String val) {
+    _searchDebounce?.cancel();
+    setState(() => _searchQuery = val.trim());
+    _loadPosts();
   }
 
-  void _openPopularServersFromDrawer() {
-    Navigator.of(context).pop();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _showPopularServersModal(context);
-    });
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+    _loadPosts();
   }
 
-  void _showSearchDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-        title: const Text('Buscar en el foro'),
-        content: TextField(
-          controller: _searchController,
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: 'Buscar publicaciones...',
-            prefixIcon: const Icon(Icons.search_rounded),
-            suffixIcon: _searchController.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Limpiar búsqueda',
-                    onPressed: _searchController.clear,
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-          ),
-          onSubmitted: (value) {
-            Navigator.of(dialogContext).pop();
-            setState(() => _searchQuery = value.trim());
-            _loadPosts();
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              setState(() => _searchQuery = _searchController.text.trim());
-              _loadPosts();
-            },
-            child: const Text('Buscar'),
-          ),
-        ],
-      ),
+  Future<void> _openSearchDialog() async {
+    if (_scaffoldKey.currentState?.isDrawerOpen == true) {
+      Navigator.of(context).pop();
+    }
+
+    _searchController.text = _searchQuery;
+    _searchController.selection = TextSelection.fromPosition(
+      TextPosition(offset: _searchController.text.length),
     );
-  }
 
-  void _showPopularServersModal(BuildContext context) {
-    showModalBottomSheet(
+    await showDialog<void>(
       context: context,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-      builder: (ctx) {
-        return SizedBox(
-          height: 480,
-          child: PopularServersSidebar(
-            popularServers: _popularServers,
-            activeServer: _activeServer,
-            isLoading: _isLoadingPopular,
-            isModal: true,
-            onSelectServer: (srv) {
-              Navigator.of(ctx).pop();
-              _onSelectServer(srv);
-            },
-            onRefresh: _loadPopularServers,
-          ),
+      builder: (dialogCtx) {
+        final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              scrollable: true,
+              backgroundColor: ZanateColors.card(isDark),
+              title: Text(
+                'Buscar en el foro',
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                  color: ZanateColors.textPrimary(isDark),
+                ),
+              ),
+              content: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 340),
+                child: TextField(
+                  controller: _searchController,
+                  autofocus: true,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (_) => setDialogState(() {}),
+                  onSubmitted: (val) {
+                    _submitSearch(val);
+                    Navigator.of(dialogCtx).pop();
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Buscar publicaciones...',
+                    prefixIcon: const PhosphorIcon(
+                      PhosphorIconsRegular.magnifyingGlass,
+                      size: 18,
+                    ),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            tooltip: 'Limpiar búsqueda',
+                            icon: const PhosphorIcon(
+                              PhosphorIconsRegular.x,
+                              size: 16,
+                            ),
+                            onPressed: () {
+                              _clearSearch();
+                              setDialogState(() {});
+                            },
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+              actions: [
+                if (_searchQuery.isNotEmpty)
+                  TextButton(
+                    onPressed: () {
+                      _clearSearch();
+                      Navigator.of(dialogCtx).pop();
+                    },
+                    child: const Text('Limpiar'),
+                  ),
+                TextButton(
+                  onPressed: () => Navigator.of(dialogCtx).pop(),
+                  child: const Text('Cancelar'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    _submitSearch(_searchController.text);
+                    Navigator.of(dialogCtx).pop();
+                  },
+                  child: const Text('Buscar'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -1086,44 +1356,19 @@ class _ForumScreenState extends State<ForumScreen> {
         // Filtro de muro (En Llamas / Recientes)
         _buildFeedFilterBar(theme, isDark),
 
-        if (_isOffline) ...[
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.amber.shade900.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: Colors.amber.shade700.withValues(alpha: 0.4),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.wifi_off, size: 16, color: Colors.amber.shade700),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'No se pudo actualizar el feed. Comprueba tu conexión.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.amber.shade700,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: _isLoading ? null : _loadPosts,
-                  child: const Text('Reintentar'),
-                ),
-              ],
-            ),
+        if (_isOffline)
+          OfflineBanner(
+            message: 'No se pudo actualizar el feed. Comprueba tu conexión.',
+            onRetry: _isLoading ? null : _loadPosts,
           ),
-        ],
 
         // Área scrolleable de publicaciones con scrollbar dedicada y física estándar
         Expanded(
           child: RefreshIndicator(
-            onRefresh: _loadPosts,
+            color: ZanateColors.focusBorder(isDark),
+            backgroundColor: ZanateColors.card(isDark),
+            onRefresh: () =>
+                _loadPosts(showLoadingIndicator: false, forceRefresh: true),
             child: _buildPostsFeed(theme, isDark),
           ),
         ),
@@ -1134,29 +1379,20 @@ class _ForumScreenState extends State<ForumScreen> {
   Widget _buildFeedFilterBar(ThemeData theme, bool isDark) {
     if (_activeChannel.isSpecial) return const SizedBox.shrink();
 
+    final isMobile = Responsive.isMobile(context);
     final isHot = _feedMode == FeedMode.hot;
     final isRecent = _feedMode == FeedMode.recent;
+    const activeBg = ZanateColors.zanateEyeYellow;
+    final inactiveBg = ZanateColors.pill(isDark);
+    final inactiveText = ZanateColors.textMuted(isDark);
+    final borderColor = ZanateColors.border(isDark);
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      padding: EdgeInsets.fromLTRB(14, isMobile ? 8 : 10, 14, 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
-            width: 0.8,
-          ),
-        ),
-        boxShadow: isDark
-            ? null
-            : [
-                BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+        color: ZanateColors.card(isDark),
+        border: Border(bottom: BorderSide(color: borderColor, width: 1.0)),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -1167,40 +1403,22 @@ class _ForumScreenState extends State<ForumScreen> {
               onTap: () {
                 if (!isHot) {
                   setState(() => _feedMode = FeedMode.hot);
-                  _loadPosts();
+                  _loadPosts(forceRefresh: true);
                 }
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
-                  gradient: isHot ? ZanateColors.hotFlameGradient : null,
-                  color: isHot
-                      ? null
-                      : (isDark
-                          ? const Color(0xFF0F172A)
-                          : ZanateColors.surfaceBg),
-                  borderRadius: BorderRadius.circular(24),
+                  color: isHot ? activeBg : inactiveBg,
+                  borderRadius: BorderRadius.circular(12),
                   border: isHot
                       ? null
-                      : Border.all(
-                          color: isDark
-                              ? const Color(0xFF334155)
-                              : ZanateColors.subtleBorder,
-                          width: 0.8,
-                        ),
-                  boxShadow: isHot
-                      ? [
-                          BoxShadow(
-                            color: const Color(0xFFFF512F)
-                                .withValues(alpha: 0.28),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ]
-                      : null,
+                      : Border.all(color: borderColor, width: 1.0),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1208,23 +1426,15 @@ class _ForumScreenState extends State<ForumScreen> {
                     PhosphorIcon(
                       PhosphorIconsFill.flame,
                       size: 16,
-                      color: isHot
-                          ? Colors.white
-                          : (isDark
-                              ? const Color(0xFFF97316)
-                              : const Color(0xFFEA580C)),
+                      color: isHot ? ZanateColors.zanateBlack : inactiveText,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       'En Llamas',
-                      style: TextStyle(
-                        fontSize: 12.5,
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
                         fontWeight: isHot ? FontWeight.w700 : FontWeight.w600,
-                        color: isHot
-                            ? Colors.white
-                            : (isDark
-                                ? const Color(0xFF94A3B8)
-                                : Colors.blueGrey.shade600),
+                        color: isHot ? ZanateColors.zanateBlack : inactiveText,
                       ),
                     ),
                   ],
@@ -1238,43 +1448,22 @@ class _ForumScreenState extends State<ForumScreen> {
               onTap: () {
                 if (!isRecent) {
                   setState(() => _feedMode = FeedMode.recent);
-                  _loadPosts();
+                  _loadPosts(forceRefresh: true);
                 }
               },
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
                 curve: Curves.easeOutCubic,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
-                  color: isRecent
-                      ? (isDark
-                          ? ZanateColors.zanateAccent
-                          : ZanateColors.zanateDark)
-                      : (isDark
-                          ? const Color(0xFF0F172A)
-                          : ZanateColors.surfaceBg),
-                  borderRadius: BorderRadius.circular(24),
+                  color: isRecent ? activeBg : inactiveBg,
+                  borderRadius: BorderRadius.circular(12),
                   border: isRecent
                       ? null
-                      : Border.all(
-                          color: isDark
-                              ? const Color(0xFF334155)
-                              : ZanateColors.subtleBorder,
-                          width: 0.8,
-                        ),
-                  boxShadow: isRecent
-                      ? [
-                          BoxShadow(
-                            color: (isDark
-                                    ? ZanateColors.zanateAccent
-                                    : ZanateColors.zanateDark)
-                                .withValues(alpha: 0.22),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ]
-                      : null,
+                      : Border.all(color: borderColor, width: 1.0),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1282,24 +1471,19 @@ class _ForumScreenState extends State<ForumScreen> {
                     PhosphorIcon(
                       PhosphorIconsFill.clock,
                       size: 16,
-                      color: isRecent
-                          ? Colors.white
-                          : (isDark
-                              ? const Color(0xFF94A3B8)
-                              : Colors.blueGrey.shade600),
+                      color: isRecent ? ZanateColors.zanateBlack : inactiveText,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       'Recientes',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight:
-                            isRecent ? FontWeight.w700 : FontWeight.w600,
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        fontWeight: isRecent
+                            ? FontWeight.w700
+                            : FontWeight.w600,
                         color: isRecent
-                            ? Colors.white
-                            : (isDark
-                                ? const Color(0xFF94A3B8)
-                                : Colors.blueGrey.shade600),
+                            ? ZanateColors.zanateBlack
+                            : inactiveText,
                       ),
                     ),
                   ],
@@ -1314,11 +1498,21 @@ class _ForumScreenState extends State<ForumScreen> {
 
   Widget _buildPostsFeed(ThemeData theme, bool isDark) {
     if (_isLoading) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(40),
-          child: CircularProgressIndicator(),
-        ),
+      final isDesktop = Responsive.isDesktop(context);
+      return ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        itemCount: 5,
+        itemBuilder: (ctx, index) {
+          final skeleton = PostCardSkeleton(showMedia: index.isEven);
+          if (!isDesktop) return skeleton;
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: skeleton,
+            ),
+          );
+        },
       );
     }
 
@@ -1343,6 +1537,8 @@ class _ForumScreenState extends State<ForumScreen> {
       );
     }
 
+    final isDesktop = Responsive.isDesktop(context);
+
     return Scrollbar(
       controller: _feedScrollController,
       child: ListView.builder(
@@ -1352,10 +1548,13 @@ class _ForumScreenState extends State<ForumScreen> {
         itemCount: _posts.length,
         itemBuilder: (ctx, index) {
           final post = _posts[index];
-          return PostCard(
+          final card = PostCard(
             key: ValueKey(post.id),
             post: post,
             isModerator: _currentUserProfile?.isModerator == true,
+            categoryLabels: {
+              for (final ch in _channels) ch.categoryId: ch.label,
+            },
             onTap: () => _openPostDetail(post),
             onLike: () => _handleToggleLike(post),
             onBookmark: () => _handleToggleBookmark(post),
@@ -1367,7 +1566,10 @@ class _ForumScreenState extends State<ForumScreen> {
                     final ok = await ProfileService.deletePost(post.id);
                     if (!mounted) return;
                     if (ok) {
-                      _loadPosts();
+                      setState(() {
+                        _posts.removeWhere((p) => p.id == post.id);
+                      });
+                      _loadPosts(showLoadingIndicator: false, forceRefresh: true);
                     }
                   }
                 : null,
@@ -1388,6 +1590,13 @@ class _ForumScreenState extends State<ForumScreen> {
               );
             },
           );
+          if (!isDesktop) return card;
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: card,
+            ),
+          );
         },
       ),
     );
@@ -1397,162 +1606,35 @@ class _ForumScreenState extends State<ForumScreen> {
     final isDesktop = !Responsive.isMobile(context);
 
     if (isDesktop) {
+      final borderColor = ZanateColors.border(isDark);
+
       return Container(
-        height: 60,
+        constraints: const BoxConstraints(minHeight: 56),
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
-          border: Border(
-            bottom: BorderSide(
-              color: isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
-              width: 0.8,
-            ),
-          ),
+          color: ZanateColors.card(isDark),
+          border: Border(bottom: BorderSide(color: borderColor, width: 1.0)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF0F172A)
-                    : ZanateColors.zanateAccent.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Center(
-                child: Icon(
-                  _activeChannel.icon,
-                  size: 18,
-                  color: ZanateColors.zanateAccent,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _welcomeChannelTitle(),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13.5,
-                      letterSpacing: -0.2,
-                      color: isDark ? Colors.white : ZanateColors.zanateDark,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _activeChannel.description,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark
-                          ? const Color(0xFF94A3B8)
-                          : Colors.blueGrey.shade400,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            SizedBox(
-              width: 200,
-              height: 36,
-              child: TextField(
-                controller: _searchController,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? Colors.white : ZanateColors.zanateDark,
-                ),
-                decoration: InputDecoration(
-                  hintText: 'Buscar...',
-                  hintStyle: TextStyle(
-                    fontSize: 11.5,
-                    color: isDark
-                        ? const Color(0xFF64748B)
-                        : Colors.blueGrey.shade400,
-                  ),
-                  prefixIcon: PhosphorIcon(
-                    PhosphorIconsRegular.magnifyingGlass,
-                    size: 16,
-                    color: isDark
-                        ? const Color(0xFF94A3B8)
-                        : Colors.blueGrey.shade500,
-                  ),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          padding: EdgeInsets.zero,
-                          icon: const PhosphorIcon(
-                            PhosphorIconsRegular.x,
-                            size: 14,
-                          ),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                            _loadPosts();
-                          },
-                        )
-                      : null,
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: 0,
-                    horizontal: 10,
-                  ),
-                  filled: true,
-                  fillColor:
-                      isDark ? const Color(0xFF0F172A) : ZanateColors.surfaceBg,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(
-                      color: isDark
-                          ? const Color(0xFF334155)
-                          : ZanateColors.subtleBorder,
-                      width: 0.8,
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(
-                      color: isDark
-                          ? const Color(0xFF334155)
-                          : ZanateColors.subtleBorder,
-                      width: 0.8,
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                      color: ZanateColors.zanateAccent,
-                      width: 1.2,
-                    ),
-                  ),
-                ),
-                onSubmitted: (val) {
-                  setState(() => _searchQuery = val);
-                  _loadPosts();
-                },
-              ),
-            ),
-            if (!_activeChannel.isSpecial) ...[
-              const SizedBox(width: 8),
+            const SizedBox(width: 52),
+            Expanded(child: _buildChannelHeaderTitle(isDark)),
+            const SizedBox(width: 4),
+            if (!_activeChannel.isSpecial)
               IconButton(
                 tooltip: 'Nueva publicación',
                 icon: PhosphorIcon(
                   PhosphorIconsBold.plus,
-                  size: 20,
-                  color: isDark ? Colors.white : ZanateColors.zanateDark,
+                  size: 22,
+                  color: isDark ? Colors.white : ZanateColors.zanateBlack,
                 ),
                 onPressed: _openCreateDialog,
-                splashRadius: 20,
-              ),
-            ],
+                splashRadius: 22,
+              )
+            else
+              const SizedBox(width: 48),
           ],
         ),
       );

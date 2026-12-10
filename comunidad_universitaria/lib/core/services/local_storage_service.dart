@@ -15,10 +15,42 @@ class LocalStorageService {
   static const String _keyWhatsapp = 'usac_contact_whatsapp';
   static const String _keyTelegram = 'usac_contact_telegram';
   static const String _keyInstagram = 'usac_contact_instagram';
+  static const String _keyMessenger = 'usac_contact_messenger';
   static const String _keyCarne = 'usac_student_carne';
   static const String _keyStudentName = 'usac_student_name';
   static const String _keyCarneVerified = 'usac_carne_verified';
   static const String _keyCleanupDismissed = 'usac_cleanup_dismissed';
+  static const String _keyGuestMode = 'usac_guest_mode';
+  static const String _keyPendingAuthIntent = 'usac_pending_auth_intent';
+
+  static Future<String?> getPendingAuthIntent() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_keyPendingAuthIntent);
+  }
+
+  static Future<void> setPendingAuthIntent(String intent) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyPendingAuthIntent, intent);
+  }
+
+  static Future<void> clearPendingAuthIntent() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyPendingAuthIntent);
+  }
+
+  static Future<bool> isGuestMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyGuestMode) ?? false;
+  }
+
+  static Future<void> setGuestMode(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (value) {
+      await prefs.setBool(_keyGuestMode, true);
+    } else {
+      await prefs.remove(_keyGuestMode);
+    }
+  }
 
   static Future<String> getOrGenerateAlias() async {
     final prefs = await SharedPreferences.getInstance();
@@ -38,6 +70,12 @@ class LocalStorageService {
     await prefs.setString(_keyAlias, alias.trim());
   }
 
+  static Future<void> saveAvatar(int colorIndex, int iconIndex) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_keyAvatarColor, colorIndex);
+    await prefs.setInt(_keyAvatarIcon, iconIndex);
+  }
+
   static Future<UserProfile> getUserProfile() async {
     final prefs = await SharedPreferences.getInstance();
     final alias = await getOrGenerateAlias();
@@ -50,7 +88,12 @@ class LocalStorageService {
     final whatsapp = prefs.getString(_keyWhatsapp);
     final telegram = prefs.getString(_keyTelegram);
     final instagram = prefs.getString(_keyInstagram);
-    final carne = prefs.getString(_keyCarne);
+    final messenger = prefs.getString(_keyMessenger);
+    // Anti-doxxing: el carné no se persiste en claro. Limpiar si existe valor previo.
+    if (prefs.containsKey(_keyCarne)) {
+      await prefs.remove(_keyCarne);
+    }
+    const String? carne = null;
     final studentName = prefs.getString(_keyStudentName);
     if (prefs.getBool(_keyCarneVerified) == true) {
       await prefs.setBool(_keyCarneVerified, false);
@@ -73,6 +116,7 @@ class LocalStorageService {
       contactWhatsapp: whatsapp,
       contactTelegram: telegram,
       contactInstagram: instagram,
+      contactMessenger: messenger,
       email: email,
       carne: carne,
       studentName: studentName,
@@ -90,11 +134,8 @@ class LocalStorageService {
     await prefs.setInt(_keyAvatarColor, profile.avatarColorIndex);
     await prefs.setInt(_keyAvatarIcon, profile.avatarIconIndex);
 
-    if (profile.carne != null && profile.carne!.trim().isNotEmpty) {
-      await prefs.setString(_keyCarne, profile.carne!.trim());
-    } else {
-      await prefs.remove(_keyCarne);
-    }
+    // Anti-doxxing: el carné no se persiste en claro en shared_preferences.
+    await prefs.remove(_keyCarne);
 
     if (profile.studentName != null && profile.studentName!.trim().isNotEmpty) {
       await prefs.setString(_keyStudentName, profile.studentName!.trim());
@@ -120,6 +161,12 @@ class LocalStorageService {
       await prefs.setString(_keyInstagram, profile.contactInstagram!.trim());
     } else {
       await prefs.remove(_keyInstagram);
+    }
+
+    if (profile.contactMessenger != null) {
+      await prefs.setString(_keyMessenger, profile.contactMessenger!.trim());
+    } else {
+      await prefs.remove(_keyMessenger);
     }
   }
 

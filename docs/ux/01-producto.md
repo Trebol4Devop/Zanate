@@ -53,9 +53,10 @@ representa ni cuenta con afiliación oficial de las autoridades universitarias.
   planes de suscripción (freemium).
 - Directorio de grupos de estudio (WhatsApp, Telegram, Discord, Drive).
 - Perfil, alias, avatar, verificación de carné y actividad propia.
-- Autenticación por correo/contraseña sin OTP por correo, Google OAuth y MFA
-  TOTP mediante app autenticadora. La recuperación por correo está retirada;
-  SSO con PEMTREE es una integración objetivo pendiente de configuración.
+- Autenticación exclusiva mediante Google OAuth; el primer acceso crea la
+  cuenta automáticamente. Google nunca solicita el TOTP de Zanate. La
+  inscripción TOTP queda separada del login y su uso futuro está pendiente;
+  SSO con PEMTREE es una integración objetivo.
 - Cascarón de navegación, tema claro/oscuro, normas y descargos.
 - Sistemas transversales: estados, accesibilidad, responsividad, i18n.
 
@@ -121,7 +122,7 @@ representa ni cuenta con afiliación oficial de las autoridades universitarias.
     [`12-patrocinios.md`](12-patrocinios.md) (`UX-SPN`).
 
 - **UX-PRD-016 — Vendedor externo verificado (nuevo).**
-  - **Estado objetivo:** persona no estudiante que vende productos o servicios en la comunidad USAC. Ingresa identificándose con documentos personales y es admitida por un administrador; queda catalogada como verificada y se refleja en `seller_profiles` (`seller_type = 'local_business'`).
+  - **Estado objetivo:** persona no estudiante que vende productos o servicios en la Zanate. Ingresa identificándose con documentos personales y es admitida por un administrador; queda catalogada como verificada y se refleja en `seller_profiles` (`seller_type = 'local_business'`).
   - **Regla:** requiere admisión explícita de un administrador; al aprobarse obtiene el distintivo "Vendedor externo verificado", puede publicar y vender en el Marketplace y postularse a patrocinador o a un plan comercial. No accede al foro como estudiante ni a canales académicos.
   - **Detalle:** ver UX-PRF-035 en 06-perfil-y-cuenta.md y UX-MKT-014/016 en 04-marketplace.md.
   - **Criterios de aceptación:**

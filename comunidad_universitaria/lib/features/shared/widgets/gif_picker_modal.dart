@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'zanate_images.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+import '../../../core/constants/zanate_colors.dart';
 
 class GifItem {
   final String title;
@@ -21,11 +25,12 @@ class GifPickerModal extends StatefulWidget {
     BuildContext context, {
     required Function(String gifUrl) onGifSelected,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: ZanateColors.card(isDark),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -53,11 +58,6 @@ class _GifPickerModalState extends State<GifPickerModal> {
   static const List<GifItem> _curatedGifs = [
     // Estudiando
     GifItem(
-      title: 'Lofi Cat Estudiando',
-      url: 'https://media.giphy.com/media/LmN8OYiY4m0X85al0A/giphy.gif',
-      category: 'estudiando',
-    ),
-    GifItem(
       title: 'Escribiendo rápido',
       url: 'https://media.giphy.com/media/JIX9t2j0ZTN9S/giphy.gif',
       category: 'estudiando',
@@ -68,22 +68,22 @@ class _GifPickerModalState extends State<GifPickerModal> {
       category: 'estudiando',
     ),
     GifItem(
-      title: 'Programando en C++',
-      url: 'https://media.giphy.com/media/unQ3IJU2RG7DO/giphy.gif',
+      title: 'Programando sin parar',
+      url: 'https://media.giphy.com/media/13HgwGsXF0aiGY/giphy.gif',
+      category: 'estudiando',
+    ),
+    GifItem(
+      title: 'Leyendo apuntes',
+      url: 'https://media.giphy.com/media/NFA61GS9qKZ68/giphy.gif',
+      category: 'estudiando',
+    ),
+    GifItem(
+      title: 'Súper concentrado',
+      url: 'https://media.giphy.com/media/WoWm8YzFQJg5i/giphy.gif',
       category: 'estudiando',
     ),
 
     // Exámenes / Parciales
-    GifItem(
-      title: 'Pánico en el examen',
-      url: 'https://media.giphy.com/media/1FMaabePDEUuk/giphy.gif',
-      category: 'examenes',
-    ),
-    GifItem(
-      title: 'Matemáticas calculando',
-      url: 'https://media.giphy.com/media/4JVTF9fRVGUN52dAZQ/giphy.gif',
-      category: 'examenes',
-    ),
     GifItem(
       title: 'Revisando notas',
       url: 'https://media.giphy.com/media/32mC2kXYWCsg0/giphy.gif',
@@ -92,6 +92,11 @@ class _GifPickerModalState extends State<GifPickerModal> {
     GifItem(
       title: 'Todo bajo control',
       url: 'https://media.giphy.com/media/9M5jK4GXmD5o1irGrF/giphy.gif',
+      category: 'examenes',
+    ),
+    GifItem(
+      title: 'Estrés de parcial',
+      url: 'https://media.giphy.com/media/3o7btPCcdNniyf0ArS/giphy.gif',
       category: 'examenes',
     ),
 
@@ -116,8 +121,23 @@ class _GifPickerModalState extends State<GifPickerModal> {
       url: 'https://media.giphy.com/media/nbvFVPiEiJH6JOGIok/giphy.gif',
       category: 'celebracion',
     ),
+    GifItem(
+      title: 'Brindis de aprobación',
+      url: 'https://media.giphy.com/media/g9582DNuQppxC/giphy.gif',
+      category: 'celebracion',
+    ),
+    GifItem(
+      title: 'Éxito total',
+      url: 'https://media.giphy.com/media/nXxOjZrbnbRxS/giphy.gif',
+      category: 'celebracion',
+    ),
+    GifItem(
+      title: 'Fiesta de fin de semestre',
+      url: 'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif',
+      category: 'celebracion',
+    ),
 
-    // F / Fracaso
+    // F / Reacciones
     GifItem(
       title: 'F en el Chat',
       url: 'https://media.giphy.com/media/hStvd5LiWCFzYNyxR4/giphy.gif',
@@ -134,12 +154,22 @@ class _GifPickerModalState extends State<GifPickerModal> {
       category: 'f',
     ),
     GifItem(
-      title: 'Dormir para olvidar',
-      url: 'https://media.giphy.com/media/l46CtynlN82CuZFni/giphy.gif',
+      title: 'Facepalm',
+      url: 'https://media.giphy.com/media/XsUtdIeJ0MWMo/giphy.gif',
+      category: 'f',
+    ),
+    GifItem(
+      title: 'Cansado tras desvelo',
+      url: 'https://media.giphy.com/media/l0MYAs5E2oIDCq9So/giphy.gif',
+      category: 'f',
+    ),
+    GifItem(
+      title: 'Tristeza total',
+      url: 'https://media.giphy.com/media/OPU6wzx8JrHna/giphy.gif',
       category: 'f',
     ),
 
-    // Memes
+    // Memes / Comunidad
     GifItem(
       title: 'Homero desapareciendo',
       url: 'https://media.giphy.com/media/jUwpNzg9IcyrK/giphy.gif',
@@ -157,7 +187,22 @@ class _GifPickerModalState extends State<GifPickerModal> {
     ),
     GifItem(
       title: 'Confundido Travolta',
-      url: 'https://media.giphy.com/media/g01ZnwjtvtuKNTILA2/giphy.gif',
+      url: 'https://media.giphy.com/media/3o7aTskHEUdgCQAXde/giphy.gif',
+      category: 'memes',
+    ),
+    GifItem(
+      title: 'Todo está bien',
+      url: 'https://media.giphy.com/media/QMHoU66sBXqqLqYvGO/giphy.gif',
+      category: 'memes',
+    ),
+    GifItem(
+      title: 'Comiendo palomitas',
+      url: 'https://media.giphy.com/media/pUeXcg80cO8I8/giphy.gif',
+      category: 'memes',
+    ),
+    GifItem(
+      title: 'Pulgar arriba',
+      url: 'https://media.giphy.com/media/111ebonMs90YLu/giphy.gif',
       category: 'memes',
     ),
   ];
@@ -187,71 +232,119 @@ class _GifPickerModalState extends State<GifPickerModal> {
     final isDark = theme.brightness == Brightness.dark;
     final height = MediaQuery.of(context).size.height * 0.75;
 
-    return SizedBox(
+    final titleColor = ZanateColors.textPrimary(isDark);
+    final subtleText = ZanateColors.textSecondary(isDark);
+    final borderColor = ZanateColors.border(isDark);
+
+    return Container(
       height: height,
+      color: ZanateColors.card(isDark),
       child: Column(
         children: [
           // Drag handle & Header
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Center(
                   child: Container(
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade400,
-                      borderRadius: BorderRadius.circular(2),
+                      color: borderColor,
+                      borderRadius: BorderRadius.circular(999),
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Row(
                   children: [
-                    Icon(
-                      Icons.gif_box_outlined,
-                      color: theme.colorScheme.primary,
-                      size: 26,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Insertar GIF o Sticker',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: ZanateColors.zanateEyeYellow.withValues(
+                          alpha: 0.22,
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(
+                        PhosphorIconsRegular.gif,
+                        color: isDark
+                            ? ZanateColors.zanateEyeYellow
+                            : ZanateColors.zanateBlack,
+                        size: 22,
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Insertar GIF o Sticker',
+                        style: GoogleFonts.outfit(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: titleColor,
+                        ),
+                      ),
+                    ),
                     IconButton(
-                      icon: const Icon(Icons.close, size: 20),
+                      icon: Icon(
+                        PhosphorIconsRegular.x,
+                        size: 20,
+                        color: titleColor,
+                      ),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 // Search field
                 TextField(
                   controller: _searchController,
-                  onChanged: (_) => setState(() {}),
+                  style: TextStyle(fontSize: 13.5, color: titleColor),
                   decoration: InputDecoration(
                     hintText: 'Buscar GIFs...',
-                    prefixIcon: const Icon(Icons.search, size: 20),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {});
-                            },
-                          )
-                        : null,
+                    hintStyle: const TextStyle(
+                      fontSize: 13,
+                      color: ZanateColors.hintText,
+                    ),
+                    prefixIcon: Icon(
+                      PhosphorIconsRegular.magnifyingGlass,
+                      size: 18,
+                      color: subtleText,
+                    ),
+                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _searchController,
+                      builder: (context, value, _) {
+                        if (value.text.isEmpty) return const SizedBox.shrink();
+                        return IconButton(
+                          icon: Icon(
+                            PhosphorIconsRegular.x,
+                            size: 16,
+                            color: subtleText,
+                          ),
+                          onPressed: () => _searchController.clear(),
+                        );
+                      },
+                    ),
+                    filled: true,
+                    fillColor: ZanateColors.surface(isDark),
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
-                      vertical: 10,
+                      vertical: 11,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: borderColor, width: 1.2),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: borderColor, width: 1.2),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: titleColor, width: 1.6),
                     ),
                   ),
                 ),
@@ -264,33 +357,35 @@ class _GifPickerModalState extends State<GifPickerModal> {
             height: 40,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               itemCount: categories.length,
               separatorBuilder: (ctx, idx) => const SizedBox(width: 8),
               itemBuilder: (ctx, i) {
                 final cat = categories[i];
                 final isSelected = _selectedCategory == cat['id'];
                 return ChoiceChip(
+                  showCheckmark: false,
                   label: Text(
                     cat['name']!,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: isSelected
-                          ? FontWeight.bold
-                          : FontWeight.normal,
+                      fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w600,
                       color: isSelected
-                          ? (isDark
-                                ? const Color(0xFF93C5FD)
-                                : const Color(0xFF004B87))
-                          : (isDark
-                                ? Colors.grey.shade300
-                                : Colors.grey.shade800),
+                          ? ZanateColors.zanateBlack
+                          : ZanateColors.textSecondary(isDark),
                     ),
                   ),
                   selected: isSelected,
-                  selectedColor: isDark
-                      ? const Color(0xFF3B82F6).withValues(alpha: 0.25)
-                      : const Color(0xFF004B87).withValues(alpha: 0.15),
+                  backgroundColor: ZanateColors.surface(isDark),
+                  selectedColor: ZanateColors.zanateEyeYellow,
+                  side: BorderSide(
+                    color: isSelected ? ZanateColors.zanateBlack : borderColor,
+                    width: isSelected ? 1.2 : 1.0,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   onSelected: (val) {
                     if (val) setState(() => _selectedCategory = cat['id']!);
                   },
@@ -298,31 +393,36 @@ class _GifPickerModalState extends State<GifPickerModal> {
               },
             ),
           ),
-          const Divider(height: 16),
+          Divider(height: 16, color: borderColor),
 
           // GIFs Grid
           Expanded(
-            child: _filteredGifs.isEmpty
-                ? Center(
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, _, _) {
+                final filteredGifs = _filteredGifs;
+                if (filteredGifs.isEmpty) {
+                  return Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
-                          Icons.sentiment_dissatisfied,
+                        Icon(
+                          PhosphorIconsRegular.smileySad,
                           size: 48,
-                          color: Colors.grey,
+                          color: ZanateColors.textMuted(isDark),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           'No se encontraron GIFs',
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: Colors.grey,
+                            color: ZanateColors.textMuted(isDark),
                           ),
                         ),
                       ],
                     ),
-                  )
-                : GridView.builder(
+                  );
+                }
+                return GridView.builder(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 8,
@@ -334,9 +434,9 @@ class _GifPickerModalState extends State<GifPickerModal> {
                           mainAxisSpacing: 10,
                           childAspectRatio: 1.3,
                         ),
-                    itemCount: _filteredGifs.length,
+                    itemCount: filteredGifs.length,
                     itemBuilder: (ctx, i) {
-                      final gif = _filteredGifs[i];
+                      final gif = filteredGifs[i];
                       return InkWell(
                         onTap: () {
                           widget.onGifSelected(gif.url);
@@ -348,13 +448,16 @@ class _GifPickerModalState extends State<GifPickerModal> {
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              Image.network(
-                                gif.url,
+                              ZanateNetworkImage(
+                                giphyPreviewUrl(gif.url),
                                 fit: BoxFit.cover,
+                                maxPhysicalExtent: 480,
                                 loadingBuilder: (ctx, child, progress) {
                                   if (progress == null) return child;
                                   return Container(
-                                    color: Colors.grey.shade200,
+                                    color: isDark
+                                        ? ZanateColors.darkSurfaceSubtle
+                                        : Colors.grey.shade200,
                                     child: const Center(
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
@@ -363,11 +466,13 @@ class _GifPickerModalState extends State<GifPickerModal> {
                                   );
                                 },
                                 errorBuilder: (ctx, err, stack) => Container(
-                                  color: Colors.grey.shade300,
-                                  child: const Center(
+                                  color: isDark
+                                      ? ZanateColors.darkSurface
+                                      : Colors.grey.shade300,
+                                  child: Center(
                                     child: Icon(
-                                      Icons.broken_image,
-                                      color: Colors.grey,
+                                      PhosphorIconsRegular.imageBroken,
+                                      color: ZanateColors.textMuted(isDark),
                                     ),
                                   ),
                                 ),
@@ -389,8 +494,6 @@ class _GifPickerModalState extends State<GifPickerModal> {
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
                                     ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ),
@@ -399,7 +502,9 @@ class _GifPickerModalState extends State<GifPickerModal> {
                         ),
                       );
                     },
-                  ),
+                  );
+              },
+            ),
           ),
         ],
       ),

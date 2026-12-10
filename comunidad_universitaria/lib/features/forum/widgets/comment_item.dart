@@ -13,6 +13,7 @@ class CommentItemWidget extends StatelessWidget {
   final Function(PostComment targetComment) onReply;
   final Function(PostComment targetComment, String reason)? onReport;
   final Function(PostComment targetComment)? onDelete;
+  final bool renderChildren;
 
   const CommentItemWidget({
     super.key,
@@ -22,6 +23,7 @@ class CommentItemWidget extends StatelessWidget {
     required this.onReply,
     this.onReport,
     this.onDelete,
+    this.renderChildren = true,
   });
 
   @override
@@ -44,19 +46,11 @@ class CommentItemWidget extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               color: depth == 0
-                  ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC))
-                  : (isDark
-                        ? const Color(0xFF162032)
-                        : const Color(0xFFF1F5F9)),
-              borderRadius: BorderRadius.circular(12),
+                  ? ZanateColors.card(isDark)
+                  : ZanateColors.surface(isDark),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: depth == 0
-                    ? (isDark
-                          ? const Color(0xFF334155)
-                          : const Color(0xFFE2E8F0))
-                    : (isDark
-                          ? const Color(0xFF243044)
-                          : const Color(0xFFE2E8F0).withValues(alpha: 0.5)),
+                color: ZanateColors.border(isDark),
               ),
             ),
             padding: const EdgeInsets.all(12),
@@ -67,6 +61,8 @@ class CommentItemWidget extends StatelessWidget {
                 AnonymousAuthorHeader(
                   authorAlias: comment.authorAlias,
                   authorHash: comment.authorHash,
+                  avatarColorIndex: comment.avatarColorIndex,
+                  avatarIconIndex: comment.avatarIconIndex,
                   isOp: comment.isOp,
                   isMine: comment.isMine,
                   createdAt: comment.createdAt,
@@ -101,15 +97,19 @@ class CommentItemWidget extends StatelessWidget {
                           PhosphorIcon(
                             PhosphorIconsRegular.arrowBendDownRight,
                             size: 14,
-                            color: ZanateColors.zanateAccent,
+                            color: isDark
+                                ? ZanateColors.zanateEyeYellow
+                                : ZanateColors.zanateBlack,
                           ),
                           const SizedBox(width: 4),
-                          const Text(
+                          Text(
                             'Responder',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: ZanateColors.zanateAccent,
+                              color: isDark
+                                  ? ZanateColors.zanateEyeYellow
+                                  : ZanateColors.zanateBlack,
                             ),
                           ),
                         ],
@@ -142,9 +142,10 @@ class CommentItemWidget extends StatelessWidget {
           ),
 
           // Render Nested Child Comments Recursively (limit max depth to 6 to prevent stack/memory runaway)
-          if (depth < 6 && comment.children.isNotEmpty)
+          if (renderChildren && depth < 6 && comment.children.isNotEmpty)
             ...comment.children.map(
               (child) => CommentItemWidget(
+                key: ValueKey(child.id),
                 comment: child,
                 postAuthorUserId: postAuthorUserId,
                 depth: depth + 1,

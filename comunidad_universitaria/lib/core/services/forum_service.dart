@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/forum/models/discord_forum_models.dart';
 import '../config/supabase_config.dart';
+import '../constants/anonymous_aliases.dart';
 import '../constants/categories.dart';
 import '../models/post.dart';
+import '../utils/input_sanitizer.dart';
 import 'cache_service.dart';
+import 'local_storage_service.dart';
+import 'publish_cooldown_service.dart';
 import 'supabase_service.dart';
 
 enum FeedMode { hot, recent }
@@ -24,14 +28,30 @@ class ForumService {
   static const String _cacheNamespace = 'forum_posts';
 
   static const String _postFallbackColumns =
-      'id, title, category, content, author_alias, author_hash, likes, carrera, image_url, gif_url, is_pinned, quoted_post_id, reposts_count, moderation_status, created_at, comments_count, hot_score, expires_at, deleted_at, is_legal_hold';
+      'id, title, category, content, author_alias, author_hash, likes, carrera, forum_server_id, image_url, gif_url, video_url, is_pinned, quoted_post_id, reposts_count, shares_count, moderation_status, created_at, comments_count, hot_score, expires_at, deleted_at, is_legal_hold';
 
   static const String _commentFallbackColumns =
       'id, post_id, parent_id, content, author_alias, author_hash, gif_url, created_at, moderation_status, is_op, likes_count, deleted_at';
 
-  static Set<String> _getCareerIdsForFaculty(String facultadId) {
+  static Set<String> _getCareerIdsForFaculty(
+    String facultadId, {
+    List<ForumFaculty>? faculties,
+  }) {
     if (facultadId == 'todas') return <String>{'todas'};
     final careerIds = <String>{};
+    if (faculties != null) {
+      final loadedFac = faculties.cast<ForumFaculty?>().firstWhere(
+        (f) => f?.id == facultadId,
+        orElse: () => null,
+      );
+      if (loadedFac != null) {
+        for (final c in loadedFac.careers) {
+          if (c.id != 'todas' && c.id.isNotEmpty) {
+            careerIds.add(c.id);
+          }
+        }
+      }
+    }
     final fac = USACConstants.facultades.firstWhere(
       (f) => f['id'] == facultadId,
       orElse: () => <String, dynamic>{},
@@ -61,42 +81,91 @@ class ForumService {
     String category = 'todos',
     String facultad = 'todas',
     String carrera = 'todas',
+    String? forumServerId,
+    String? serverKind,
+    List<String>? childServerIds,
     String searchQuery = '',
     bool showOnlyBookmarks = false,
     FeedMode feedMode = FeedMode.hot,
+    bool forceRefresh = false,
+    List<ForumFaculty>? faculties,
   }) async {
-    final isDefaultQuery =
-        category == 'todos' &&
-        facultad == 'todas' &&
-        carrera == 'todas' &&
-        searchQuery.trim().isEmpty &&
-        !showOnlyBookmarks &&
-        feedMode == FeedMode.hot;
-
+    final effectiveServerId = (forumServerId ?? '').trim();
     final cacheKey = CacheService.buildKey({
       'user': SupabaseService.currentUserId ?? 'anon',
       'category': category,
       'facultad': facultad,
       'carrera': carrera,
+      'server': effectiveServerId,
+      'serverKind': serverKind ?? '',
       'search': searchQuery.trim().toLowerCase(),
       'bookmarks': showOnlyBookmarks,
       'feedMode': feedMode.name,
     });
 
-    final cached = CacheService.get<List<Post>>(_cacheNamespace, cacheKey);
+    final cached = forceRefresh
+        ? null
+        : CacheService.get<List<Post>>(_cacheNamespace, cacheKey);
     if (cached != null) return List<Post>.from(cached);
 
     if (!SupabaseConfig.isConfigured) {
       throw Exception('La aplicación no está conectada a la base de datos.');
     }
 
-    if (isDefaultQuery) {
-      final persisted = await _readPersistedPosts(cacheKey);
-      if (persisted != null) return persisted;
-    }
-
     try {
       final currentUserId = SupabaseService.currentUserId;
+
+      PostgrestFilterBuilder<List<Map<String, dynamic>>> applyScopeFilter(
+        PostgrestFilterBuilder<List<Map<String, dynamic>>> q,
+      ) {
+        if (effectiveServerId == 'general' || carrera == 'general') {
+          return q.or('forum_server_id.eq.general,carrera.in.(general,todas)');
+        }
+        if (serverKind == 'faculty' && effectiveServerId.isNotEmpty) {
+          final serverIds = <String>{
+            effectiveServerId,
+            ...?childServerIds,
+          }.where((id) => id.isNotEmpty).toList();
+          final careerIds = _getCareerIdsForFaculty(
+            facultad,
+            faculties: faculties,
+          );
+          final parts = <String>[];
+          if (serverIds.isNotEmpty) {
+            parts.add('forum_server_id.in.(${serverIds.join(',')})');
+          }
+          if (careerIds.isNotEmpty) {
+            parts.add('carrera.in.(${careerIds.join(',')})');
+          }
+          if (parts.isNotEmpty) {
+            return q.or(parts.join(','));
+          }
+        }
+        if (effectiveServerId.isNotEmpty && effectiveServerId != 'todas') {
+          if (carrera.isNotEmpty && carrera != 'todas' && carrera != effectiveServerId) {
+            return q.or(
+              'forum_server_id.eq.$effectiveServerId,carrera.eq.$carrera',
+            );
+          }
+          return q.or(
+            'forum_server_id.eq.$effectiveServerId,carrera.eq.$effectiveServerId',
+          );
+        }
+        if (carrera != 'todas') {
+          return q.eq('carrera', carrera);
+        }
+        if (facultad != 'todas') {
+          final careerIds = _getCareerIdsForFaculty(
+            facultad,
+            faculties: faculties,
+          );
+          return q.inFilter(
+            'carrera',
+            careerIds.isNotEmpty ? careerIds.toList() : const ['__none__'],
+          );
+        }
+        return q;
+      }
 
       if (showOnlyBookmarks) {
         if (currentUserId == null) return [];
@@ -111,26 +180,22 @@ class ForumService {
             .toList();
         if (bookmarkedIds.isEmpty) return [];
 
-        var bookmarksQuery = SupabaseService.client
-            .from('safe_posts_feed')
-            .select('*')
-            .inFilter('id', bookmarkedIds);
-
-        if (carrera != 'todas') {
-          bookmarksQuery = bookmarksQuery.eq('carrera', carrera);
-        } else if (facultad != 'todas') {
-          final careerIds = _getCareerIdsForFaculty(facultad);
-          bookmarksQuery = bookmarksQuery.inFilter(
-            'carrera',
-            careerIds.isNotEmpty ? careerIds.toList() : const ['__none__'],
-          );
-        }
+        var bookmarksQuery = applyScopeFilter(
+          SupabaseService.client
+              .from('posts')
+              .select(_postFallbackColumns)
+              .isFilter('deleted_at', null)
+              .neq('moderation_status', 2)
+              .inFilter('id', bookmarkedIds),
+        );
 
         if (searchQuery.trim().isNotEmpty) {
-          final q = searchQuery.trim();
-          bookmarksQuery = bookmarksQuery.or(
-            'title.ilike.%$q%,content.ilike.%$q%',
-          );
+          final q = InputSanitizer.sanitizePostgrestSearch(searchQuery);
+          if (q.isNotEmpty) {
+            bookmarksQuery = bookmarksQuery.or(
+              'title.ilike.%$q%,content.ilike.%$q%',
+            );
+          }
         }
 
         final PostgrestTransformBuilder<List<Map<String, dynamic>>>
@@ -155,25 +220,26 @@ class ForumService {
         return posts;
       }
 
-      var query = SupabaseService.client.from('safe_posts_feed').select('*');
+      var query = applyScopeFilter(
+        SupabaseService.client
+            .from('posts')
+            .select(_postFallbackColumns)
+            .isFilter('deleted_at', null)
+            .neq('moderation_status', 2),
+      );
 
       if (category != 'todos') {
         query = query.eq('category', category);
       }
 
-      if (carrera != 'todas') {
-        query = query.eq('carrera', carrera);
-      } else if (facultad != 'todas') {
-        final careerIds = _getCareerIdsForFaculty(facultad);
-        query = query.inFilter(
-          'carrera',
-          careerIds.isNotEmpty ? careerIds.toList() : const ['__none__'],
-        );
-      }
-
       if (searchQuery.trim().isNotEmpty) {
-        final q = searchQuery.trim();
-        query = query.or('title.ilike.%$q%,content.ilike.%$q%');
+        final q = InputSanitizer.sanitizePostgrestSearch(searchQuery);
+        if (q.isNotEmpty) {
+          query = query.or('title.ilike.%$q%,content.ilike.%$q%');
+        }
+      } else {
+        final nowIso = DateTime.now().toUtc().toIso8601String();
+        query = query.or('expires_at.is.null,expires_at.gt.$nowIso');
       }
 
       final PostgrestTransformBuilder<List<Map<String, dynamic>>> orderedQuery;
@@ -195,94 +261,9 @@ class ForumService {
       final posts = await _hydratePosts(data, currentUserId);
 
       CacheService.set(_cacheNamespace, cacheKey, List<Post>.from(posts));
-      if (isDefaultQuery) {
-        await CacheService.setPersisted(
-          _cacheNamespace,
-          cacheKey,
-          posts.map(_postToCacheMap).toList(),
-        );
-      }
       return posts;
     } catch (e) {
-      if (e is PostgrestException &&
-          (e.code == '42501' ||
-              e.message.contains('generate_author_hash') ||
-              e.code == '42P01')) {
-        try {
-          var fallbackQuery = SupabaseService.client
-              .from('posts')
-              .select(_postFallbackColumns)
-              .isFilter('deleted_at', null)
-              .neq('moderation_status', 2);
-
-          if (showOnlyBookmarks) {
-            final currentUserId = SupabaseService.currentUserId;
-            if (currentUserId == null) return [];
-            final bookmarksRes = await SupabaseService.client
-                .from('post_bookmarks')
-                .select('post_id')
-                .eq('user_id', currentUserId)
-                .order('created_at', ascending: false)
-                .timeout(const Duration(seconds: 10));
-            final bookmarkedIds = (bookmarksRes as List<dynamic>)
-                .map((e) => e['post_id'].toString())
-                .toList();
-            if (bookmarkedIds.isEmpty) return [];
-            fallbackQuery = fallbackQuery.inFilter('id', bookmarkedIds);
-          } else if (category != 'todos') {
-            fallbackQuery = fallbackQuery.eq('category', category);
-          }
-
-          if (carrera != 'todas') {
-            fallbackQuery = fallbackQuery.eq('carrera', carrera);
-          } else if (facultad != 'todas') {
-            final careerIds = _getCareerIdsForFaculty(facultad);
-            fallbackQuery = fallbackQuery.inFilter(
-              'carrera',
-              careerIds.isNotEmpty ? careerIds.toList() : const ['__none__'],
-            );
-          }
-
-          if (searchQuery.trim().isNotEmpty) {
-            final q = searchQuery.trim();
-            fallbackQuery = fallbackQuery.or(
-              'title.ilike.%$q%,content.ilike.%$q%',
-            );
-          }
-
-          final PostgrestTransformBuilder<List<Map<String, dynamic>>>
-          orderedFallbackQuery;
-          if (feedMode == FeedMode.hot) {
-            orderedFallbackQuery = fallbackQuery
-                .order('is_pinned', ascending: false)
-                .order('hot_score', ascending: false)
-                .order('created_at', ascending: false);
-          } else {
-            orderedFallbackQuery = fallbackQuery
-                .order('is_pinned', ascending: false)
-                .order('created_at', ascending: false);
-          }
-
-          final response = await orderedFallbackQuery
-              .limit(50)
-              .timeout(const Duration(seconds: 10));
-          final List<dynamic> data = response as List<dynamic>;
-          final posts = await _hydratePosts(
-            data,
-            SupabaseService.currentUserId,
-          );
-
-          CacheService.set(_cacheNamespace, cacheKey, List<Post>.from(posts));
-          return posts;
-        } catch (innerError) {
-          debugPrint('Error en fallback directo a tabla posts: $innerError');
-        }
-      }
       debugPrint('Error al obtener posts del foro: $e');
-      if (isDefaultQuery) {
-        final persisted = await _readPersistedPosts(cacheKey, allowStale: true);
-        if (persisted != null) return persisted;
-      }
       rethrow;
     }
   }
@@ -291,16 +272,25 @@ class ForumService {
   static Future<List<Post>?> _readPersistedPosts(
     String cacheKey, {
     bool allowStale = false,
-  }) {
-    return CacheService.getPersisted<List<Post>>(_cacheNamespace, cacheKey, (
-      data,
-    ) {
-      if (data is! List) throw const FormatException('Caché de posts inválida');
-      return data
-          .whereType<Map>()
-          .map((item) => _postFromCacheMap(Map<String, dynamic>.from(item)))
-          .toList();
-    }, allowStale: allowStale);
+  }) async {
+    final list = await CacheService.getPersisted<List<Post>>(
+      _cacheNamespace,
+      cacheKey,
+      (data) {
+        if (data is! List) {
+          throw const FormatException('Caché de posts inválida');
+        }
+        return data
+            .whereType<Map>()
+            .map((item) => _postFromCacheMap(Map<String, dynamic>.from(item)))
+            .toList();
+      },
+      allowStale: allowStale,
+    );
+    if (list != null && list.isEmpty) {
+      return null;
+    }
+    return list;
   }
 
   static Map<String, dynamic> _postToCacheMap(Post post) {
@@ -312,12 +302,17 @@ class ForumService {
       'author_alias': post.authorAlias,
       'likes': post.likes,
       'author_hash': post.authorHash,
+      'avatar_color_index': post.avatarColorIndex,
+      'avatar_icon_index': post.avatarIconIndex,
       'created_at': post.createdAt.toIso8601String(),
       'carrera': post.carrera,
+      'forum_server_id': post.forumServerId,
       'image_url': post.imageUrl,
       'gif_url': post.gifUrl,
+      'video_url': post.videoUrl,
       'quoted_post_id': post.quotedPostId,
       'reposts_count': post.repostsCount,
+      'shares_count': post.sharesCount,
       'is_pinned': post.isPinned,
       'moderation_status': post.moderationStatus,
       'is_mine': post.isMine,
@@ -379,30 +374,52 @@ class ForumService {
     final postIds = data.map((item) => item['id'].toString()).toList();
     final Set<String> likedPostIds = {};
     final Set<String> bookmarkedPostIds = {};
+    final Set<String> myPostIds = {};
     final Map<String, String> userVotesByPollId = {};
     final Map<String, PostPoll> pollsByPostId = {};
     final Map<String, Post> quotedPostsMap = {};
 
-    // 1. Liked and Bookmarked sets (sin proyectar user_id)
+    // 1. Liked and Bookmarked sets y autoría de posts (sin proyectar user_id)
     if (currentUserId != null) {
-      final likesRes = await SupabaseService.client
-          .from('post_likes')
-          .select('post_id')
-          .eq('user_id', currentUserId)
-          .inFilter('post_id', postIds);
+      try {
+        final likesRes = await SupabaseService.client
+            .from('post_likes')
+            .select('post_id')
+            .eq('user_id', currentUserId)
+            .inFilter('post_id', postIds);
 
-      for (var item in likesRes) {
-        likedPostIds.add(item['post_id'].toString());
+        for (var item in likesRes) {
+          likedPostIds.add(item['post_id'].toString());
+        }
+      } catch (e) {
+        debugPrint('Error cargando likes del usuario: $e');
       }
 
-      final bookmarksRes = await SupabaseService.client
-          .from('post_bookmarks')
-          .select('post_id')
-          .eq('user_id', currentUserId)
-          .inFilter('post_id', postIds);
+      try {
+        final bookmarksRes = await SupabaseService.client
+            .from('post_bookmarks')
+            .select('post_id')
+            .eq('user_id', currentUserId)
+            .inFilter('post_id', postIds);
 
-      for (var item in bookmarksRes) {
-        bookmarkedPostIds.add(item['post_id'].toString());
+        for (var item in bookmarksRes) {
+          bookmarkedPostIds.add(item['post_id'].toString());
+        }
+      } catch (e) {
+        debugPrint('Error cargando marcadores del usuario: $e');
+      }
+
+      try {
+        final authorsRes = await SupabaseService.client
+            .from('post_authors')
+            .select('post_id')
+            .inFilter('post_id', postIds);
+
+        for (var item in authorsRes) {
+          myPostIds.add(item['post_id'].toString());
+        }
+      } catch (e) {
+        debugPrint('Error verificando autoría de posts: $e');
       }
     }
 
@@ -410,7 +427,9 @@ class ForumService {
     try {
       final pollsRes = await SupabaseService.client
           .from('post_polls')
-          .select('*, post_poll_options(*)')
+          .select(
+            'id, post_id, question, created_at, post_poll_options(id, poll_id, option_text, votes_count)',
+          )
           .inFilter('post_id', postIds);
 
       final pollIds = (pollsRes as List<dynamic>)
@@ -418,15 +437,19 @@ class ForumService {
           .toList();
 
       if (currentUserId != null && pollIds.isNotEmpty) {
-        final votesRes = await SupabaseService.client
-            .from('post_poll_votes')
-            .select('poll_id, option_id')
-            .eq('user_id', currentUserId)
-            .inFilter('poll_id', pollIds);
+        try {
+          final votesRes = await SupabaseService.client
+              .from('post_poll_votes')
+              .select('poll_id, option_id')
+              .eq('user_id', currentUserId)
+              .inFilter('poll_id', pollIds);
 
-        for (var v in votesRes) {
-          userVotesByPollId[v['poll_id'].toString()] = v['option_id']
-              .toString();
+          for (var v in votesRes) {
+            userVotesByPollId[v['poll_id'].toString()] = v['option_id']
+                .toString();
+          }
+        } catch (e) {
+          debugPrint('Error cargando votos de encuestas: $e');
         }
       }
 
@@ -452,7 +475,7 @@ class ForumService {
       debugPrint('Error cargando encuestas: $e');
     }
 
-    // 3. Quoted posts (usando safe_posts_feed)
+    // 3. Posts citados
     final quotedIds = data
         .map((item) => item['quoted_post_id']?.toString())
         .where((id) => id != null && id.isNotEmpty)
@@ -463,8 +486,10 @@ class ForumService {
     if (quotedIds.isNotEmpty) {
       try {
         final quotedRes = await SupabaseService.client
-            .from('safe_posts_feed')
-            .select('*')
+            .from('posts')
+            .select(_postFallbackColumns)
+            .isFilter('deleted_at', null)
+            .neq('moderation_status', 2)
             .inFilter('id', quotedIds);
 
         for (var q in quotedRes) {
@@ -476,27 +501,90 @@ class ForumService {
       }
     }
 
-    return data.map((item) {
-      final map = Map<String, dynamic>.from(item);
-      final postId = map['id'].toString();
-      int commentCount = 0;
-      if (map['comments'] is List && (map['comments'] as List).isNotEmpty) {
-        final countObj = (map['comments'] as List).first;
-        commentCount = countObj['count'] ?? 0;
+    // 4. Avatares y alias vivos desde Supabase (sin exponer user_id)
+    final Map<String, ({int? color, int? icon, String? alias})> liveProfilesByPostId = {};
+    final allPostIds = <String>{...postIds, ...quotedIds}.toList();
+    if (allPostIds.isNotEmpty) {
+      try {
+        final avatarsRes = await SupabaseService.client.rpc(
+          'get_posts_avatars',
+          params: {'p_post_ids': allPostIds},
+        );
+        if (avatarsRes is List) {
+          for (final item in avatarsRes) {
+            if (item is! Map) continue;
+            final pid = item['post_id']?.toString();
+            final colorIdx = item['avatar_color_index'] is int
+                ? item['avatar_color_index'] as int
+                : int.tryParse(item['avatar_color_index']?.toString() ?? '');
+            final iconIdx = item['avatar_icon_index'] is int
+                ? item['avatar_icon_index'] as int
+                : int.tryParse(item['avatar_icon_index']?.toString() ?? '');
+            final rawAlias = item['author_alias']?.toString().trim();
+            final alias = (rawAlias != null && rawAlias.isNotEmpty) ? rawAlias : null;
+            if (pid != null && (colorIdx != null || iconIdx != null || alias != null)) {
+              liveProfilesByPostId[pid] = (color: colorIdx, icon: iconIdx, alias: alias);
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint('Aviso cargando avatares/alias de posts: $e');
       }
+    }
 
-      final qId = map['quoted_post_id']?.toString();
-      final quoted = (qId != null) ? quotedPostsMap[qId] : null;
+    if (liveProfilesByPostId.isNotEmpty && quotedPostsMap.isNotEmpty) {
+      for (final entry in quotedPostsMap.entries.toList()) {
+        final lp = liveProfilesByPostId[entry.key];
+        if (lp != null) {
+          quotedPostsMap[entry.key] = entry.value.copyWith(
+            authorAlias: lp.alias,
+            avatarColorIndex: lp.color,
+            avatarIconIndex: lp.icon,
+          );
+        }
+      }
+    }
 
-      return Post.fromMap(
-        map,
-        isLikedByMe: likedPostIds.contains(postId),
-        isBookmarkedByMe: bookmarkedPostIds.contains(postId),
-        commentCount: commentCount,
-        poll: pollsByPostId[postId],
-        quotedPost: quoted,
-      );
-    }).toList();
+    final nowUtc = DateTime.now().toUtc();
+    return data
+        .map((item) {
+          final map = Map<String, dynamic>.from(item);
+          final postId = map['id'].toString();
+          int commentCount = 0;
+          if (map['comments'] is List && (map['comments'] as List).isNotEmpty) {
+            final countObj = (map['comments'] as List).first;
+            commentCount = countObj['count'] ?? 0;
+          }
+
+          final qId = map['quoted_post_id']?.toString();
+          final quoted = (qId != null) ? quotedPostsMap[qId] : null;
+
+          final bool isMine =
+              map['is_mine'] == true ||
+              map['is_my_post'] == true ||
+              myPostIds.contains(postId);
+          map['is_mine'] = isMine;
+
+          final lp = liveProfilesByPostId[postId];
+
+          return Post.fromMap(
+            map,
+            isLikedByMe: likedPostIds.contains(postId),
+            isBookmarkedByMe: bookmarkedPostIds.contains(postId),
+            commentCount: commentCount,
+            poll: pollsByPostId[postId],
+            quotedPost: quoted,
+          ).copyWith(
+            isMine: isMine,
+            authorAlias: lp?.alias,
+            avatarColorIndex: lp?.color,
+            avatarIconIndex: lp?.icon,
+          );
+        })
+        .where(
+          (p) => p.expiresAt == null || p.expiresAt!.toUtc().isAfter(nowUtc),
+        )
+        .toList();
   }
 
   static Future<bool> toggleLike(Post post) async {
@@ -595,9 +683,11 @@ class ForumService {
     required String content,
     required String category,
     required String carrera,
+    String? forumServerId,
     required String authorAlias,
     String? imageUrl,
     String? gifUrl,
+    String? videoUrl,
     String? quotedPostId,
     String? pollQuestion,
     List<String>? pollOptions,
@@ -615,6 +705,15 @@ class ForumService {
       );
     }
 
+    final cooldownRemaining = await PublishCooldownService.remainingCooldown(
+      'post',
+    );
+    if (cooldownRemaining != null) {
+      throw Exception(
+        PublishCooldownService.formatCooldownMessage(cooldownRemaining),
+      );
+    }
+
     try {
       DateTime? effectiveExpiresAt = expiresAt;
       if (effectiveExpiresAt == null && ephemeral) {
@@ -628,10 +727,16 @@ class ForumService {
         'content': content.trim(),
         'category': category,
         'carrera': carrera,
-        'author_alias': authorAlias.trim(),
+        if (forumServerId != null && forumServerId.isNotEmpty)
+          'forum_server_id': forumServerId,
+        'author_alias': AnonymousAliasGenerator.ensureValidForBackend(
+          authorAlias,
+        ),
         'user_id': userId,
         'image_url': imageUrl?.trim().isEmpty == true ? null : imageUrl?.trim(),
         'gif_url': gifUrl?.trim().isEmpty == true ? null : gifUrl?.trim(),
+        if (videoUrl != null && videoUrl.trim().isNotEmpty)
+          'video_url': videoUrl.trim(),
         'quoted_post_id': quotedPostId,
         'likes': 0,
         'reposts_count': 0,
@@ -641,17 +746,42 @@ class ForumService {
       };
 
       const selectColumns =
-          'id, title, category, content, author_alias, author_hash, likes, carrera, image_url, gif_url, is_pinned, quoted_post_id, reposts_count, moderation_status, created_at, comments_count, hot_score, expires_at, deleted_at, is_legal_hold';
+          'id, title, category, content, author_alias, author_hash, likes, carrera, forum_server_id, image_url, gif_url, is_pinned, quoted_post_id, reposts_count, shares_count, moderation_status, created_at, comments_count, hot_score, expires_at, deleted_at, is_legal_hold';
+      final selectWithVideo = '$selectColumns, video_url';
 
-      final res = await SupabaseService.client
-          .from('posts')
-          .insert(postMap)
-          .select(selectColumns)
-          .single();
+      Map<String, dynamic> res;
+      if (videoUrl != null && videoUrl.trim().isNotEmpty) {
+        res = await SupabaseService.client
+            .from('posts')
+            .insert(postMap)
+            .select(selectWithVideo)
+            .single();
+      } else {
+        try {
+          res = await SupabaseService.client
+              .from('posts')
+              .insert(postMap)
+              .select(selectWithVideo)
+              .single();
+        } on PostgrestException catch (e) {
+          if (e.code == '42703' || e.message.contains('video_url')) {
+            res = await SupabaseService.client
+                .from('posts')
+                .insert(postMap)
+                .select(selectColumns)
+                .single();
+          } else {
+            rethrow;
+          }
+        }
+      }
 
-      final createdPost = Post.fromMap(
-        Map<String, dynamic>.from(res),
-      ).copyWith(isMine: true);
+      final profile = await LocalStorageService.getUserProfile();
+      final createdPost = Post.fromMap(Map<String, dynamic>.from(res)).copyWith(
+        isMine: true,
+        avatarColorIndex: profile.avatarColorIndex,
+        avatarIconIndex: profile.avatarIconIndex,
+      );
 
       // Create poll if provided
       if (pollQuestion != null &&
@@ -664,7 +794,7 @@ class ForumService {
               'post_id': createdPost.id,
               'question': pollQuestion.trim(),
             })
-            .select()
+            .select('id')
             .single();
 
         final pollId = pollRes['id'].toString();
@@ -680,6 +810,7 @@ class ForumService {
         }
       }
 
+      await PublishCooldownService.recordPublish('post');
       await CacheService.invalidateAll(_cacheNamespace);
       return createdPost;
     } catch (e) {
@@ -695,8 +826,10 @@ class ForumService {
 
     try {
       final response = await SupabaseService.client
-          .from('safe_comments')
-          .select('*')
+          .from('comments')
+          .select(_commentFallbackColumns)
+          .isFilter('deleted_at', null)
+          .neq('moderation_status', 2)
           .eq('post_id', postId)
           .order('created_at', ascending: true)
           .timeout(const Duration(seconds: 10));
@@ -706,14 +839,68 @@ class ForumService {
           .map((item) => PostComment.fromMap(Map<String, dynamic>.from(item)))
           .toList();
 
-      for (var c in allComments) {
-        c.children = [];
+      final currentUserId = SupabaseService.currentUserId;
+      final Set<String> myCommentIds = {};
+      final Map<String, ({int? color, int? icon, String? alias})> liveProfilesByCommentId = {};
+      if (allComments.isNotEmpty) {
+        final commentIds = allComments.map((c) => c.id).toList();
+        if (currentUserId != null) {
+          try {
+            final authorsRes = await SupabaseService.client
+                .from('comment_authors')
+                .select('comment_id')
+                .inFilter('comment_id', commentIds);
+            for (var item in authorsRes) {
+              myCommentIds.add(item['comment_id'].toString());
+            }
+          } catch (e) {
+            debugPrint('Error verificando autoría de comentarios: $e');
+          }
+        }
+
+        try {
+          final avatarsRes = await SupabaseService.client.rpc(
+            'get_comments_avatars',
+            params: {'p_comment_ids': commentIds},
+          );
+          if (avatarsRes is List) {
+            for (final item in avatarsRes) {
+              if (item is! Map) continue;
+              final cid = item['comment_id']?.toString();
+              final colorIdx = item['avatar_color_index'] is int
+                  ? item['avatar_color_index'] as int
+                  : int.tryParse(item['avatar_color_index']?.toString() ?? '');
+              final iconIdx = item['avatar_icon_index'] is int
+                  ? item['avatar_icon_index'] as int
+                  : int.tryParse(item['avatar_icon_index']?.toString() ?? '');
+              final rawAlias = item['author_alias']?.toString().trim();
+              final alias = (rawAlias != null && rawAlias.isNotEmpty) ? rawAlias : null;
+              if (cid != null && (colorIdx != null || iconIdx != null || alias != null)) {
+                liveProfilesByCommentId[cid] = (color: colorIdx, icon: iconIdx, alias: alias);
+              }
+            }
+          }
+        } catch (e) {
+          debugPrint('Aviso cargando avatares/alias de comentarios: $e');
+        }
       }
 
       final Map<String, PostComment> map = {};
       final List<PostComment> rootComments = [];
 
-      for (var c in allComments) {
+      for (var i = 0; i < allComments.length; i++) {
+        var c = allComments[i];
+        c.children = [];
+        final lp = liveProfilesByCommentId[c.id];
+        if (myCommentIds.contains(c.id) || lp != null) {
+          c = c.copyWith(
+            isMine: myCommentIds.contains(c.id) ? true : c.isMine,
+            authorAlias: lp?.alias ?? c.authorAlias,
+            avatarColorIndex: lp?.color ?? c.avatarColorIndex,
+            avatarIconIndex: lp?.icon ?? c.avatarIconIndex,
+          );
+          allComments[i] = c;
+        }
         map[c.id] = c;
       }
 
@@ -813,7 +1000,9 @@ class ForumService {
       final commentMap = {
         'post_id': postId,
         'content': content.trim(),
-        'author_alias': authorAlias.trim(),
+        'author_alias': AnonymousAliasGenerator.ensureValidForBackend(
+          authorAlias,
+        ),
         'user_id': userId,
         'parent_id': (parentId != null && parentId.trim().isNotEmpty)
             ? parentId.trim()
@@ -832,14 +1021,42 @@ class ForumService {
           .single()
           .timeout(const Duration(seconds: 12));
 
+      int? avatarColorIndex;
+      int? avatarIconIndex;
+      try {
+        final profile = await LocalStorageService.getUserProfile();
+        avatarColorIndex = profile.avatarColorIndex;
+        avatarIconIndex = profile.avatarIconIndex;
+      } catch (_) {}
+
       final comment = PostComment.fromMap(
         Map<String, dynamic>.from(res),
-      ).copyWith(isMine: true);
+      ).copyWith(
+        isMine: true,
+        avatarColorIndex: avatarColorIndex,
+        avatarIconIndex: avatarIconIndex,
+      );
       await CacheService.invalidateAll(_cacheNamespace);
       return comment;
     } catch (e) {
       debugPrint('Error al agregar comentario: $e');
       rethrow;
+    }
+  }
+
+  static Future<int?> incrementShareCount(String postId) async {
+    if (!SupabaseConfig.isConfigured || postId.trim().isEmpty) return null;
+    try {
+      final res = await SupabaseService.client.rpc(
+        'increment_post_share',
+        params: {'p_post_id': postId},
+      );
+      await CacheService.invalidateAll(_cacheNamespace);
+      if (res is int) return res;
+      return int.tryParse(res?.toString() ?? '');
+    } catch (e) {
+      debugPrint('Error al incrementar shares_count del post: $e');
+      return null;
     }
   }
 
@@ -993,7 +1210,10 @@ class ForumService {
     try {
       final response = await SupabaseService.client
           .from('categorias_foro')
-          .select('id, nombre')
+          .select(
+            'id, nombre, descripcion, slug, icon, sort_order, is_active, is_system',
+          )
+          .order('sort_order')
           .order('id')
           .timeout(const Duration(seconds: 8));
 
@@ -1002,38 +1222,154 @@ class ForumService {
         return List<ForumChannel>.from(ForumChannel.defaultChannels);
       }
 
-      // Orden estándar alineado con el flujo de uso del foro (sin charla-general)
-      const canonicalOrder = [
-        'todos',
-        'prerrequisitos',
-        'catedraticos',
-        'apuntes',
-        'horarios',
-      ];
-      final List<dynamic> sortedData = List.from(data);
-      sortedData.sort((a, b) {
-        final idA = a['id']?.toString() ?? '';
-        final idB = b['id']?.toString() ?? '';
-        final idxA = canonicalOrder.indexOf(idA);
-        final idxB = canonicalOrder.indexOf(idB);
-        if (idxA != -1 && idxB != -1) return idxA.compareTo(idxB);
-        if (idxA != -1) return -1;
-        if (idxB != -1) return 1;
-        return idA.compareTo(idB);
-      });
-
+      // El backend es la fuente de verdad: se respeta el orden y los metadatos
+      // definidos desde Zanate-admin, incluyendo canales nuevos.
       final List<ForumChannel> channels = [];
-      for (final row in sortedData) {
+      for (final row in data) {
+        final active = row['is_active'];
+        if (active is bool && !active) continue;
+
         final id = row['id']?.toString() ?? '';
-        if (id == 'general') continue;
+        if (id.isEmpty) continue;
+
         final nombre = row['nombre']?.toString() ?? id;
-        channels.add(ForumChannel.fromDbCategory(id: id, nombre: nombre));
+        channels.add(
+          ForumChannel.fromDbCategory(
+            id: id,
+            nombre: nombre,
+            descripcion: row['descripcion']?.toString(),
+            slug: row['slug']?.toString(),
+            icon: row['icon']?.toString(),
+            isSystem: row['is_system'] == true,
+          ),
+        );
+      }
+
+      if (channels.isEmpty) {
+        return List<ForumChannel>.from(ForumChannel.defaultChannels);
       }
 
       return channels;
     } catch (e) {
       debugPrint('Error al obtener canales desde categorias_foro: $e');
       return List<ForumChannel>.from(ForumChannel.defaultChannels);
+    }
+  }
+
+  /// Obtiene los canales configurados para un servidor concreto.
+  ///
+  /// Cada servidor puede tener un catálogo distinto; si no tiene filas, se usa
+  /// la plantilla global (`categorias_foro`) y finalmente los defaults locales.
+  static Future<List<ForumChannel>> fetchServerChannels(
+    ForumServer server,
+  ) async {
+    if (server.isGroups) {
+      return List<ForumChannel>.from(ForumChannel.defaultChannels);
+    }
+    if (!SupabaseConfig.isConfigured) {
+      return List<ForumChannel>.from(ForumChannel.defaultChannels);
+    }
+
+    try {
+      final response = await SupabaseService.client
+          .from('forum_server_channels')
+          .select(
+            'id, nombre, descripcion, slug, icon, sort_order, is_active, is_system',
+          )
+          .eq('server_id', server.id)
+          .eq('is_active', true)
+          .order('sort_order')
+          .order('id')
+          .timeout(const Duration(seconds: 8));
+
+      final List<dynamic> data = response as List<dynamic>;
+      if (data.isEmpty) {
+        return await fetchForumChannels();
+      }
+
+      final channels = <ForumChannel>[];
+      for (final row in data) {
+        final id = row['id']?.toString() ?? '';
+        if (id.isEmpty) continue;
+        channels.add(
+          ForumChannel.fromDbCategory(
+            id: id,
+            nombre: row['nombre']?.toString() ?? id,
+            descripcion: row['descripcion']?.toString(),
+            slug: row['slug']?.toString(),
+            icon: row['icon']?.toString(),
+            isSystem: row['is_system'] == true,
+          ),
+        );
+      }
+
+      return channels.isEmpty
+          ? List<ForumChannel>.from(ForumChannel.defaultChannels)
+          : channels;
+    } catch (e) {
+      debugPrint('Error al obtener canales de ${server.id}: $e');
+      return fetchForumChannels();
+    }
+  }
+
+  /// Obtiene el catálogo de espacios (`forum_servers`) desde Supabase.
+  ///
+  /// Devuelve el rail, los subservidores de Grupos y las opciones del selector
+  /// de espacios. Si la consulta falla, retorna el catálogo local de respaldo.
+  static Future<ForumServerCatalog> fetchForumServers() async {
+    if (!SupabaseConfig.isConfigured) {
+      return ForumServerCatalog.fallback();
+    }
+
+    try {
+      final response = await SupabaseService.client
+          .from('forum_servers')
+          .select(
+            'id, nombre, short_code, descripcion, icon, color_hex, facultad_id, '
+            'facultad_nombre, carrera_id, is_groups, show_in_rail, is_active, '
+            'is_system, sort_order, logo_asset, parent_id, server_kind, scope_key',
+          )
+          .eq('is_active', true)
+          .order('sort_order')
+          .order('id')
+          .timeout(const Duration(seconds: 8));
+
+      final List<dynamic> data = response as List<dynamic>;
+      if (data.isEmpty) return ForumServerCatalog.fallback();
+
+      final servers = data
+          .map((row) => ForumServer.fromDbServer(row as Map<String, dynamic>))
+          .where((server) => server.id.isNotEmpty)
+          .toList();
+
+      final rail = servers
+          .where((server) => server.showInRail)
+          .toList(growable: false);
+      final groups = servers
+          .where((server) => server.isGroups && !server.showInRail)
+          .toList(growable: false);
+      final picker = servers
+          .where((server) => !server.isGroups && !server.showInRail)
+          .toList(growable: false);
+
+      final children = <String, List<ForumServer>>{};
+      for (final server in servers) {
+        final parent = server.parentId;
+        if (parent == null || parent.isEmpty) continue;
+        children.putIfAbsent(parent, () => <ForumServer>[]).add(server);
+      }
+
+      if (rail.isEmpty) return ForumServerCatalog.fallback();
+
+      return ForumServerCatalog(
+        rail: rail,
+        groups: groups,
+        picker: picker,
+        children: children,
+      );
+    } catch (e) {
+      debugPrint('Error al obtener espacios desde forum_servers: $e');
+      return ForumServerCatalog.fallback();
     }
   }
 
@@ -1306,7 +1642,7 @@ class ForumService {
 
         if (foundCareer != null && foundFac != null) {
           final server = ForumServer(
-            id: 'server_${foundCareer.id}',
+            id: foundCareer.id,
             name: foundCareer.name,
             shortCode: foundCareer.shortCode,
             icon: foundCareer.icon,
