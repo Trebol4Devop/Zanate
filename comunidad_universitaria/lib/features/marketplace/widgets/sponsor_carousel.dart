@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
@@ -181,8 +182,9 @@ class SponsorCarousel extends StatelessWidget {
                       width: 100,
                       height: 100,
                       color: ZanateColors.surface(isDark),
-                      child: Image.network(
+                      child: ZanateNetworkImage(
                         item.imageUrls.first,
+                        logicalWidth: 100,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
                             const PhosphorIcon(

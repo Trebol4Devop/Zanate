@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/categories.dart';
@@ -241,66 +242,101 @@ class _MySalesScreenState extends State<MySalesScreen> {
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _loadData,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: isDesktop ? 1000 : double.infinity),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // 1. Quota & Plan Header Card
-                        _buildQuotaCard(isDark, theme),
-                        const SizedBox(height: 16),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final maxContentW = isDesktop ? 1000.0 : constraints.maxWidth;
+                  final effectiveW = constraints.maxWidth < maxContentW
+                      ? constraints.maxWidth
+                      : maxContentW;
+                  final horizontalPad =
+                      ((constraints.maxWidth - effectiveW) / 2).clamp(
+                        0.0,
+                        double.infinity,
+                      ) +
+                      16.0;
 
-                        // 2. Presence Switch (Paid / pro_student plan only)
-                        if (_status != null &&
-                            (_status!.sellerType == 'pro_student' ||
-                                _status!.planId != 'free')) ...[
-                          _buildPresenceCard(isDark, theme),
-                          const SizedBox(height: 16),
-                        ],
+                  return CustomScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          horizontalPad,
+                          16,
+                          horizontalPad,
+                          0,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              // 1. Quota & Plan Header Card
+                              _buildQuotaCard(isDark, theme),
+                              const SizedBox(height: 16),
 
-                        // 3. Performance / Metrics Card
-                        _buildMetricsCard(isDark, theme),
-                        const SizedBox(height: 20),
+                              // 2. Presence Switch (Paid / pro_student plan only)
+                              if (_status != null &&
+                                  (_status!.sellerType == 'pro_student' ||
+                                      _status!.planId != 'free')) ...[
+                                _buildPresenceCard(isDark, theme),
+                                const SizedBox(height: 16),
+                              ],
 
-                        // 4. Inventory Section
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            'Mis Publicaciones (${_listings.length})',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                            ),
+                              // 3. Performance / Metrics Card
+                              _buildMetricsCard(isDark, theme),
+                              const SizedBox(height: 20),
+
+                              // 4. Inventory Section Header
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  'Mis Publicaciones (${_listings.length})',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 10),
-
-                        if (_listings.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 32),
-                            child: EmptyStateWidget(
-                              icon: PhosphorIconsRegular.shoppingBag,
-                              title: 'Aún no tienes publicaciones',
-                              description: 'Publica tu primer producto o servicio para empezar a vender.',
-                            ),
-                          )
-                        else
-                          ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: _listings.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 10),
-                            itemBuilder: (ctx, i) => _buildInventoryRow(_listings[i], isDark),
+                      ),
+                      if (_listings.isEmpty)
+                        SliverPadding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: horizontalPad,
                           ),
-                        const SizedBox(height: 32),
-                      ],
-                    ),
-                  ),
-                ),
+                          sliver: const SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 32),
+                              child: EmptyStateWidget(
+                                icon: PhosphorIconsRegular.shoppingBag,
+                                title: 'Aún no tienes publicaciones',
+                                description:
+                                    'Publica tu primer producto o servicio para empezar a vender.',
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            horizontalPad,
+                            0,
+                            horizontalPad,
+                            32,
+                          ),
+                          sliver: SliverList.separated(
+                            itemCount: _listings.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (ctx, i) =>
+                                _buildInventoryRow(_listings[i], isDark),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
       ),
@@ -940,8 +976,9 @@ class _MySalesScreenState extends State<MySalesScreen> {
               ),
               clipBehavior: Clip.antiAlias,
               child: item.imageUrls.isNotEmpty
-                  ? Image.network(
+                  ? ZanateNetworkImage(
                       item.imageUrls.first,
+                      logicalWidth: 60,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const PhosphorIcon(
                         PhosphorIconsRegular.image,

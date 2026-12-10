@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -401,6 +402,7 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
                   child: Image.asset(
                     'assets/images/zanate_logo.png',
                     fit: BoxFit.contain,
+                    cacheWidth: resolveImageCacheExtent(context, 80),
                     errorBuilder: (context, error, stackTrace) => Icon(
                       PhosphorIconsRegular.bird,
                       color: accentColor,
@@ -823,27 +825,54 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
   }
 }
 
-class _AuthEntranceTransition extends StatelessWidget {
+class _AuthEntranceTransition extends StatefulWidget {
   final Widget child;
 
   const _AuthEntranceTransition({required this.child});
 
   @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
+  State<_AuthEntranceTransition> createState() =>
+      _AuthEntranceTransitionState();
+}
+
+class _AuthEntranceTransitionState extends State<_AuthEntranceTransition>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final CurvedAnimation _curved;
+  late final Animation<Offset> _slide;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
       duration: const Duration(milliseconds: 420),
+    )..forward();
+    _curved = CurvedAnimation(
+      parent: _controller,
       curve: Curves.easeOutCubic,
-      builder: (context, value, child) {
-        return Opacity(
-          opacity: value,
-          child: Transform.translate(
-            offset: Offset(0, 14 * (1 - value)),
-            child: child,
-          ),
-        );
-      },
-      child: child,
+    );
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.03),
+      end: Offset.zero,
+    ).animate(_curved);
+  }
+
+  @override
+  void dispose() {
+    _curved.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _curved,
+      child: SlideTransition(
+        position: _slide,
+        child: widget.child,
+      ),
     );
   }
 }
@@ -890,6 +919,11 @@ class _AuthBrandPanel extends StatelessWidget {
                           child: Image.asset(
                             'assets/images/zanate_logo.png',
                             fit: BoxFit.contain,
+                            cacheWidth: resolveImageCacheExtent(
+                              context,
+                              logoSize,
+                              maxPhysicalExtent: 800,
+                            ),
                             semanticLabel: 'Logo de Zanate',
                             errorBuilder: (context, error, stackTrace) => Icon(
                               PhosphorIconsRegular.bird,
@@ -978,6 +1012,7 @@ class _AuthTrebolCreditBadge extends StatelessWidget {
           'assets/images/Logo Trébol Asociados_sinFondo.png',
           width: 24,
           height: 24,
+          cacheWidth: resolveImageCacheExtent(context, 24),
           fit: BoxFit.contain,
           color: fg,
           colorBlendMode: BlendMode.srcIn,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -653,6 +654,11 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                 height: 130,
                 width: double.infinity,
                 fit: BoxFit.cover,
+                cacheHeight: resolveImageCacheExtent(
+                  context,
+                  130,
+                  maxPhysicalExtent: 600,
+                ),
               ),
             ),
             if (fileName != null)

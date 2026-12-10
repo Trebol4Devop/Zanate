@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -20,11 +23,15 @@ import 'store_profile_screen.dart';
 class ProductDetailScreen extends StatefulWidget {
   final String itemId;
   final MarketplaceItem? initialItem;
+  final List<MarketplaceItem>? initialSellerOtherItems;
+  final List<MarketplaceItem>? initialRelatedItems;
 
   const ProductDetailScreen({
     super.key,
     required this.itemId,
     this.initialItem,
+    this.initialSellerOtherItems,
+    this.initialRelatedItems,
   });
 
   /// Tracks viewed item IDs in the current session to ensure debounce/once-per-session tracking.
@@ -50,12 +57,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   void initState() {
     super.initState();
     _item = widget.initialItem;
+    final hasInjectedSecondary =
+        widget.initialSellerOtherItems != null ||
+        widget.initialRelatedItems != null;
+    if (widget.initialSellerOtherItems != null) {
+      _sellerOtherItems = List<MarketplaceItem>.from(
+        widget.initialSellerOtherItems!,
+      );
+    }
+    if (widget.initialRelatedItems != null) {
+      _relatedItems = List<MarketplaceItem>.from(widget.initialRelatedItems!);
+    }
     if (_item != null) {
       _isLoading = false;
-      _trackViewOnce(_item!);
-      _loadSecondaryData(_item!);
+      if (!hasInjectedSecondary) {
+        _trackViewOnce(_item!);
+        _loadSecondaryData(_item!);
+      }
     }
-    _loadDetail();
+    if (!hasInjectedSecondary) {
+      _loadDetail();
+    }
   }
 
   void _trackViewOnce(MarketplaceItem item) {
@@ -457,131 +479,139 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
           ],
         ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: isDesktop ? 760 : double.infinity,
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Notice if item is under review
-                  if (item.isUnderReview)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFF59E0B)),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            PhosphorIconsBold.shieldWarning,
-                            color: Color(0xFFD97706),
-                            size: 18,
-                          ),
-                          SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Esta publicación está en revisión por moderación comunitaria. Solo tú puedes verla por ahora.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFFB45309),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final maxContentW = isDesktop ? 760.0 : constraints.maxWidth;
+            final effectiveW = math.min(constraints.maxWidth, maxContentW);
+            final horizontalPad =
+                ((constraints.maxWidth - effectiveW) / 2).clamp(
+                  0.0,
+                  double.infinity,
+                ) +
+                16.0;
+            final showRelated =
+                item.sellerPlanId != 'business_local' &&
+                (_relatedItems.isNotEmpty || _isLoadingRelated);
+
+            return CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPad,
+                    12,
+                    horizontalPad,
+                    showRelated ? 24 : 12,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Notice if item is under review
+                        if (item.isUnderReview)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(
+                                0xFFF59E0B,
+                              ).withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: const Color(0xFFF59E0B),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                  // Notice if item is sold
-                  if (item.isSold)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: const Color(0xFFEF4444),
-                          width: 1,
-                        ),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(
-                            PhosphorIconsBold.tag,
-                            color: Color(0xFFDC2626),
-                            size: 18,
-                          ),
-                          SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Este artículo ya fue vendido.',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFFDC2626),
-                              ),
+                            child: const Row(
+                              children: [
+                                Icon(
+                                  PhosphorIconsBold.shieldWarning,
+                                  color: Color(0xFFD97706),
+                                  size: 18,
+                                ),
+                                SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Esta publicación está en revisión por moderación comunitaria. Solo tú puedes verla por ahora.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFFB45309),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+
+                        // Notice if item is sold
+                        if (item.isSold)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(
+                                0xFFEF4444,
+                              ).withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: const Color(0xFFEF4444),
+                                width: 1,
+                              ),
+                            ),
+                            child: const Row(
+                              children: [
+                                Icon(
+                                  PhosphorIconsBold.tag,
+                                  color: Color(0xFFDC2626),
+                                  size: 18,
+                                ),
+                                SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Este artículo ya fue vendido.',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                        // BLOQUE 1: Multimedia
+                        _buildBlock1Gallery(item, isDark),
+                        const SizedBox(height: 18),
+
+                        // BLOQUE 2: Información principal
+                        _buildBlock2MainInfo(item, isDark, theme),
+                        const SizedBox(height: 20),
+
+                        // BLOQUE 3: Vendedor y presencia
+                        _buildBlock3Seller(item, isDark, theme),
+                        const SizedBox(height: 20),
+
+                        // BLOQUE 4: Acciones de contacto
+                        _buildBlock4Actions(item, isDark, theme),
+                        const SizedBox(height: 24),
+
+                        // BLOQUE 5: Más productos de este vendedor
+                        if (_sellerOtherItems.isNotEmpty ||
+                            _isLoadingSellerItems)
+                          _buildBlock5SellerOtherItems(item, isDark, theme),
+                      ],
                     ),
+                  ),
+                ),
 
-                  // -------------------------------------------------------------
-                  // BLOQUE 1: Multimedia (Galería PageView con contador 1/N y video)
-                  // -------------------------------------------------------------
-                  _buildBlock1Gallery(item, isDark),
-                  const SizedBox(height: 18),
-
-                  // -------------------------------------------------------------
-                  // BLOQUE 2: Información principal (Título, precio, chips, tiempo)
-                  // -------------------------------------------------------------
-                  _buildBlock2MainInfo(item, isDark, theme),
-                  const SizedBox(height: 20),
-
-                  // -------------------------------------------------------------
-                  // BLOQUE 3: Vendedor, confianza, presencia y botón Ver Tienda
-                  // -------------------------------------------------------------
-                  _buildBlock3Seller(item, isDark, theme),
-                  const SizedBox(height: 20),
-
-                  // -------------------------------------------------------------
-                  // BLOQUE 4: Acciones de contacto (WhatsApp primario, secundarios, upvote)
-                  // -------------------------------------------------------------
-                  _buildBlock4Actions(item, isDark, theme),
-                  const SizedBox(height: 24),
-
-                  // -------------------------------------------------------------
-                  // BLOQUE 5: Más productos de este vendedor
-                  // -------------------------------------------------------------
-                  if (_sellerOtherItems.isNotEmpty ||
-                      _isLoadingSellerItems) ...[
-                    _buildBlock5SellerOtherItems(item, isDark, theme),
-                    const SizedBox(height: 24),
-                  ],
-
-                  // -------------------------------------------------------------
-                  // BLOQUE 6: Productos similares de otros vendedores
-                  // -------------------------------------------------------------
-                  if (item.sellerPlanId != 'business_local' &&
-                      (_relatedItems.isNotEmpty || _isLoadingRelated)) ...[
-                    _buildBlock6RelatedItems(item, isDark, theme),
-                    const SizedBox(height: 32),
-                  ],
-                ],
-              ),
-            ),
-          ),
+                // BLOQUE 6: Productos similares de otros vendedores (virtualizado)
+                if (showRelated) ..._buildBlock6RelatedSlivers(isDark, horizontalPad),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -633,9 +663,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             title:
                                 '${item.title} (${i + 1}/${item.imageUrls.length})',
                           ),
-                          child: Image.network(
+                          child: ZanateNetworkImage(
                             img,
                             fit: BoxFit.cover,
+                            maxPhysicalExtent: 1200,
                             errorBuilder: (context, error, stackTrace) =>
                                 const Center(
                                   child: Icon(
@@ -1301,71 +1332,70 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: List.generate(_sellerOtherItems.length, (i) {
+        SizedBox(
+          height: 196,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            itemCount: _sellerOtherItems.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (ctx, i) {
               final other = _sellerOtherItems[i];
-              return Padding(
-                padding: EdgeInsets.only(
-                  right: i < _sellerOtherItems.length - 1 ? 10 : 0,
-                ),
-                child: InkWell(
-                  onTap: () {
-                    Navigator.of(context).pushReplacement(
-                      MaterialURLRoute(
-                        builder: (_) => ProductDetailScreen(
-                          itemId: other.id,
-                          initialItem: other,
-                        ),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    width: 145,
-                    constraints: const BoxConstraints(minHeight: 160),
-                    decoration: BoxDecoration(
-                      color: ZanateColors.card(isDark),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: ZanateColors.border(isDark),
-                        width: 1.0,
+              return InkWell(
+                onTap: () {
+                  Navigator.of(context).pushReplacement(
+                    MaterialURLRoute(
+                      builder: (_) => ProductDetailScreen(
+                        itemId: other.id,
+                        initialItem: other,
                       ),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          height: 90,
-                          width: double.infinity,
-                          color: ZanateColors.surface(isDark),
-                          child: other.imageUrls.isNotEmpty
-                              ? Image.network(
-                                  other.imageUrls.first,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) => const PhosphorIcon(
-                                    PhosphorIconsRegular.image,
-                                    size: 24,
-                                    color: ZanateColors.hintText,
-                                  ),
-                                )
-                              : const PhosphorIcon(
-                                  PhosphorIconsRegular.storefront,
+                  );
+                },
+                child: Container(
+                  width: 145,
+                  decoration: BoxDecoration(
+                    color: ZanateColors.card(isDark),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: ZanateColors.border(isDark),
+                      width: 1.0,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        height: 90,
+                        width: double.infinity,
+                        color: ZanateColors.surface(isDark),
+                        child: other.imageUrls.isNotEmpty
+                            ? ZanateNetworkImage(
+                                other.imageUrls.first,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const PhosphorIcon(
+                                  PhosphorIconsRegular.image,
                                   size: 24,
                                   color: ZanateColors.hintText,
                                 ),
-                        ),
-                        Padding(
+                              )
+                            : const PhosphorIcon(
+                                PhosphorIconsRegular.storefront,
+                                size: 24,
+                                color: ZanateColors.hintText,
+                              ),
+                      ),
+                      Expanded(
+                        child: Padding(
                           padding: const EdgeInsets.all(8),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 other.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.outfit(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -1374,9 +1404,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                       : ZanateColors.zanateBlack,
                                 ),
                               ),
-                              const SizedBox(height: 2),
+                              const Spacer(),
                               Text(
                                 other.formattedPrice,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w800,
@@ -1388,42 +1420,40 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               );
-            }),
+            },
           ),
         ),
       ],
     );
   }
 
-  // BLOQUE 6
-  Widget _buildBlock6RelatedItems(
-    MarketplaceItem item,
-    bool isDark,
-    ThemeData theme,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            'También te puede interesar',
-            style: GoogleFonts.outfit(
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-              color: isDark ? Colors.white : ZanateColors.zanateBlack,
+  // BLOQUE 6 (Slivers virtualizados)
+  List<Widget> _buildBlock6RelatedSlivers(bool isDark, double horizontalPad) {
+    return [
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(horizontalPad, 0, horizontalPad, 12),
+        sliver: SliverToBoxAdapter(
+          child: Semantics(
+            header: true,
+            child: Text(
+              'También te puede interesar',
+              style: GoogleFonts.outfit(
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                color: isDark ? Colors.white : ZanateColors.zanateBlack,
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
+      ),
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(horizontalPad, 0, horizontalPad, 32),
+        sliver: SliverGrid.builder(
           itemCount: _relatedItems.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
@@ -1460,7 +1490,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         width: double.infinity,
                         color: ZanateColors.surface(isDark),
                         child: rel.imageUrls.isNotEmpty
-                            ? Image.network(
+                            ? ZanateNetworkImage(
                                 rel.imageUrls.first,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) => const PhosphorIcon(
@@ -1483,6 +1513,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         children: [
                           Text(
                             rel.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.outfit(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -1505,6 +1537,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           const SizedBox(height: 2),
                           Text(
                             rel.authorAlias,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 10,
                               color: isDark
@@ -1521,8 +1555,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             );
           },
         ),
-      ],
-    );
+      ),
+    ];
   }
 }
 

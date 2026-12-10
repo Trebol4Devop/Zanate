@@ -33,6 +33,7 @@ dependencies:
   google_mlkit_text_recognition: ^1.0.3
   mobile_scanner: ^7.5.0
   google_sign_in_all_platforms: ^2.0.3
+  go_router: ^18.2.0
 
 dependency_overrides:
   shared_preferences_android: 2.4.28

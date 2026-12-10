@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
@@ -260,6 +261,11 @@ class _SquareImageCropDialogState extends State<SquareImageCropDialog> {
                                   child: Image.memory(
                                     widget.imageBytes,
                                     fit: BoxFit.fill,
+                                    cacheWidth: resolveImageCacheExtent(
+                                      context,
+                                      childW,
+                                      maxPhysicalExtent: 1200,
+                                    ),
                                   ),
                                 ),
                               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
@@ -300,7 +301,6 @@ class _GifPickerModalState extends State<GifPickerModal> {
                 // Search field
                 TextField(
                   controller: _searchController,
-                  onChanged: (_) => setState(() {}),
                   style: TextStyle(fontSize: 13.5, color: titleColor),
                   decoration: InputDecoration(
                     hintText: 'Buscar GIFs...',
@@ -313,19 +313,20 @@ class _GifPickerModalState extends State<GifPickerModal> {
                       size: 18,
                       color: subtleText,
                     ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: Icon(
-                              PhosphorIconsRegular.x,
-                              size: 16,
-                              color: subtleText,
-                            ),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {});
-                            },
-                          )
-                        : null,
+                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _searchController,
+                      builder: (context, value, _) {
+                        if (value.text.isEmpty) return const SizedBox.shrink();
+                        return IconButton(
+                          icon: Icon(
+                            PhosphorIconsRegular.x,
+                            size: 16,
+                            color: subtleText,
+                          ),
+                          onPressed: () => _searchController.clear(),
+                        );
+                      },
+                    ),
                     filled: true,
                     fillColor: ZanateColors.surface(isDark),
                     isDense: true,
@@ -396,8 +397,12 @@ class _GifPickerModalState extends State<GifPickerModal> {
 
           // GIFs Grid
           Expanded(
-            child: _filteredGifs.isEmpty
-                ? Center(
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchController,
+              builder: (context, _, _) {
+                final filteredGifs = _filteredGifs;
+                if (filteredGifs.isEmpty) {
+                  return Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -415,8 +420,9 @@ class _GifPickerModalState extends State<GifPickerModal> {
                         ),
                       ],
                     ),
-                  )
-                : GridView.builder(
+                  );
+                }
+                return GridView.builder(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 8,
@@ -428,9 +434,9 @@ class _GifPickerModalState extends State<GifPickerModal> {
                           mainAxisSpacing: 10,
                           childAspectRatio: 1.3,
                         ),
-                    itemCount: _filteredGifs.length,
+                    itemCount: filteredGifs.length,
                     itemBuilder: (ctx, i) {
-                      final gif = _filteredGifs[i];
+                      final gif = filteredGifs[i];
                       return InkWell(
                         onTap: () {
                           widget.onGifSelected(gif.url);
@@ -442,9 +448,10 @@ class _GifPickerModalState extends State<GifPickerModal> {
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              Image.network(
-                                gif.url,
+                              ZanateNetworkImage(
+                                giphyPreviewUrl(gif.url),
                                 fit: BoxFit.cover,
+                                maxPhysicalExtent: 480,
                                 loadingBuilder: (ctx, child, progress) {
                                   if (progress == null) return child;
                                   return Container(
@@ -495,7 +502,9 @@ class _GifPickerModalState extends State<GifPickerModal> {
                         ),
                       );
                     },
-                  ),
+                  );
+              },
+            ),
           ),
         ],
       ),

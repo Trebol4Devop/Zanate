@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../../core/constants/zanate_colors.dart';
 
@@ -38,46 +40,55 @@ class _ZanateShimmerState extends State<ZanateShimmer>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseColor = isDark
-        ? ZanateColors.darkSurfaceSubtle
-        : ZanateColors.subtleBorder;
-    final highlightColor = isDark
-        ? ZanateColors.darkBorder
-        : ZanateColors.surfaceBg;
-
-    return AnimatedBuilder(
-      animation: _controller,
-      child: widget.child,
-      builder: (context, child) {
-        final slide = _controller.value * 2 - 0.5;
-        return ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (bounds) {
-            return LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [baseColor, highlightColor, baseColor],
-              stops: const [0.1, 0.5, 0.9],
-              transform: _SlidingGradientTransform(slide),
-            ).createShader(bounds);
-          },
-          child: child,
-        );
-      },
+    return RepaintBoundary(
+      child: _ZanateShimmerScope(
+        animation: _controller,
+        child: widget.child,
+      ),
     );
   }
 }
 
-class _SlidingGradientTransform extends GradientTransform {
-  final double slidePercent;
+class _ZanateShimmerScope extends InheritedWidget {
+  final Animation<double> animation;
 
-  const _SlidingGradientTransform(this.slidePercent);
+  const _ZanateShimmerScope({
+    required this.animation,
+    required super.child,
+  });
+
+  static Animation<double>? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<_ZanateShimmerScope>()
+        ?.animation;
+  }
 
   @override
-  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
-    return Matrix4.translationValues(bounds.width * slidePercent, 0.0, 0.0);
+  bool updateShouldNotify(covariant _ZanateShimmerScope oldWidget) {
+    return animation != oldWidget.animation;
   }
+}
+
+BoxDecoration _buildShimmerDecoration({
+  required bool isDark,
+  required double progress,
+  BorderRadiusGeometry? borderRadius,
+  BoxShape shape = BoxShape.rectangle,
+}) {
+  final baseColor = isDark
+      ? ZanateColors.darkSurfaceSubtle
+      : ZanateColors.subtleBorder;
+  final highlightColor = isDark
+      ? ZanateColors.darkBorder
+      : ZanateColors.surfaceBg;
+  final pulse = 0.5 - 0.5 * math.cos(progress * 2 * math.pi);
+  final color = Color.lerp(baseColor, highlightColor, pulse) ?? baseColor;
+
+  return BoxDecoration(
+    color: color,
+    shape: shape,
+    borderRadius: borderRadius,
+  );
 }
 
 /// Bloque rectangular reutilizable para esqueletos de carga.
@@ -96,13 +107,33 @@ class SkeletonBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: ZanateColors.pill(isDark),
-        borderRadius: borderRadius,
-      ),
+    final animation = _ZanateShimmerScope.maybeOf(context);
+    if (animation == null) {
+      return Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: ZanateColors.pill(isDark),
+          borderRadius: borderRadius,
+        ),
+      );
+    }
+
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) {
+        return SizedBox(
+          width: width,
+          height: height,
+          child: DecoratedBox(
+            decoration: _buildShimmerDecoration(
+              isDark: isDark,
+              progress: animation.value,
+              borderRadius: borderRadius,
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -116,13 +147,33 @@ class SkeletonCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: ZanateColors.pill(isDark),
-        shape: BoxShape.circle,
-      ),
+    final animation = _ZanateShimmerScope.maybeOf(context);
+    if (animation == null) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: ZanateColors.pill(isDark),
+          shape: BoxShape.circle,
+        ),
+      );
+    }
+
+    return AnimatedBuilder(
+      animation: animation,
+      builder: (context, _) {
+        return SizedBox(
+          width: size,
+          height: size,
+          child: DecoratedBox(
+            decoration: _buildShimmerDecoration(
+              isDark: isDark,
+              progress: animation.value,
+              shape: BoxShape.circle,
+            ),
+          ),
+        );
+      },
     );
   }
 }

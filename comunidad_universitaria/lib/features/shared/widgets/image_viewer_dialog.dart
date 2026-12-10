@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'zanate_images.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
 
@@ -36,8 +37,10 @@ class ImageViewerDialog extends StatelessWidget {
               maxScale: 4.0,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.network(
+                child: ZanateNetworkImage(
                   imageUrl,
+                  logicalWidth: MediaQuery.sizeOf(context).width * 2,
+                  maxPhysicalExtent: 2048,
                   fit: BoxFit.contain,
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) return child;

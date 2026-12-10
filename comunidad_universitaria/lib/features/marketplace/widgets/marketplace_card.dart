@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
@@ -95,6 +96,33 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
     return PhosphorIconsRegular.link;
   }
 
+  Widget _buildCardImage(
+    BuildContext context,
+    MarketplaceItem item,
+    String imgUrl,
+    int index,
+  ) {
+    return InkWell(
+      onTap: () => ImageViewerDialog.show(
+        context,
+        imageUrl: imgUrl,
+        title: '${item.title} (${index + 1}/${item.imageUrls.length})',
+      ),
+      child: ZanateNetworkImage(
+        imgUrl,
+        logicalHeight: 185,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Center(
+          child: Icon(
+            _getCategoryIcon(item.category),
+            size: 48,
+            color: Colors.grey.shade400,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -110,7 +138,7 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
           width: 1.0,
         ),
       ),
-      clipBehavior: Clip.antiAlias,
+      clipBehavior: Clip.hardEdge,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -121,35 +149,20 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                 height: 185,
                 width: double.infinity,
                 color: ZanateColors.surface(isDark),
-                child: item.imageUrls.isNotEmpty
+                child: item.imageUrls.length > 1
                     ? PageView.builder(
                         itemCount: item.imageUrls.length,
                         onPageChanged: (idx) =>
                             setState(() => _currentImageIndex = idx),
-                        itemBuilder: (ctx, i) {
-                          final imgUrl = item.imageUrls[i];
-                          return InkWell(
-                            onTap: () => ImageViewerDialog.show(
-                              context,
-                              imageUrl: imgUrl,
-                              title:
-                                  '${item.title} (${i + 1}/${item.imageUrls.length})',
-                            ),
-                            child: Image.network(
-                              imgUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) =>
-                                  Center(
-                                    child: Icon(
-                                      _getCategoryIcon(item.category),
-                                      size: 48,
-                                      color: Colors.grey.shade400,
-                                    ),
-                                  ),
-                            ),
-                          );
-                        },
+                        itemBuilder: (ctx, i) => _buildCardImage(
+                          context,
+                          item,
+                          item.imageUrls[i],
+                          i,
+                        ),
                       )
+                    : item.imageUrls.isNotEmpty
+                    ? _buildCardImage(context, item, item.imageUrls.first, 0)
                     : Center(
                         child: Icon(
                           _getCategoryIcon(item.category),
@@ -1079,11 +1092,13 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
     );
 
     if (widget.onTap != null) {
-      return InkWell(
-        onTap: widget.onTap,
-        child: cardWidget,
+      return RepaintBoundary(
+        child: InkWell(
+          onTap: widget.onTap,
+          child: cardWidget,
+        ),
       );
     }
-    return cardWidget;
+    return RepaintBoundary(child: cardWidget);
   }
 }

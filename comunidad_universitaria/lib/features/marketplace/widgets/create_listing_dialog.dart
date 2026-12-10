@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../shared/widgets/zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
@@ -804,6 +805,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                               width: 70,
                               height: 70,
                               fit: BoxFit.cover,
+                              cacheWidth: resolveImageCacheExtent(context, 70),
                             ),
                           ),
                         ),
