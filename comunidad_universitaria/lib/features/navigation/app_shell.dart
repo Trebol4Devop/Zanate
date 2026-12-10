@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../shared/widgets/zanate_images.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:google_fonts/google_fonts.dart';
@@ -16,6 +17,7 @@ import '../map/screens/campus_map_screen.dart';
 import '../rules/screens/rules_screen.dart';
 
 class AppShell extends StatefulWidget {
+  final StatefulNavigationShell? navigationShell;
   final String activeAlias;
   final Function(String newAlias) onAliasChanged;
   final VoidCallback onToggleTheme;
@@ -23,6 +25,7 @@ class AppShell extends StatefulWidget {
 
   const AppShell({
     super.key,
+    this.navigationShell,
     required this.activeAlias,
     required this.onAliasChanged,
     required this.onToggleTheme,
@@ -37,7 +40,6 @@ class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
   final ValueNotifier<bool> _showMobileTopBar = ValueNotifier<bool>(true);
   final Set<int> _visitedTabs = {0};
-  static const List<int> _desktopScreenIndices = [0, 2, 3, 1];
 
   final List<FocusNode> _desktopTabFocusNodes = List.generate(
     4,
@@ -53,14 +55,32 @@ class _AppShellState extends State<AppShell> {
     super.dispose();
   }
 
-  void _selectDesktopTab(int tabIndex) {
-    final screenIndex = _desktopScreenIndices[tabIndex];
+  int get _activeNavIndex => widget.navigationShell != null
+      ? widget.navigationShell!.currentIndex
+      : _navigationIndexForScreen(_currentIndex);
+
+  void _selectTab(int navIndex) {
+    _showMobileTopBar.value = true;
+    final shell = widget.navigationShell;
+    if (shell != null) {
+      shell.goBranch(
+        navIndex,
+        initialLocation: navIndex == shell.currentIndex,
+      );
+      return;
+    }
+
+    final screenIndex = _screenIndexForNavigation(navIndex);
     if (_currentIndex != screenIndex || !_visitedTabs.contains(screenIndex)) {
       setState(() {
         _currentIndex = screenIndex;
         _visitedTabs.add(screenIndex);
       });
     }
+  }
+
+  void _selectDesktopTab(int tabIndex) {
+    _selectTab(tabIndex);
     _desktopTabFocusNodes[tabIndex].requestFocus();
   }
 
@@ -372,13 +392,15 @@ class _AppShellState extends State<AppShell> {
                       context: context,
                       removeTop: true,
                       child: RepaintBoundary(
-                        child: _buildIndexedStack(isMobile),
+                        child: widget.navigationShell ?? _buildIndexedStack(isMobile),
                       ),
                     ),
                   ),
                 ],
               )
-            : RepaintBoundary(child: _buildIndexedStack(isMobile)),
+            : RepaintBoundary(
+                child: widget.navigationShell ?? _buildIndexedStack(isMobile),
+              ),
       ),
       floatingActionButton: mobileFab == null
           ? null
@@ -451,8 +473,7 @@ class _AppShellState extends State<AppShell> {
     required IconData activeIcon,
     required IconData inactiveIcon,
   }) {
-    final currentNavIndex = _navigationIndexForScreen(_currentIndex);
-    final isSelected = currentNavIndex == navIndex;
+    final isSelected = _activeNavIndex == navIndex;
     final isDark = widget.isDarkMode;
 
     final activeColor = isDark
@@ -465,14 +486,7 @@ class _AppShellState extends State<AppShell> {
       selected: isSelected,
       button: true,
       child: InkWell(
-        onTap: () {
-          final screenIndex = _screenIndexForNavigation(navIndex);
-          _showMobileTopBar.value = true;
-          setState(() {
-            _currentIndex = screenIndex;
-            _visitedTabs.add(screenIndex);
-          });
-        },
+        onTap: () => _selectTab(navIndex),
         borderRadius: BorderRadius.circular(20),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
@@ -619,7 +633,7 @@ class _AppShellState extends State<AppShell> {
     required IconData activeIcon,
     required IconData inactiveIcon,
   }) {
-    final isSelected = _currentIndex == _desktopScreenIndices[index];
+    final isSelected = _activeNavIndex == index;
     final isDark = widget.isDarkMode;
     final activeColor = ZanateColors.textPrimary(isDark);
     final inactiveColor = ZanateColors.textMuted(isDark);
