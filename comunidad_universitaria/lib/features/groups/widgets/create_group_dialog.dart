@@ -6,6 +6,7 @@ import '../../../core/constants/zanate_colors.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/models/whatsapp_group.dart';
+import '../../../core/services/app_toast_service.dart';
 import '../../../core/services/groups_service.dart';
 import '../../../core/services/publish_cooldown_service.dart';
 import '../../../core/services/storage_service.dart';
@@ -143,16 +144,22 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
           _pendingImage = finalImage;
         });
       }
-    } on StorageUploadException catch (e) {
+    } on StorageUploadException catch (e, stackTrace) {
       if (mounted) {
-        ScaffoldMessenger.of(
+        AppToastService.showFromException(
           context,
-        ).showSnackBar(SnackBar(content: Text(e.message)));
+          e,
+          stackTrace,
+          'CreateGroupDialog._pickImage',
+        );
       }
-    } catch (_) {
+    } catch (e, stackTrace) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo cargar la imagen.')),
+        AppToastService.showFromException(
+          context,
+          e,
+          stackTrace,
+          'CreateGroupDialog._pickImage',
         );
       }
     } finally {
@@ -203,11 +210,11 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     );
     if (cooldownRemaining != null) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              PublishCooldownService.formatCooldownMessage(cooldownRemaining),
-            ),
+        AppToastService.showWarning(
+          context,
+          title: 'Espera un momento',
+          description: PublishCooldownService.formatCooldownMessage(
+            cooldownRemaining,
           ),
         );
       }
@@ -245,9 +252,16 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
       sectionName = 'Comunidad Abierta';
     }
 
+    final validCareerIds = _availableCarreras
+        .map((c) => c['id']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet();
     final carreraToSave =
-        (_selectedCarrera == 'todas' && _selectedFacultad != 'todas')
-        ? '${_selectedFacultad}_todas'
+        (_selectedCarrera == 'todas' ||
+            _selectedCarrera.trim().isEmpty ||
+            _selectedCarrera.endsWith('_todas') ||
+            !validCareerIds.contains(_selectedCarrera))
+        ? 'todas'
         : _selectedCarrera;
 
     try {
@@ -276,28 +290,22 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
         setState(() => _isSubmitting = false);
         if (created != null) {
           widget.onGroupCreated(created);
-          Navigator.of(context).pop();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Grupo estudiantil compartido con éxito.'),
-              backgroundColor: ZanateColors.zanateBlack,
-            ),
+          AppToastService.showSuccess(
+            context,
+            title: 'Grupo compartido',
+            description: 'El enlace ya está disponible para la comunidad.',
           );
+          Navigator.of(context).pop();
         }
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
       if (mounted) {
         setState(() => _isSubmitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              e
-                  .toString()
-                  .replaceAll('Exception: ', '')
-                  .replaceAll('AuthException: ', ''),
-            ),
-            backgroundColor: Colors.red,
-          ),
+        AppToastService.showFromException(
+          context,
+          e,
+          stackTrace,
+          'CreateGroupDialog._submit',
         );
       }
     }
