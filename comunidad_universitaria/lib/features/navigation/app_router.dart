@@ -17,6 +17,9 @@ import 'app_shell.dart';
 
 /// Rutas de nivel superior soportadas por el router declarativo de Zanate.
 abstract final class AppRoutes {
+  static const bool enableMapTab = false;
+  static const bool enableMarketplaceTab = false;
+
   static const String foro = '/foro';
   static const String grupos = '/grupos';
   static const String mapa = '/mapa';
@@ -29,15 +32,15 @@ abstract final class AppRoutes {
   static const List<String> shellOrder = [
     foro,
     grupos,
-    mapa,
-    marketplace,
+    if (enableMapTab) mapa,
+    if (enableMarketplaceTab) marketplace,
   ];
 
   static const Set<String> shellPaths = {
     foro,
     grupos,
-    mapa,
-    marketplace,
+    if (enableMapTab) mapa,
+    if (enableMarketplaceTab) marketplace,
   };
 
   /// Normaliza un destino solicitado y devuelve una ruta de pestaña válida.
@@ -282,39 +285,41 @@ GoRouter createAppRouter({
               ),
             ],
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.mapa,
-                builder: (context, state) {
-                  final scope = AppShellScope.of(context);
-                  return CampusMapScreen(
-                    activeAlias: scope.activeAlias,
-                    onAliasChanged: scope.onAliasChanged,
-                    onToggleTheme: scope.onToggleTheme,
-                  );
-                },
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.marketplace,
-                builder: (context, state) {
-                  final scope = AppShellScope.of(context);
-                  return MarketplaceTheme.wrap(
-                    context,
-                    MarketplaceScreen(
+          if (AppRoutes.enableMapTab)
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.mapa,
+                  builder: (context, state) {
+                    final scope = AppShellScope.of(context);
+                    return CampusMapScreen(
                       activeAlias: scope.activeAlias,
                       onAliasChanged: scope.onAliasChanged,
                       onToggleTheme: scope.onToggleTheme,
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          if (AppRoutes.enableMarketplaceTab)
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppRoutes.marketplace,
+                  builder: (context, state) {
+                    final scope = AppShellScope.of(context);
+                    return MarketplaceTheme.wrap(
+                      context,
+                      MarketplaceScreen(
+                        activeAlias: scope.activeAlias,
+                        onAliasChanged: scope.onAliasChanged,
+                        onToggleTheme: scope.onToggleTheme,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
         ],
       ),
     ],

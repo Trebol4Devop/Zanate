@@ -84,7 +84,7 @@ void main() {
     );
 
     testWidgets(
-      'Abrir /marketplace directamente monta solo MarketplaceScreen',
+      'Abrir /marketplace o /mapa directamente redirige a /foro sin montar MarketplaceScreen ni CampusMapScreen',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -111,17 +111,22 @@ void main() {
 
         expect(
           router.routerDelegate.currentConfiguration.uri.path,
-          AppRoutes.marketplace,
+          AppRoutes.foro,
         );
-        expect(find.byType(MarketplaceScreen), findsOneWidget);
-        expect(find.byType(ForumScreen, skipOffstage: false), findsNothing);
+        expect(find.byType(ForumScreen), findsOneWidget);
+        expect(
+          find.byType(MarketplaceScreen, skipOffstage: false),
+          findsNothing,
+        );
         expect(find.byType(GroupsScreen, skipOffstage: false), findsNothing);
         expect(find.byType(CampusMapScreen, skipOffstage: false), findsNothing);
+        expect(find.bySemanticsLabel('Mapa'), findsNothing);
+        expect(find.bySemanticsLabel('Marketplace'), findsNothing);
       },
     );
 
     testWidgets(
-      'Cambiar de pestaña actualiza la URL y monta perezosamente sin desmontar la anterior',
+      'Cambiar de pestaña actualiza la URL, monta perezosamente y bloquea /mapa y /marketplace',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -147,32 +152,48 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(GroupsScreen), findsOneWidget);
+        expect(find.bySemanticsLabel('Mapa'), findsNothing);
+        expect(find.bySemanticsLabel('Marketplace'), findsNothing);
 
-        await tester.tap(find.bySemanticsLabel('Marketplace'));
+        await tester.tap(find.bySemanticsLabel('Foro'));
         await tester.pumpAndSettle();
 
         expect(
           router.routerDelegate.currentConfiguration.uri.path,
-          AppRoutes.marketplace,
+          AppRoutes.foro,
         );
-        expect(find.byType(MarketplaceScreen), findsOneWidget);
+        expect(find.byType(ForumScreen), findsOneWidget);
         expect(
           find.byType(GroupsScreen, skipOffstage: false),
           findsOneWidget,
         );
-        expect(find.byType(ForumScreen, skipOffstage: false), findsNothing);
+        expect(
+          find.byType(MarketplaceScreen, skipOffstage: false),
+          findsNothing,
+        );
         expect(find.byType(CampusMapScreen, skipOffstage: false), findsNothing);
 
-        // Simular cambio de URL directo (ej. Atrás/Adelante del navegador)
+        // Simular cambio de URL directo a rutas desactivadas (ej. /mapa o /marketplace)
         router.go(AppRoutes.mapa);
         await tester.pumpAndSettle();
 
         expect(
           router.routerDelegate.currentConfiguration.uri.path,
-          AppRoutes.mapa,
+          AppRoutes.foro,
         );
-        expect(find.byType(CampusMapScreen), findsOneWidget);
-        expect(find.byType(ForumScreen, skipOffstage: false), findsNothing);
+        expect(find.byType(CampusMapScreen, skipOffstage: false), findsNothing);
+
+        router.go(AppRoutes.marketplace);
+        await tester.pumpAndSettle();
+
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.foro,
+        );
+        expect(
+          find.byType(MarketplaceScreen, skipOffstage: false),
+          findsNothing,
+        );
       },
     );
 

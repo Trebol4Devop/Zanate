@@ -15,6 +15,7 @@ import '../marketplace/marketplace_theme.dart';
 import '../marketplace/screens/marketplace_screen.dart';
 import '../map/screens/campus_map_screen.dart';
 import '../rules/screens/rules_screen.dart';
+import 'app_router.dart';
 
 class AppShell extends StatefulWidget {
   final StatefulNavigationShell? navigationShell;
@@ -42,7 +43,7 @@ class _AppShellState extends State<AppShell> {
   final Set<int> _visitedTabs = {0};
 
   final List<FocusNode> _desktopTabFocusNodes = List.generate(
-    4,
+    AppRoutes.shellOrder.length,
     (index) => FocusNode(debugLabel: 'Desktop tab $index'),
   );
 
@@ -295,7 +296,9 @@ class _AppShellState extends State<AppShell> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 _buildNavTab(
-                                  index: 0,
+                                  index: AppRoutes.shellOrder.indexOf(
+                                    AppRoutes.foro,
+                                  ),
                                   label: 'Foro',
                                   activeIcon: PhosphorIconsFill.chatsCircle,
                                   inactiveIcon:
@@ -303,28 +306,38 @@ class _AppShellState extends State<AppShell> {
                                 ),
                                 const SizedBox(width: 6),
                                 _buildNavTab(
-                                  index: 1,
+                                  index: AppRoutes.shellOrder.indexOf(
+                                    AppRoutes.grupos,
+                                  ),
                                   label: 'Grupos',
                                   activeIcon: PhosphorIconsFill.usersThree,
                                   inactiveIcon:
                                       PhosphorIconsRegular.usersThree,
                                 ),
-                                const SizedBox(width: 6),
-                                _buildNavTab(
-                                  index: 2,
-                                  label: 'Mapa',
-                                  activeIcon: PhosphorIconsFill.mapTrifold,
-                                  inactiveIcon:
-                                      PhosphorIconsRegular.mapTrifold,
-                                ),
-                                const SizedBox(width: 6),
-                                _buildNavTab(
-                                  index: 3,
-                                  label: 'Marketplace',
-                                  activeIcon: PhosphorIconsFill.shoppingBag,
-                                  inactiveIcon:
-                                      PhosphorIconsRegular.shoppingBag,
-                                ),
+                                if (AppRoutes.enableMapTab) ...[
+                                  const SizedBox(width: 6),
+                                  _buildNavTab(
+                                    index: AppRoutes.shellOrder.indexOf(
+                                      AppRoutes.mapa,
+                                    ),
+                                    label: 'Mapa',
+                                    activeIcon: PhosphorIconsFill.mapTrifold,
+                                    inactiveIcon:
+                                        PhosphorIconsRegular.mapTrifold,
+                                  ),
+                                ],
+                                if (AppRoutes.enableMarketplaceTab) ...[
+                                  const SizedBox(width: 6),
+                                  _buildNavTab(
+                                    index: AppRoutes.shellOrder.indexOf(
+                                      AppRoutes.marketplace,
+                                    ),
+                                    label: 'Marketplace',
+                                    activeIcon: PhosphorIconsFill.shoppingBag,
+                                    inactiveIcon:
+                                        PhosphorIconsRegular.shoppingBag,
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -429,29 +442,33 @@ class _AppShellState extends State<AppShell> {
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _buildBottomNavItem(
-                      navIndex: 0,
+                      navIndex: AppRoutes.shellOrder.indexOf(AppRoutes.foro),
                       label: 'Foro',
                       activeIcon: PhosphorIconsFill.chatsCircle,
                       inactiveIcon: PhosphorIconsRegular.chatsCircle,
                     ),
                     _buildBottomNavItem(
-                      navIndex: 1,
+                      navIndex: AppRoutes.shellOrder.indexOf(AppRoutes.grupos),
                       label: 'Grupos',
                       activeIcon: PhosphorIconsFill.usersThree,
                       inactiveIcon: PhosphorIconsRegular.usersThree,
                     ),
-                    _buildBottomNavItem(
-                      navIndex: 2,
-                      label: 'Mapa',
-                      activeIcon: PhosphorIconsFill.mapTrifold,
-                      inactiveIcon: PhosphorIconsRegular.mapTrifold,
-                    ),
-                    _buildBottomNavItem(
-                      navIndex: 3,
-                      label: 'Marketplace',
-                      activeIcon: PhosphorIconsFill.shoppingBag,
-                      inactiveIcon: PhosphorIconsRegular.shoppingBag,
-                    ),
+                    if (AppRoutes.enableMapTab)
+                      _buildBottomNavItem(
+                        navIndex: AppRoutes.shellOrder.indexOf(AppRoutes.mapa),
+                        label: 'Mapa',
+                        activeIcon: PhosphorIconsFill.mapTrifold,
+                        inactiveIcon: PhosphorIconsRegular.mapTrifold,
+                      ),
+                    if (AppRoutes.enableMarketplaceTab)
+                      _buildBottomNavItem(
+                        navIndex: AppRoutes.shellOrder.indexOf(
+                          AppRoutes.marketplace,
+                        ),
+                        label: 'Marketplace',
+                        activeIcon: PhosphorIconsFill.shoppingBag,
+                        inactiveIcon: PhosphorIconsRegular.shoppingBag,
+                      ),
                   ],
                 ),
               ),
@@ -511,17 +528,28 @@ class _AppShellState extends State<AppShell> {
   }
 
   int _screenIndexForNavigation(int navigationIndex) {
-    return const [0, 2, 3, 1][navigationIndex];
+    if (navigationIndex < 0 || navigationIndex >= AppRoutes.shellOrder.length) {
+      return 0;
+    }
+    return switch (AppRoutes.shellOrder[navigationIndex]) {
+      AppRoutes.foro => 0,
+      AppRoutes.marketplace => 1,
+      AppRoutes.grupos => 2,
+      AppRoutes.mapa => 3,
+      _ => 0,
+    };
   }
 
   int _navigationIndexForScreen(int screenIndex) {
-    return switch (screenIndex) {
-      0 => 0,
-      2 => 1,
-      3 => 2,
-      1 => 3,
-      _ => 0,
+    final route = switch (screenIndex) {
+      0 => AppRoutes.foro,
+      1 => AppRoutes.marketplace,
+      2 => AppRoutes.grupos,
+      3 => AppRoutes.mapa,
+      _ => AppRoutes.foro,
     };
+    final index = AppRoutes.shellOrder.indexOf(route);
+    return index >= 0 ? index : 0;
   }
 
   Widget _buildMobileHeader(ThemeData theme) {
