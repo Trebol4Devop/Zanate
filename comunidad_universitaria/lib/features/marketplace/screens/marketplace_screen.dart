@@ -709,6 +709,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     }
     Navigator.of(
       context,
+      rootNavigator: true,
     ).push(MaterialPageRoute(builder: (_) => const SavedListingsScreen()));
   }
 
@@ -725,6 +726,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     }
     Navigator.of(
       context,
+      rootNavigator: true,
     ).push(MaterialPageRoute(builder: (_) => const MySalesScreen()));
   }
 

@@ -43,6 +43,14 @@ class VerificationGate extends StatelessWidget {
     return scope?.controller;
   }
 
+  /// Provee el [VerificationController] en el árbol sin renderizar [VerificationBanner].
+  static Widget scope({
+    required VerificationController controller,
+    required Widget child,
+  }) {
+    return _VerificationScope(controller: controller, child: child);
+  }
+
   /// Indica si la sesión actual es de invitado o anónima (solo lectura).
   static bool isGuest(BuildContext context) {
     return !SupabaseService.isAuthenticated;
