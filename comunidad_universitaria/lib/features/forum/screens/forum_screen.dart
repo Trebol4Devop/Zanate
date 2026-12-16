@@ -23,6 +23,7 @@ import '../widgets/post_card.dart';
 import '../widgets/post_card_skeleton.dart';
 import 'post_detail_screen.dart';
 import '../../groups/screens/groups_screen.dart';
+import '../../navigation/app_shell.dart';
 import '../../../core/services/profile_service.dart';
 import '../../shared/widgets/auth_modal.dart';
 import '../../shared/widgets/empty_state_widget.dart';
@@ -371,9 +372,7 @@ class _ForumScreenState extends State<ForumScreen> {
     if (!mounted) return;
     if (selectedServer != null) {
       _onSelectServer(selectedServer!);
-      if (_scaffoldKey.currentState?.isDrawerOpen == true) {
-        Navigator.of(context).pop();
-      }
+      _closeDrawerIfOpen();
     }
   }
 
@@ -448,9 +447,7 @@ class _ForumScreenState extends State<ForumScreen> {
         _groupsActiveChannel = channel;
       });
       widget.onChannelChanged?.call(channel);
-      if (_scaffoldKey.currentState?.isDrawerOpen == true) {
-        Navigator.of(context).pop();
-      }
+      _closeDrawerIfOpen();
       return;
     }
 
@@ -463,9 +460,7 @@ class _ForumScreenState extends State<ForumScreen> {
     widget.onChannelChanged?.call(channel);
     _loadPosts();
 
-    if (_scaffoldKey.currentState?.isDrawerOpen == true) {
-      Navigator.of(context).pop();
-    }
+    _closeDrawerIfOpen();
   }
 
   Future<void> _handleToggleLike(Post post) async {
@@ -929,6 +924,76 @@ class _ForumScreenState extends State<ForumScreen> {
     _loadPosts(forceRefresh: true);
   }
 
+  void _openDrawer() {
+    final shellDrawer = AppShellDrawerScope.maybeOf(context);
+    if (shellDrawer != null) {
+      shellDrawer.openDrawer((drawerContext) => _buildMobileDrawer(drawerContext));
+      return;
+    }
+    _scaffoldKey.currentState?.openDrawer();
+  }
+
+  void _closeDrawerIfOpen() {
+    final shellDrawer = AppShellDrawerScope.maybeOf(context);
+    if (shellDrawer != null && shellDrawer.isDrawerOpen()) {
+      shellDrawer.closeDrawer();
+      return;
+    }
+    if (_scaffoldKey.currentState?.isDrawerOpen == true) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Widget _buildMobileDrawer(BuildContext drawerContext) {
+    final isGroups = _activeServer.isGroups;
+    final currentChannel = isGroups ? _groupsActiveChannel : _activeChannel;
+    final currentChannels = isGroups
+        ? ForumChannel.groupsChannelsForSubserver(_activeServer, _faculties)
+        : _channels;
+
+    return Drawer(
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      width: 312,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ForumServerRail(
+            servers: _servers,
+            activeServer: _activeServer,
+            onSelectServer: (srv) {
+              _onSelectServer(srv);
+              _closeDrawerIfOpen();
+            },
+            onAddServer: _onAddServer,
+            showAddButton: false,
+          ),
+          Expanded(
+            child: SafeArea(
+              left: false,
+              right: false,
+              bottom: false,
+              child: ForumChannelSidebar(
+                activeServer: _activeServer,
+                activeChannel: currentChannel,
+                channels: currentChannels,
+                subservers: isGroups ? const [] : _subservers,
+                activeSubserver: _activeSubserver,
+                onSelectSubserver: _onSelectSubserver,
+                onSelectChannel: _onSelectChannel,
+                onAddServer: _addServerFromSidebar,
+                onSearch: _openSearchDialog,
+                hasActiveSearch: _searchQuery.isNotEmpty,
+                activeAlias: widget.activeAlias,
+                onAliasChanged: widget.onAliasChanged,
+                onToggleTheme: widget.onToggleTheme,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -942,6 +1007,11 @@ class _ForumScreenState extends State<ForumScreen> {
     final currentChannels = isGroups
         ? ForumChannel.groupsChannelsForSubserver(_activeServer, _faculties)
         : _channels;
+
+    final shellDrawer = AppShellDrawerScope.maybeOf(context);
+    if (!isDesktopOrTablet && shellDrawer?.isDrawerOpen() == true) {
+      shellDrawer!.notifyDrawerChanged();
+    }
 
     if (isDesktopOrTablet) {
       return Scaffold(
@@ -1004,49 +1074,7 @@ class _ForumScreenState extends State<ForumScreen> {
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: feedBg,
-      drawer: Drawer(
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-        width: 312,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ForumServerRail(
-              servers: _servers,
-              activeServer: _activeServer,
-              onSelectServer: (srv) {
-                _onSelectServer(srv);
-                if (_scaffoldKey.currentState?.isDrawerOpen == true) {
-                  Navigator.of(context).pop();
-                }
-              },
-              onAddServer: _onAddServer,
-              showAddButton: false,
-            ),
-            Expanded(
-              child: SafeArea(
-                left: false,
-                right: false,
-                bottom: false,
-                child: ForumChannelSidebar(
-                  activeServer: _activeServer,
-                  activeChannel: currentChannel,
-                  channels: currentChannels,
-                  subservers: isGroups ? const [] : _subservers,
-                  activeSubserver: _activeSubserver,
-                  onSelectSubserver: _onSelectSubserver,
-                  onSelectChannel: _onSelectChannel,
-                  onAddServer: _addServerFromSidebar,
-                  onSearch: _openSearchDialog,
-                  hasActiveSearch: _searchQuery.isNotEmpty,
-                  activeAlias: widget.activeAlias,
-                  onAliasChanged: widget.onAliasChanged,
-                  onToggleTheme: widget.onToggleTheme,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      drawer: shellDrawer != null ? null : _buildMobileDrawer(context),
       body: SafeArea(
         top: false,
         child: Column(
@@ -1090,7 +1118,7 @@ class _ForumScreenState extends State<ForumScreen> {
       child: Row(
         children: [
           IconButton(
-            onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+            onPressed: _openDrawer,
             icon: PhosphorIcon(
               PhosphorIconsRegular.list,
               size: 22,
@@ -1216,7 +1244,7 @@ class _ForumScreenState extends State<ForumScreen> {
       child: Row(
         children: [
           IconButton(
-            onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+            onPressed: _openDrawer,
             icon: PhosphorIcon(
               PhosphorIconsRegular.list,
               size: 23,
@@ -1260,9 +1288,7 @@ class _ForumScreenState extends State<ForumScreen> {
   }
 
   Future<void> _openSearchDialog() async {
-    if (_scaffoldKey.currentState?.isDrawerOpen == true) {
-      Navigator.of(context).pop();
-    }
+    _closeDrawerIfOpen();
 
     _searchController.text = _searchQuery;
     _searchController.selection = TextSelection.fromPosition(

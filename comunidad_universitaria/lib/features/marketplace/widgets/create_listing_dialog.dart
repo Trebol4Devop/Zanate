@@ -39,7 +39,7 @@ class CreateListingDialog extends StatefulWidget {
     required Function(MarketplaceItem) onListingCreated,
     bool isSponsored = false,
   }) {
-    return Navigator.of(context).push<void>(
+    return Navigator.of(context, rootNavigator: true).push<void>(
       MaterialPageRoute(
         builder: (ctx) => CreateListingDialog(
           activeAlias: activeAlias,

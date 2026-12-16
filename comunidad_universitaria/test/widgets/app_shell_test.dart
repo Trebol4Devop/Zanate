@@ -557,5 +557,81 @@ void main() {
         expect(find.byType(RulesScreen), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'En móvil, la barra de navegación inferior respeta el inset del sistema',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 800);
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = const FakeViewPadding(bottom: 48);
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetPadding();
+        });
+
+        await tester.pumpWidget(buildTestShell(activeAlias: 'Inset Tester'));
+        await tester.pumpAndSettle();
+
+        final foroItemRect = tester.getRect(find.bySemanticsLabel('Foro'));
+        expect(foroItemRect.bottom, lessThanOrEqualTo(800 - 48));
+      },
+    );
+
+    testWidgets(
+      'En móvil, la barra lateral abre en primer plano, respeta el inset nativo y no oculta barras al hacer scroll',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 800);
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = const FakeViewPadding(bottom: 48);
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetPadding();
+        });
+
+        await tester.pumpWidget(buildTestShell(activeAlias: 'Sidebar Tester'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byIcon(PhosphorIconsRegular.list));
+        await tester.pumpAndSettle();
+
+        // El drawer se renderiza en primer plano ocupando toda la altura de la pantalla
+        final drawerRect = tester.getRect(find.byType(Drawer));
+        expect(drawerRect.top, 0);
+        expect(drawerRect.bottom, 800);
+
+        // Los botones inferiores quedan por encima de la barra de navegación nativa
+        const double maxBottom = 800 - 48;
+        expect(
+          tester.getRect(find.byTooltip('Agregar servidor')).bottom,
+          lessThanOrEqualTo(maxBottom),
+        );
+        expect(
+          tester.getRect(find.byTooltip('Buscar en el foro')).bottom,
+          lessThanOrEqualTo(maxBottom),
+        );
+        expect(
+          tester.getRect(find.byTooltip('Configuración y Perfil')).bottom,
+          lessThanOrEqualTo(maxBottom),
+        );
+
+        // Hacer scroll dentro del menú lateral no oculta la barra superior/inferior
+        final sidebarElement = tester.element(find.byTooltip('Agregar servidor'));
+        ScrollUpdateNotification(
+          metrics: FixedScrollMetrics(
+            minScrollExtent: 0,
+            maxScrollExtent: 500,
+            pixels: 120,
+            viewportDimension: 400,
+            axisDirection: AxisDirection.down,
+            devicePixelRatio: 1,
+          ),
+          context: sidebarElement,
+          scrollDelta: 40,
+        ).dispatch(sidebarElement);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Zanate'), findsOneWidget);
+      },
+    );
   });
 }

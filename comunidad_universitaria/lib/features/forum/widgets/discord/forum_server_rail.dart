@@ -54,7 +54,6 @@ class ForumServerRail extends StatelessWidget {
         border: Border(right: BorderSide(color: borderColor, width: 0.8)),
       ),
       child: SafeArea(
-        bottom: false,
         child: Column(
           children: [
             const SizedBox(height: 12),

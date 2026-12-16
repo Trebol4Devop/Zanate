@@ -116,9 +116,11 @@ class _SavedListingsScreenState extends State<SavedListingsScreen> {
           ),
         ),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
+      body: SafeArea(
+        top: false,
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
               onRefresh: _loadSavedItems,
               child: _savedItems.isEmpty
                   ? Center(
@@ -220,6 +222,7 @@ class _SavedListingsScreenState extends State<SavedListingsScreen> {
                       },
                     ),
             ),
+      ),
       ),
     );
   }

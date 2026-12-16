@@ -39,7 +39,7 @@ class CreateGroupDialog extends StatefulWidget {
     String? initialFacultad,
     String? initialCarrera,
   }) {
-    return Navigator.of(context).push<void>(
+    return Navigator.of(context, rootNavigator: true).push<void>(
       MaterialPageRoute(
         builder: (ctx) => CreateGroupDialog(
           activeAlias: activeAlias,

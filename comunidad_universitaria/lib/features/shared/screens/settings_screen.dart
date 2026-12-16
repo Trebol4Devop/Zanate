@@ -29,13 +29,31 @@ class SettingsScreen extends StatefulWidget {
     required Function(String newAlias) onAliasChanged,
     VoidCallback? onToggleTheme,
   }) {
-    return Navigator.of(context).push(
+    final verificationController = VerificationGate.maybeOf(context);
+    final sessionController = SessionController.maybeOf(context);
+
+    return Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
-        builder: (_) => SettingsScreen(
-          activeAlias: activeAlias,
-          onAliasChanged: onAliasChanged,
-          onToggleTheme: onToggleTheme,
-        ),
+        builder: (_) {
+          Widget child = SettingsScreen(
+            activeAlias: activeAlias,
+            onAliasChanged: onAliasChanged,
+            onToggleTheme: onToggleTheme,
+          );
+          if (verificationController != null) {
+            child = VerificationGate.scope(
+              controller: verificationController,
+              child: child,
+            );
+          }
+          if (sessionController != null) {
+            child = SessionScope(
+              controller: sessionController,
+              child: child,
+            );
+          }
+          return child;
+        },
       ),
     );
   }
@@ -133,7 +151,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       backgroundColor: ZanateColors.bg(isDark),
       body: SafeArea(
-        bottom: false,
         child: Column(
           children: [
             Container(
