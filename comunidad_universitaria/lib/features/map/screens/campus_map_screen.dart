@@ -355,6 +355,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Column(
           children: [
             if (!_isOnline)
@@ -532,12 +533,19 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
               _buildRouteBannerOverlay(mapTheme),
 
               // Draggable Bottom Sheet con Directorio de Edificios y Puntos
-              DraggableScrollableSheet(
-                initialChildSize: 0.34,
-                minChildSize: 0.14,
-                maxChildSize: 0.92,
-                snap: true,
-                builder: (context, scrollController) {
+              Builder(
+                builder: (context) {
+                  final bottomInset = MediaQuery.paddingOf(context).bottom;
+                  final screenHeight = MediaQuery.sizeOf(context).height;
+                  final minSheetSize = screenHeight > 0
+                      ? ((bottomInset + 64) / screenHeight).clamp(0.14, 0.30)
+                      : 0.14;
+                  return DraggableScrollableSheet(
+                    initialChildSize: minSheetSize > 0.34 ? minSheetSize : 0.34,
+                    minChildSize: minSheetSize,
+                    maxChildSize: 0.92,
+                    snap: true,
+                    builder: (context, scrollController) {
                   return Container(
                     decoration: BoxDecoration(
                       color: ZanateColors.bg(isDark),
@@ -588,7 +596,12 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
                           ),
                         ),
                         SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(20, 2, 20, 12),
+                          padding: EdgeInsets.fromLTRB(
+                            20,
+                            2,
+                            20,
+                            12 + MediaQuery.paddingOf(context).bottom,
+                          ),
                           sliver: SliverList(
                             delegate: SliverChildBuilderDelegate(
                               (context, index) {
@@ -605,6 +618,8 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
                       ],
                     ),
                   );
+                },
+              );
                 },
               ),
             ],
