@@ -133,7 +133,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       backgroundColor: ZanateColors.bg(isDark),
       body: SafeArea(
-        bottom: false,
         child: Column(
           children: [
             Container(

@@ -238,9 +238,11 @@ class _MySalesScreenState extends State<MySalesScreen> {
           ),
         ),
       ),
-      body: _isLoadingAll
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
+      body: SafeArea(
+        top: false,
+        child: _isLoadingAll
+            ? const Center(child: CircularProgressIndicator())
+            : RefreshIndicator(
               onRefresh: _loadData,
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -339,6 +341,7 @@ class _MySalesScreenState extends State<MySalesScreen> {
                 },
               ),
             ),
+      ),
       ),
     );
   }
