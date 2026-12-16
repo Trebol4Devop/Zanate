@@ -16,6 +16,31 @@ import '../marketplace/screens/marketplace_screen.dart';
 import '../map/screens/campus_map_screen.dart';
 import '../rules/screens/rules_screen.dart';
 
+/// Permite que las pantallas hijas abran un `Drawer` en el `Scaffold` raíz de
+/// `AppShell`, manteniéndolo en primer plano sobre la cabecera y la navbar.
+class AppShellDrawerScope extends InheritedWidget {
+  final void Function(WidgetBuilder builder) openDrawer;
+  final VoidCallback closeDrawer;
+  final VoidCallback notifyDrawerChanged;
+  final bool Function() isDrawerOpen;
+
+  const AppShellDrawerScope({
+    super.key,
+    required this.openDrawer,
+    required this.closeDrawer,
+    required this.notifyDrawerChanged,
+    required this.isDrawerOpen,
+    required super.child,
+  });
+
+  static AppShellDrawerScope? maybeOf(BuildContext context) {
+    return context.dependOnInheritedWidgetOfExactType<AppShellDrawerScope>();
+  }
+
+  @override
+  bool updateShouldNotify(AppShellDrawerScope oldWidget) => false;
+}
+
 class AppShell extends StatefulWidget {
   final StatefulNavigationShell? navigationShell;
   final String activeAlias;
@@ -38,8 +63,12 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ValueNotifier<bool> _showMobileTopBar = ValueNotifier<bool>(true);
+  final ValueNotifier<int> _drawerTick = ValueNotifier<int>(0);
   final Set<int> _visitedTabs = {0};
+  WidgetBuilder? _mobileDrawerBuilder;
+  bool _isMobileDrawerOpen = false;
 
   final List<FocusNode> _desktopTabFocusNodes = List.generate(
     4,
@@ -49,6 +78,7 @@ class _AppShellState extends State<AppShell> {
   @override
   void dispose() {
     _showMobileTopBar.dispose();
+    _drawerTick.dispose();
     for (final focusNode in _desktopTabFocusNodes) {
       focusNode.dispose();
     }
@@ -59,8 +89,38 @@ class _AppShellState extends State<AppShell> {
       ? widget.navigationShell!.currentIndex
       : _navigationIndexForScreen(_currentIndex);
 
+  void _openMobileDrawer(WidgetBuilder builder) {
+    setState(() {
+      _mobileDrawerBuilder = builder;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _scaffoldKey.currentState?.openDrawer();
+      }
+    });
+  }
+
+  void _closeMobileDrawer() {
+    if (_scaffoldKey.currentState?.isDrawerOpen == true) {
+      _scaffoldKey.currentState?.closeDrawer();
+    }
+  }
+
+  void _notifyMobileDrawerChanged() {
+    if (!_isMobileDrawerOpen) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isMobileDrawerOpen) {
+        _drawerTick.value++;
+      }
+    });
+  }
+
+  bool _isMobileDrawerCurrentlyOpen() =>
+      _scaffoldKey.currentState?.isDrawerOpen == true;
+
   void _selectTab(int navIndex) {
     _showMobileTopBar.value = true;
+    _closeMobileDrawer();
     final shell = widget.navigationShell;
     if (shell != null) {
       shell.goBranch(
@@ -259,7 +319,23 @@ class _AppShellState extends State<AppShell> {
     final mobileFab = isMobile ? _buildContextualFloatingActionButton() : null;
 
     return Scaffold(
+      key: _scaffoldKey,
       extendBody: isMobile,
+      drawer: isMobile && _mobileDrawerBuilder != null
+          ? ValueListenableBuilder<int>(
+              valueListenable: _drawerTick,
+              builder: (drawerContext, _, _) =>
+                  _mobileDrawerBuilder!(drawerContext),
+            )
+          : null,
+      onDrawerChanged: (isOpen) {
+        _isMobileDrawerOpen = isOpen;
+        if (!isOpen && _mobileDrawerBuilder != null && mounted) {
+          setState(() {
+            _mobileDrawerBuilder = null;
+          });
+        }
+      },
       appBar: isMobile
           ? null
           : AppBar(
@@ -335,9 +411,14 @@ class _AppShellState extends State<AppShell> {
                 ],
               ),
             ),
-      body: NotificationListener<ScrollNotification>(
-        onNotification: (notification) {
-          if (!isMobile) return false;
+      body: AppShellDrawerScope(
+        openDrawer: _openMobileDrawer,
+        closeDrawer: _closeMobileDrawer,
+        notifyDrawerChanged: _notifyMobileDrawerChanged,
+        isDrawerOpen: _isMobileDrawerCurrentlyOpen,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            if (!isMobile || _isMobileDrawerOpen) return false;
           if (notification.metrics.axis != Axis.vertical) return false;
 
           if (notification is ScrollUpdateNotification) {
@@ -388,12 +469,25 @@ class _AppShellState extends State<AppShell> {
                     ),
                   ),
                   Expanded(
-                    child: MediaQuery.removePadding(
-                      context: context,
-                      removeTop: true,
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _showMobileTopBar,
                       child: RepaintBoundary(
                         child: widget.navigationShell ?? _buildIndexedStack(isMobile),
                       ),
+                      builder: (context, showBars, child) {
+                        final mq = MediaQuery.of(context).removePadding(
+                          removeTop: true,
+                        );
+                        return MediaQuery(
+                          data: mq.copyWith(
+                            padding: mq.padding.copyWith(
+                              bottom:
+                                  mq.padding.bottom + (showBars ? 60.0 : 0.0),
+                            ),
+                          ),
+                          child: child!,
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -401,6 +495,7 @@ class _AppShellState extends State<AppShell> {
             : RepaintBoundary(
                 child: widget.navigationShell ?? _buildIndexedStack(isMobile),
               ),
+        ),
       ),
       floatingActionButton: mobileFab == null
           ? null
@@ -415,7 +510,6 @@ class _AppShellState extends State<AppShell> {
           : ValueListenableBuilder<bool>(
               valueListenable: _showMobileTopBar,
               child: Container(
-                height: 60,
                 decoration: BoxDecoration(
                   color: ZanateColors.card(widget.isDarkMode),
                   border: Border(
@@ -425,34 +519,40 @@ class _AppShellState extends State<AppShell> {
                     ),
                   ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _buildBottomNavItem(
-                      navIndex: 0,
-                      label: 'Foro',
-                      activeIcon: PhosphorIconsFill.chatsCircle,
-                      inactiveIcon: PhosphorIconsRegular.chatsCircle,
+                child: SafeArea(
+                  top: false,
+                  child: SizedBox(
+                    height: 60,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildBottomNavItem(
+                          navIndex: 0,
+                          label: 'Foro',
+                          activeIcon: PhosphorIconsFill.chatsCircle,
+                          inactiveIcon: PhosphorIconsRegular.chatsCircle,
+                        ),
+                        _buildBottomNavItem(
+                          navIndex: 1,
+                          label: 'Grupos',
+                          activeIcon: PhosphorIconsFill.usersThree,
+                          inactiveIcon: PhosphorIconsRegular.usersThree,
+                        ),
+                        _buildBottomNavItem(
+                          navIndex: 2,
+                          label: 'Mapa',
+                          activeIcon: PhosphorIconsFill.mapTrifold,
+                          inactiveIcon: PhosphorIconsRegular.mapTrifold,
+                        ),
+                        _buildBottomNavItem(
+                          navIndex: 3,
+                          label: 'Marketplace',
+                          activeIcon: PhosphorIconsFill.shoppingBag,
+                          inactiveIcon: PhosphorIconsRegular.shoppingBag,
+                        ),
+                      ],
                     ),
-                    _buildBottomNavItem(
-                      navIndex: 1,
-                      label: 'Grupos',
-                      activeIcon: PhosphorIconsFill.usersThree,
-                      inactiveIcon: PhosphorIconsRegular.usersThree,
-                    ),
-                    _buildBottomNavItem(
-                      navIndex: 2,
-                      label: 'Mapa',
-                      activeIcon: PhosphorIconsFill.mapTrifold,
-                      inactiveIcon: PhosphorIconsRegular.mapTrifold,
-                    ),
-                    _buildBottomNavItem(
-                      navIndex: 3,
-                      label: 'Marketplace',
-                      activeIcon: PhosphorIconsFill.shoppingBag,
-                      inactiveIcon: PhosphorIconsRegular.shoppingBag,
-                    ),
-                  ],
+                  ),
                 ),
               ),
               builder: (context, showBars, child) {

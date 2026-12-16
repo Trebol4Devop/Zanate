@@ -200,8 +200,11 @@ class ForumChannelSidebar extends StatelessWidget {
         color: ZanateColors.bg(isDark),
         border: Border(top: BorderSide(color: borderColor, width: 0.8)),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      child: Row(
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          child: Row(
         children: [
           Expanded(
             child: Tooltip(
@@ -279,6 +282,8 @@ class ForumChannelSidebar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+        ),
       ),
     );
   }
