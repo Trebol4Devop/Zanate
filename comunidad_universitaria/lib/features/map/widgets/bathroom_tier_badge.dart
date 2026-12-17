@@ -30,7 +30,6 @@ class BathroomTierBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: tierColor.withValues(alpha: 0.14),
           borderRadius: BorderRadius.circular(10.0),
-          border: Border.all(color: tierColor.withValues(alpha: 0.4), width: 1.0),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -66,10 +65,6 @@ class BathroomTierBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(14.0),
-        border: Border.all(
-          color: tierColor.withValues(alpha: 0.45),
-          width: 1.2,
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,10 +119,6 @@ class BathroomTierBadge extends StatelessWidget {
           ),
           if (tagsSummary.isNotEmpty) ...[
             const SizedBox(height: 10.0),
-            Divider(
-              height: 1.0,
-              color: ZanateColors.border(isDark),
-            ),
             const SizedBox(height: 8.0),
             Wrap(
               spacing: 6.0,
@@ -149,9 +140,7 @@ class BathroomTierBadge extends StatelessWidget {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  side: BorderSide(
-                    color: ZanateColors.border(isDark),
-                  ),
+                  side: BorderSide.none,
                 );
               }).toList(),
             ),
