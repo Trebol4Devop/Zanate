@@ -5,6 +5,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/config/support_config.dart';
 import '../../../core/constants/zanate_colors.dart';
+import '../../shared/widgets/zanate_ui.dart';
 import '../../../core/services/supabase_service.dart';
 import '../utils/verification_validators.dart';
 
@@ -151,22 +152,14 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
     final textMuted = ZanateColors.textMuted(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final focusColor = ZanateColors.focusBorder(isDark);
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: borderColor, width: 1.2),
-    );
-    final focusedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: focusColor, width: 1.6),
+      borderSide: BorderSide.none,
     );
     final errorBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(
-        color: isDark ? const Color(0xFFF87171) : const Color(0xFFEF4444),
-        width: 1.2,
-      ),
+      borderSide: BorderSide.none,
     );
     InputDecoration zanateInput({
       required String labelText,
@@ -200,7 +193,7 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
         hintStyle: TextStyle(fontSize: 13.5, color: textMuted),
         border: inputBorder,
         enabledBorder: inputBorder,
-        focusedBorder: focusedBorder,
+        focusedBorder: inputBorder,
         errorBorder: errorBorder,
         focusedErrorBorder: errorBorder,
       );
@@ -238,15 +231,6 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  'Escríbenos si no tienes correo institucional o falló la verificación.',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    height: 1.4,
-                    color: textSecondary,
-                  ),
-                ),
                 const SizedBox(height: 18),
 
                 if (_accountEmail != null) ...[
@@ -258,7 +242,6 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
                     decoration: BoxDecoration(
                       color: ZanateColors.surface(isDark),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: borderColor),
                     ),
                     child: Row(
                       children: [
@@ -284,26 +267,18 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
                   const SizedBox(height: 16),
                 ],
 
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedReason,
-                  isExpanded: true,
-                  itemHeight: null,
-                  dropdownColor: ZanateColors.card(isDark),
-                  borderRadius: BorderRadius.circular(14),
-                  style: TextStyle(color: textPrimary, fontSize: 14),
-                  decoration: zanateInput(
-                    labelText: 'Motivo de contacto',
-                    prefixIcon: Icon(
-                      PhosphorIconsRegular.question,
-                      color: textSecondary,
-                    ),
-                  ),
-                  items: [
+                ZanateSelectorField<String>(
+                  labelText: 'Motivo de contacto',
+                  prefixIcon: PhosphorIconsRegular.question,
+                  value: _selectedReason,
+                  options: [
                     for (final reason in _reasons)
-                      DropdownMenuItem(value: reason, child: Text(reason)),
+                      ZanateSelectorOption<String>(
+                        value: reason,
+                        label: reason,
+                      ),
                   ],
                   onChanged: (value) {
-                    if (value == null) return;
                     setState(() => _selectedReason = value);
                   },
                 ),
@@ -317,8 +292,8 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
                   textCapitalization: TextCapitalization.sentences,
                   style: TextStyle(color: textPrimary),
                   decoration: zanateInput(
-                    labelText: 'Detalle (opcional)',
-                    hintText: 'Cuéntanos qué pasó o qué error viste.',
+                    labelText: 'Detalle',
+                    hintText: 'Cuéntanos qué pasó.',
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -331,7 +306,7 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
                   maxLength: 9,
                   style: TextStyle(color: textPrimary),
                   decoration: zanateInput(
-                    labelText: 'Carné USAC (opcional)',
+                    labelText: 'Carné USAC',
                     hintText: 'Ej. 202012345',
                     prefixIcon: Icon(
                       PhosphorIconsRegular.identificationCard,
@@ -370,7 +345,7 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
                         )
                       : const Icon(PhosphorIconsBold.envelopeSimple, size: 19),
                   label: const Text(
-                    'Enviar correo a soporte',
+                    'Enviar a soporte',
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
