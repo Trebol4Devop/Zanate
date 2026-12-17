@@ -93,9 +93,9 @@ void main() {
         );
         expect(find.text('Reintentar'), findsOneWidget);
 
-        // Botón FAB de publicar
+        // Botón de publicar
         expect(
-          find.widgetWithText(FloatingActionButton, 'Publicar Anuncio'),
+          find.byTooltip('Publicar Anuncio'),
           findsOneWidget,
         );
       },
@@ -116,8 +116,8 @@ void main() {
           findsOneWidget,
         );
 
-        // En desktop conserva botón 'Publicar Anuncio' en el banner además del botón 'Buscar'
-        expect(find.text('Publicar Anuncio'), findsWidgets);
+        // En desktop conserva botón 'Publicar Anuncio' en la barra lateral además del botón 'Buscar'
+        expect(find.byTooltip('Publicar Anuncio'), findsOneWidget);
         expect(find.text('Buscar'), findsOneWidget);
         expect(find.text('Más recientes'), findsOneWidget);
 
@@ -209,11 +209,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Tap en el FAB de publicar anuncio
-        final fabFinder = find.byType(FloatingActionButton);
-        expect(fabFinder, findsOneWidget);
+        // Tap en el botón de publicar anuncio
+        final publishFinder = find.byTooltip('Publicar Anuncio');
+        expect(publishFinder, findsOneWidget);
 
-        await tester.tap(fabFinder);
+        await tester.tap(publishFinder);
         await tester.pumpAndSettle();
 
         // Sin un verificador real, no se abre el formulario ni se afirma que
