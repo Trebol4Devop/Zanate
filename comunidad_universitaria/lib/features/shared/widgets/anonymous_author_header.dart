@@ -106,7 +106,6 @@ class AnonymousAuthorHeader extends StatelessWidget {
       decoration: BoxDecoration(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: ZanateColors.border(isDark)),
       ),
       child: Text(
         'Tú',

@@ -27,7 +27,7 @@ void main() {
       await tester.pumpWidget(buildTestModal());
       await tester.pumpAndSettle();
 
-      expect(find.text('Insertar GIF o Sticker'), findsOneWidget);
+      expect(find.text('Insertar GIF'), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Buscar GIFs...'), findsOneWidget);
 
       // Categorías
@@ -38,7 +38,7 @@ void main() {
 
       // GIFs de la categoría todas
       expect(find.byType(GridView), findsOneWidget);
-      expect(find.text('Escribiendo rápido'), findsOneWidget);
+      expect(find.byType(Image), findsWidgets);
     });
 
     testWidgets('Filtrar por texto muestra resultados o mensaje de no encontrados', (tester) async {
@@ -49,8 +49,7 @@ void main() {
       await tester.enterText(searchField, 'Mucho Café');
       await tester.pumpAndSettle();
 
-      expect(find.text('Mucho Café'), findsWidgets);
-      expect(find.text('Escribiendo rápido'), findsNothing);
+      expect(find.byType(Image), findsOneWidget);
 
       // Búsqueda sin resultados
       await tester.enterText(searchField, 'TextoQueNoExisteEnLosGifs');

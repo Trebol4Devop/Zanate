@@ -62,11 +62,6 @@ class ForumChannelSidebar extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             alignment: Alignment.centerLeft,
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: borderColor, width: 0.8),
-              ),
-            ),
             child: Row(
               children: [
                 if (activeServer.resolvedLogoAsset != null) ...[
@@ -78,10 +73,6 @@ class ForumChannelSidebar extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: ZanateColors.surface(isDark),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: ZanateColors.border(isDark),
-                        width: 1,
-                      ),
                     ),
                     child: Image.asset(
                       activeServer.resolvedLogoAsset!,
@@ -194,10 +185,7 @@ class ForumChannelSidebar extends StatelessWidget {
     final muted = ZanateColors.textMuted(isDark);
 
     return Container(
-      decoration: BoxDecoration(
-        color: ZanateColors.bg(isDark),
-        border: Border(top: BorderSide(color: borderColor, width: 0.8)),
-      ),
+      color: ZanateColors.bg(isDark),
       child: SafeArea(
         top: false,
         child: Padding(

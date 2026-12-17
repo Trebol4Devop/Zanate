@@ -87,10 +87,6 @@ class _UserAvatarCircleState extends State<UserAvatarCircle> {
       decoration: BoxDecoration(
         color: bgColor,
         shape: BoxShape.circle,
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.24),
-          width: 1.0,
-        ),
       ),
       child: Center(
         child: Icon(

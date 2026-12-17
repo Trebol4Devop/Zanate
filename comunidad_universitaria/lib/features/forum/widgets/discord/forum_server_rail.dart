@@ -10,6 +10,7 @@ class ForumServerRail extends StatelessWidget {
   final ForumServer activeServer;
   final Function(ForumServer) onSelectServer;
   final Function(ForumServer) onAddServer;
+  final Function(ForumServer)? onRemoveServer;
   final bool showAddButton;
 
   const ForumServerRail({
@@ -18,6 +19,7 @@ class ForumServerRail extends StatelessWidget {
     required this.activeServer,
     required this.onSelectServer,
     required this.onAddServer,
+    this.onRemoveServer,
     this.showAddButton = true,
   });
 
@@ -25,6 +27,11 @@ class ForumServerRail extends StatelessWidget {
     ForumServer? selectedServer;
     await ForumCarreraPickerDialog.show(
       context,
+      existingServerIds: servers.map((s) => s.id).toSet(),
+      addedServers: servers
+          .where((s) => s.id != 'general' && !s.isGroups && s.id != 'todas')
+          .toList(),
+      onServerRemoved: onRemoveServer,
       onServerSelected: (server) {
         selectedServer = server;
         onAddServer(server);
@@ -37,7 +44,6 @@ class ForumServerRail extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final railBackground = isDark ? ZanateColors.darkBg : ZanateColors.surfaceBg;
-    final borderColor = ZanateColors.border(isDark);
 
     final visibleServers = <ForumServer>[];
     for (final server in servers) {
@@ -49,10 +55,7 @@ class ForumServerRail extends StatelessWidget {
 
     return Container(
       width: 68,
-      decoration: BoxDecoration(
-        color: railBackground,
-        border: Border(right: BorderSide(color: borderColor, width: 0.8)),
-      ),
+      color: railBackground,
       child: SafeArea(
         child: Column(
           children: [
@@ -84,11 +87,7 @@ class ForumServerRail extends StatelessWidget {
                       child: InkWell(
                         onTap: () => _addServer(context),
                         borderRadius: BorderRadius.circular(16),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: borderColor, width: 0.8),
-                          ),
+                        child: Center(
                           child: PhosphorIcon(
                             PhosphorIconsRegular.plus,
                             size: 20,
@@ -173,12 +172,10 @@ class _ServerButton extends StatelessWidget {
                     color: containerBg,
                     // Activo se expande a forma ligeramente más cuadrada (14px), inactivo más redondeado (20px)
                     borderRadius: BorderRadius.circular(isSelected ? 14 : 20),
-                    border: hasLogo
+                    border: hasLogo && isSelected
                         ? Border.all(
-                            color: isSelected
-                                ? activeBg
-                                : ZanateColors.border(isDark),
-                            width: isSelected ? 2 : 1,
+                            color: activeBg,
+                            width: 2,
                           )
                         : null,
                     boxShadow: isSelected

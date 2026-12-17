@@ -31,7 +31,6 @@ class PopularServersSidebar extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     final bgColor = isDark ? ZanateColors.darkBg : ZanateColors.surfaceBg;
-    final borderColor = ZanateColors.border(isDark);
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,10 +39,7 @@ class PopularServersSidebar extends StatelessWidget {
         Container(
           height: 56,
           padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: ZanateColors.card(isDark),
-            border: Border(bottom: BorderSide(color: borderColor, width: 1.0)),
-          ),
+          color: ZanateColors.card(isDark),
           child: Row(
             children: [
               PhosphorIcon(
@@ -147,10 +143,7 @@ class PopularServersSidebar extends StatelessWidget {
 
     return Container(
       width: 250,
-      decoration: BoxDecoration(
-        color: bgColor,
-        border: Border(left: BorderSide(color: borderColor, width: 1)),
-      ),
+      color: bgColor,
       child: content,
     );
   }
@@ -178,10 +171,7 @@ class PopularServersSidebar extends StatelessWidget {
                 : ZanateColors.zanateBlack,
             width: 1.2,
           )
-        : Border.all(
-            color: ZanateColors.border(isDark),
-            width: 1.0,
-          );
+        : null;
 
     return Material(
       color: Colors.transparent,
@@ -226,13 +216,6 @@ class PopularServersSidebar extends StatelessWidget {
                       : _readableServerColor(item.server.color, isDark)
                           .withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: item.server.resolvedLogoAsset != null
-                        ? ZanateColors.border(isDark)
-                        : _readableServerColor(item.server.color, isDark)
-                            .withValues(alpha: 0.25),
-                    width: 1,
-                  ),
                 ),
                 child: item.server.resolvedLogoAsset != null
                     ? Padding(

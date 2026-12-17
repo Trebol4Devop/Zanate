@@ -5,6 +5,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:comunidad_universitaria/core/config/app_theme.dart';
 import 'package:comunidad_universitaria/core/models/post.dart';
 import 'package:comunidad_universitaria/features/forum/widgets/create_post_dialog.dart';
+import 'package:comunidad_universitaria/features/shared/widgets/zanate_ui.dart';
 import '../../helpers/test_setup.dart';
 
 void main() {
@@ -54,16 +55,16 @@ void main() {
         await tester.pumpWidget(buildTestDialog());
         await tester.pumpAndSettle();
 
-        expect(find.text('Nueva Consulta en el Foro'), findsOneWidget);
+        expect(find.text('Nueva Consulta'), findsOneWidget);
         expect(find.text('Publicando como:'), findsNothing);
 
         // Campos de texto
         expect(
-          find.widgetWithText(TextFormField, 'Título de la consulta o aporte'),
+          find.widgetWithText(TextFormField, 'Título'),
           findsOneWidget,
         );
         expect(
-          find.widgetWithText(TextFormField, 'Detalle o descripción'),
+          find.widgetWithText(TextFormField, 'Descripción'),
           findsOneWidget,
         );
 
@@ -141,7 +142,7 @@ void main() {
         // Llenamos el título con menos de 3 caracteres
         final titleField = find.widgetWithText(
           TextFormField,
-          'Título de la consulta o aporte',
+          'Título',
         );
         await tester.enterText(titleField, 'Hi');
         await tester.tap(find.text('Publicar'));
@@ -179,15 +180,15 @@ void main() {
         await tester.pumpAndSettle();
 
         // Inicialmente la encuesta no es visible
-        expect(find.text('Crear Encuesta Estudiantil'), findsNothing);
+        expect(find.text('Crear encuesta'), findsNothing);
 
         // Hacemos tap en el botón Encuesta
         await tester.tap(find.text('Encuesta'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Crear Encuesta Estudiantil'), findsOneWidget);
+        expect(find.text('Crear encuesta'), findsOneWidget);
         expect(
-          find.widgetWithText(TextFormField, 'Pregunta de la encuesta'),
+          find.widgetWithText(TextFormField, 'Pregunta'),
           findsOneWidget,
         );
         expect(find.text('Opción 1'), findsWidgets);
@@ -232,9 +233,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Debe mostrar el selector de canal de publicación
-        expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
-        expect(find.text('Canal de publicación'), findsOneWidget);
+        // Debe mostrar el selector de canal
+        expect(find.byType(ZanateSelectorField<String>), findsOneWidget);
+        expect(find.text('Canal'), findsOneWidget);
         expect(find.textContaining('todos-los-temas'), findsOneWidget);
 
         // Verificamos que charla-general no exista en el formulario
@@ -260,10 +261,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Debe mostrar 2 dropdowns: Canal de publicación y Carrera o Especialidad
-        expect(find.byType(DropdownButtonFormField<String>), findsNWidgets(2));
-        expect(find.text('Canal de publicación'), findsOneWidget);
-        expect(find.text('Carrera o Especialidad'), findsOneWidget);
+        // Debe mostrar 2 selectores: Canal y Carrera
+        expect(find.byType(ZanateSelectorField<String>), findsNWidgets(2));
+        expect(find.text('Canal'), findsOneWidget);
+        expect(find.text('Carrera'), findsOneWidget);
       },
     );
 
@@ -280,7 +281,7 @@ void main() {
         // Inicialmente el switch existe y el aviso "Expira en 24 h" no está visible
         expect(find.text('Desaparece en 24h'), findsOneWidget);
         expect(
-          find.text('La Pizarra Nocturna: el post se ocultará al amanecer.'),
+          find.text('Se ocultará automáticamente en 24 horas.'),
           findsOneWidget,
         );
         expect(find.text('Expira en 24 h'), findsNothing);

@@ -49,9 +49,6 @@ class CommentItemWidget extends StatelessWidget {
                   ? ZanateColors.card(isDark)
                   : ZanateColors.surface(isDark),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: ZanateColors.border(isDark),
-              ),
             ),
             padding: const EdgeInsets.all(12),
             child: Column(

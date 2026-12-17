@@ -22,9 +22,9 @@ import '../widgets/create_post_dialog.dart';
 import '../../legal/widgets/terms_consent_modal.dart';
 import '../../../core/services/profile_service.dart';
 import '../../shared/widgets/auth_modal.dart';
-import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/gif_picker_modal.dart';
 import '../../shared/widgets/report_dialog.dart';
+import '../../shared/widgets/skeleton_widgets.dart';
 import '../../shared/widgets/user_avatar_circle.dart';
 import '../widgets/discord/discord_media_attachment.dart';
 import '../widgets/discord/discord_video_attachment.dart';
@@ -378,7 +378,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         backgroundColor: ZanateColors.card(isDark),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: ZanateColors.border(isDark)),
         ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -560,7 +559,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     final secondaryTextColor = ZanateColors.textMuted(isDark);
     final panelColor = ZanateColors.card(isDark);
     final panelSurface = ZanateColors.surface(isDark);
-    final panelBorder = ZanateColors.border(isDark);
 
     return Scaffold(
       backgroundColor: ZanateColors.bg(isDark),
@@ -568,19 +566,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         backgroundColor: panelColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: true,
-        title: Text(
-          'Publicación',
-          style: GoogleFonts.outfit(
-            fontSize: 17.5,
-            fontWeight: FontWeight.w700,
-            color: primaryTextColor,
-          ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: panelBorder, height: 1.0),
-        ),
         leading: IconButton(
           tooltip: 'Volver',
           icon: PhosphorIcon(
@@ -611,7 +596,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             elevation: 2,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
-              side: BorderSide(color: panelBorder),
             ),
             icon: PhosphorIcon(
               PhosphorIconsRegular.dotsThreeVertical,
@@ -620,12 +604,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             ),
             onSelected: (value) {
               switch (value) {
-                case 'quote':
-                  _handleQuotePost();
-                  break;
-                case 'share':
-                  _handleShare();
-                  break;
                 case 'report':
                   ReportDialog.show(
                     context,
@@ -655,40 +633,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               }
             },
             itemBuilder: (ctx) => [
-              PopupMenuItem(
-                value: 'quote',
-                child: Row(
-                  children: [
-                    PhosphorIcon(
-                      PhosphorIconsRegular.repeat,
-                      size: 18,
-                      color: primaryTextColor,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      'Citar publicación',
-                      style: TextStyle(color: primaryTextColor),
-                    ),
-                  ],
-                ),
-              ),
-              PopupMenuItem(
-                value: 'share',
-                child: Row(
-                  children: [
-                    PhosphorIcon(
-                      PhosphorIconsRegular.shareNetwork,
-                      size: 18,
-                      color: primaryTextColor,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      'Compartir publicación',
-                      style: TextStyle(color: primaryTextColor),
-                    ),
-                  ],
-                ),
-              ),
               PopupMenuItem(
                 value: 'report',
                 child: Row(
@@ -763,10 +707,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               decoration: BoxDecoration(
                                 color: panelColor,
                                 borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: panelBorder,
-                                  width: 0.9,
-                                ),
                               ),
                               child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -892,7 +832,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               decoration: BoxDecoration(
                                 color: panelSurface,
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: panelBorder),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -956,7 +895,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               decoration: BoxDecoration(
                                 color: panelSurface,
                                 borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: panelBorder),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1014,19 +952,20 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                             minHeight: 40,
                                           ),
                                           decoration: BoxDecoration(
+                                            color: panelColor,
                                             borderRadius: BorderRadius.circular(
                                               10,
                                             ),
-                                            border: Border.all(
-                                              color: isMyVote
-                                                  ? (isDark
+                                            border: isMyVote
+                                                ? Border.all(
+                                                    color: isDark
                                                         ? ZanateColors
                                                               .zanateEyeYellow
                                                         : ZanateColors
-                                                              .zanateBlack)
-                                                  : panelBorder,
-                                              width: isMyVote ? 1.5 : 1.0,
-                                            ),
+                                                              .zanateBlack,
+                                                    width: 1.5,
+                                                  )
+                                                : null,
                                           ),
                                           child: ClipRRect(
                                             borderRadius: BorderRadius.circular(
@@ -1163,6 +1102,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               maxHeight: 480,
                               borderRadius: BorderRadius.zero,
                               showBorder: false,
+                              showZoomBadge: false,
                             ),
                           ],
 
@@ -1177,6 +1117,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               maxHeight: 680,
                               borderRadius: BorderRadius.zero,
                               showBorder: false,
+                              showZoomBadge: false,
                             ),
                           ],
 
@@ -1193,107 +1134,47 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           ],
 
                           const SizedBox(height: 18),
-                          Divider(color: panelBorder, height: 1),
-                          const SizedBox(height: 14),
 
-                          // Actions (X/Reddit style stats & like pill)
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
+                          // Acciones idénticas a la tarjeta del feed
+                          Row(
                             children: [
-                              InkWell(
+                              _buildPostAction(
+                                context,
+                                icon: _post.isLikedByMe
+                                    ? PhosphorIconsFill.thumbsUp
+                                    : PhosphorIconsRegular.thumbsUp,
+                                label: 'Útil',
                                 onTap: _handleLike,
-                                borderRadius: BorderRadius.circular(12),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _post.isLikedByMe
-                                        ? ZanateColors.zanateEyeYellow
-                                              .withValues(
-                                                alpha: isDark ? 0.22 : 0.30,
-                                              )
-                                        : panelSurface,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: _post.isLikedByMe
-                                          ? (isDark
-                                                ? ZanateColors.zanateEyeYellow
-                                                : ZanateColors.zanateBlack)
-                                          : panelBorder,
-                                      width: _post.isLikedByMe ? 1.2 : 1.0,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      PhosphorIcon(
-                                        _post.isLikedByMe
-                                            ? PhosphorIconsFill.thumbsUp
-                                            : PhosphorIconsRegular.thumbsUp,
-                                        size: 17,
-                                        color: _post.isLikedByMe
-                                            ? (isDark
-                                                  ? ZanateColors.zanateEyeYellow
-                                                  : ZanateColors.zanateBlack)
-                                            : secondaryTextColor,
-                                      ),
-                                      const SizedBox(width: 7),
-                                      Text(
-                                        '${_post.likes} votos útiles',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: _post.isLikedByMe
-                                              ? (isDark
-                                                    ? ZanateColors
-                                                          .zanateEyeYellow
-                                                    : ZanateColors.zanateBlack)
-                                              : primaryTextColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                                count: _post.likes,
+                                isActive: _post.isLikedByMe,
+                                activeColor: isDark
+                                    ? ZanateColors.zanateEyeYellow
+                                    : ZanateColors.zanateBlack,
                               ),
-                              // Reposts badge
-                              if (_post.repostsCount > 0)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: panelSurface,
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: panelBorder,
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      PhosphorIcon(
-                                        PhosphorIconsRegular.repeat,
-                                        size: 16,
-                                        color: secondaryTextColor,
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        '${_post.repostsCount} citas',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: primaryTextColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                              const SizedBox(width: 14),
+                              _buildPostAction(
+                                context,
+                                icon: PhosphorIconsRegular.chatCircle,
+                                label: 'Comentar',
+                                onTap: () => _commentFocusNode.requestFocus(),
+                                count: _post.commentCount,
+                              ),
+                              const SizedBox(width: 14),
+                              _buildPostAction(
+                                context,
+                                icon: PhosphorIconsRegular.repeat,
+                                label: 'Citar publicación',
+                                onTap: _handleQuotePost,
+                                count: _post.repostsCount,
+                              ),
+                              const SizedBox(width: 14),
+                              _buildPostAction(
+                                context,
+                                icon: PhosphorIconsRegular.shareNetwork,
+                                label: 'Compartir publicación',
+                                onTap: _handleShare,
+                                count: _post.sharesCount,
+                              ),
                             ],
                           ),
                         ],
@@ -1314,7 +1195,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Comentarios y Respuestas',
+                          'Comentarios',
                           style: GoogleFonts.outfit(
                             fontWeight: FontWeight.w700,
                             fontSize: 17,
@@ -1328,14 +1209,40 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
                     // Comments List
                     if (_isLoadingComments)
-                      Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(28),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: isDark
-                                ? ZanateColors.zanateEyeYellow
-                                : ZanateColors.zanateBlack,
+                      ZanateShimmer(
+                        child: Column(
+                          children: List.generate(
+                            3,
+                            (_) => Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: panelColor,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      SkeletonCircle(size: 24),
+                                      SizedBox(width: 8),
+                                      SkeletonBox(width: 96, height: 12),
+                                    ],
+                                  ),
+                                  SizedBox(height: 10),
+                                  SkeletonBox(
+                                    width: double.infinity,
+                                    height: 12,
+                                  ),
+                                  SizedBox(height: 6),
+                                  FractionallySizedBox(
+                                    widthFactor: 0.65,
+                                    child: SkeletonBox(height: 12),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       )
@@ -1346,7 +1253,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         decoration: BoxDecoration(
                           color: panelColor,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: panelBorder),
                         ),
                         child: Column(
                           children: [
@@ -1367,7 +1273,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: primaryTextColor,
-                                side: BorderSide(color: panelBorder),
+                                side: BorderSide.none,
+                                backgroundColor: panelSurface,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
                                 ),
@@ -1385,16 +1292,33 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     else if (_comments.isEmpty) ...[
                       Container(
                         width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 32,
+                        ),
                         decoration: BoxDecoration(
                           color: panelColor,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: panelBorder, width: 0.9),
                         ),
-                        child: const EmptyStateWidget(
-                          icon: PhosphorIconsRegular.chatCircleDots,
-                          title: 'Aún no hay respuestas',
-                          description:
-                              'Sé el primero en aportar a esta consulta estudiantil.',
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PhosphorIcon(
+                              PhosphorIconsRegular.chatCircleDots,
+                              size: 32,
+                              color: secondaryTextColor,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Aún no hay respuestas',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.outfit(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: primaryTextColor,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -1438,10 +1362,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
           // Bottom Reply Input Bar (X/Threads Style Composer)
           Container(
-            decoration: BoxDecoration(
-              color: panelColor,
-              border: Border(top: BorderSide(color: panelBorder, width: 0.9)),
-            ),
+            color: panelColor,
             child: SafeArea(
               top: false,
               child: MaxWidthContainer(
@@ -1465,12 +1386,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             alpha: isDark ? 0.16 : 0.24,
                           ),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: ZanateColors.zanateEyeYellow.withValues(
-                              alpha: 0.45,
-                            ),
-                            width: 1.0,
-                          ),
                         ),
                         child: Row(
                           children: [
@@ -1515,7 +1430,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         decoration: BoxDecoration(
                           color: panelSurface,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: panelBorder),
                         ),
                         child: Row(
                           children: [
@@ -1585,8 +1499,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             ),
                             decoration: InputDecoration(
                               hintText: _replyTarget != null
-                                  ? 'Escribe tu respuesta a ${_replyTarget!.authorAlias}...'
-                                  : 'Escribe tu comentario en el foro...',
+                                  ? 'Responder a ${_replyTarget!.authorAlias}...'
+                                  : 'Escribe un comentario...',
                               hintStyle: TextStyle(
                                 fontSize: 13,
                                 color: secondaryTextColor,
@@ -1599,17 +1513,11 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                               ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: panelBorder,
-                                  width: 1.0,
-                                ),
+                                borderSide: BorderSide.none,
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(14),
-                                borderSide: BorderSide(
-                                  color: panelBorder,
-                                  width: 1.0,
-                                ),
+                                borderSide: BorderSide.none,
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(14),
@@ -1670,6 +1578,56 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPostAction(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required VoidCallback? onTap,
+    int? count,
+    bool isActive = false,
+    Color? activeColor,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final defaultColor =
+        isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final color = isActive
+        ? (activeColor ??
+              (isDark ? ZanateColors.zanateEyeYellow : ZanateColors.zanateBlack))
+        : defaultColor;
+
+    return Semantics(
+      button: true,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 19, color: color),
+                if (count != null && count > 0) ...[
+                  const SizedBox(width: 5),
+                  Text(
+                    '$count',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: color,
+                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

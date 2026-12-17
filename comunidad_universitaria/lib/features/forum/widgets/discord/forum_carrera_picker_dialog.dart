@@ -8,6 +8,7 @@ import '../../models/discord_forum_models.dart';
 
 class ForumCarreraPickerDialog extends StatefulWidget {
   final Function(ForumServer server) onServerSelected;
+  final Function(ForumServer server)? onServerRemoved;
 
   /// Catálogo de espacios desde `forum_servers`. Si es null se usa el
   /// catálogo académico local (respaldo offline).
@@ -16,25 +17,34 @@ class ForumCarreraPickerDialog extends StatefulWidget {
   /// IDs de servidores ya presentes en el rail para evitar duplicados.
   final Set<String> existingServerIds;
 
+  /// Servidores agregados que se pueden quitar desde el modal.
+  final List<ForumServer> addedServers;
+
   const ForumCarreraPickerDialog({
     super.key,
     required this.onServerSelected,
+    this.onServerRemoved,
     this.servers,
     this.existingServerIds = const {},
+    this.addedServers = const [],
   });
 
   static Future<void> show(
     BuildContext context, {
     required Function(ForumServer server) onServerSelected,
+    Function(ForumServer server)? onServerRemoved,
     List<ForumServer>? servers,
     Set<String> existingServerIds = const {},
+    List<ForumServer> addedServers = const [],
   }) {
     return showDialog(
       context: context,
       builder: (ctx) => ForumCarreraPickerDialog(
         onServerSelected: onServerSelected,
+        onServerRemoved: onServerRemoved,
         servers: servers,
         existingServerIds: existingServerIds,
+        addedServers: addedServers,
       ),
     );
   }
@@ -47,6 +57,15 @@ class ForumCarreraPickerDialog extends StatefulWidget {
 class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
+  late List<ForumServer> _addedServers;
+  late Set<String> _existingServerIds;
+
+  @override
+  void initState() {
+    super.initState();
+    _addedServers = List<ForumServer>.from(widget.addedServers);
+    _existingServerIds = Set<String>.from(widget.existingServerIds);
+  }
 
   @override
   void dispose() {
@@ -61,7 +80,7 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
     final catalog = widget.servers;
     if (catalog != null && catalog.isNotEmpty) {
       for (final server in catalog) {
-        if (widget.existingServerIds.contains(server.id)) continue;
+        if (_existingServerIds.contains(server.id)) continue;
         results.add({
           'facultadId': server.facultadId,
           'facultadNombre': server.facultadNombre.isEmpty
@@ -163,7 +182,6 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
       return cName.contains(q) || fName.contains(q) || code.contains(q);
     }).toList();
 
-    final borderColor = ZanateColors.border(isDark);
     final primaryTextColor = ZanateColors.textPrimary(isDark);
     final secondaryTextColor = ZanateColors.textMuted(isDark);
 
@@ -177,7 +195,6 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: borderColor, width: 1.0),
       ),
       backgroundColor: ZanateColors.bg(isDark),
       child: ConstrainedBox(
@@ -289,11 +306,11 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: borderColor, width: 1.2),
+                    borderSide: BorderSide.none,
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: borderColor, width: 1.2),
+                    borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -308,6 +325,74 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                 onChanged: (val) => setState(() => _searchQuery = val),
               ),
               const SizedBox(height: 14),
+              if (widget.onServerRemoved != null &&
+                  _addedServers.isNotEmpty &&
+                  _searchQuery.trim().isEmpty) ...[
+                Text(
+                  'AGREGADOS',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                    color: secondaryTextColor,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 150),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _addedServers.length,
+                    separatorBuilder: (ctx, i) => const SizedBox(height: 4),
+                    itemBuilder: (ctx, i) {
+                      final srv = _addedServers[i];
+                      return ListTile(
+                        dense: true,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 2,
+                        ),
+                        leading: Icon(
+                          srv.icon,
+                          size: 18,
+                          color: primaryTextColor,
+                        ),
+                        title: Text(
+                          srv.name,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: primaryTextColor,
+                          ),
+                        ),
+                        trailing: IconButton(
+                          tooltip: 'Quitar servidor',
+                          icon: Icon(
+                            PhosphorIconsRegular.trash,
+                            size: 17,
+                            color: Colors.red.shade400,
+                          ),
+                          onPressed: () {
+                            widget.onServerRemoved?.call(srv);
+                            setState(() {
+                              _addedServers.removeWhere((s) => s.id == srv.id);
+                              _existingServerIds.remove(srv.id);
+                            });
+                          },
+                        ),
+                        onTap: () {
+                          widget.onServerSelected(srv);
+                          Navigator.of(context).pop();
+                        },
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               Expanded(
                 child: filtered.isEmpty
                     ? Center(
@@ -333,10 +418,7 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                       )
                     : ListView.separated(
                         itemCount: filtered.length,
-                        separatorBuilder: (ctx, i) => Divider(
-                          height: 1,
-                          color: borderColor,
-                        ),
+                        separatorBuilder: (ctx, i) => const SizedBox(height: 4),
                         itemBuilder: (ctx, i) {
                           final item = filtered[i];
                           final facId = item['facultadId'] as String;
@@ -371,10 +453,6 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                               decoration: BoxDecoration(
                                 color: ZanateColors.surface(isDark),
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: ZanateColors.border(isDark),
-                                  width: 1,
-                                ),
                               ),
                               child: logoAsset != null
                                   ? Image.asset(
