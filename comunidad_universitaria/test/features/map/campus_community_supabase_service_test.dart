@@ -55,27 +55,21 @@ void main() {
       expect(aggregate.classificationCode, equals('templo_dioses'));
     });
 
-    test('submitComment publica comentario y respuestas anidadas', () {
-      final parentComment = repository.submitComment(
+    test('toggleLikeReview alterna el estado de me gusta en memoria', () {
+      final review = repository.submitReview(
         targetId: 't-3',
-        content: '¿A qué hora cierran la biblioteca hoy?',
+        targetType: 'building',
+        targetCategory: 'general',
+        rating: 4,
+        comment: 'Buen edificio para estudiar.',
         authorAlias: 'Estudiante1',
       );
 
-      expect(parentComment.content, equals('¿A qué hora cierran la biblioteca hoy?'));
-
-      final reply = repository.submitComment(
-        targetId: 't-3',
-        content: 'Cierran a las 19:00 hrs.',
-        parentId: parentComment.id,
-        authorAlias: 'Bibliotecario',
-      );
-
-      expect(reply.parentId, equals(parentComment.id));
-
-      final comments = repository.getComments('t-3');
-      final fetchedParent = comments.firstWhere((c) => c.id == parentComment.id);
-      expect(fetchedParent.replies, contains(reply));
+      expect(repository.isReviewLiked(review.id), isFalse);
+      repository.toggleLikeReview('t-3', review.id);
+      expect(repository.isReviewLiked(review.id), isTrue);
+      repository.toggleLikeReview('t-3', review.id);
+      expect(repository.isReviewLiked(review.id), isFalse);
     });
   });
 }

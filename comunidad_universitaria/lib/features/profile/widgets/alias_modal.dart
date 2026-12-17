@@ -180,10 +180,10 @@ class _AliasModalState extends State<AliasModal> {
                   labelText: 'Alias único',
                   hintText: 'Ej. Anonymus',
                   errorText: _errorText,
-                  labelStyle: const TextStyle(
+                  labelStyle: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: ZanateColors.mutedText,
+                    color: ZanateColors.textMuted(isDark),
                   ),
                   floatingLabelStyle: TextStyle(
                     fontSize: 12.5,

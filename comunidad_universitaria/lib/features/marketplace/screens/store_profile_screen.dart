@@ -719,16 +719,16 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
                           item.imageUrls.first,
                           logicalHeight: 160,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const PhosphorIcon(
+                          errorBuilder: (_, _, _) => PhosphorIcon(
                             PhosphorIconsRegular.image,
                             size: 28,
-                            color: ZanateColors.hintText,
+                            color: ZanateColors.textMuted(isDark),
                           ),
                         )
-                      : const PhosphorIcon(
+                      : PhosphorIcon(
                           PhosphorIconsRegular.storefront,
                           size: 28,
-                          color: ZanateColors.hintText,
+                          color: ZanateColors.textMuted(isDark),
                         ),
                 ),
               ),

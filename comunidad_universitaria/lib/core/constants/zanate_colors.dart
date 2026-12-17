@@ -53,6 +53,7 @@ class ZanateColors {
   static Color card(bool isDark) => isDark ? darkSurface : cardBg;
   static Color surface(bool isDark) => isDark ? darkSurfaceSubtle : surfaceBg;
   static Color pill(bool isDark) => isDark ? darkSurfaceSubtle : pillBg;
+  static Color rail(bool isDark) => isDark ? darkSurface : railBg;
   static Color border(bool isDark) => isDark ? darkBorder : subtleBorder;
   static Color textPrimary(bool isDark) =>
       isDark ? darkTextPrimary : zanateBlack;

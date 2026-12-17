@@ -533,7 +533,12 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                     children: [
                       Checkbox(
                         value: _isFree,
-                        activeColor: ZanateColors.zanateBlack,
+                        activeColor: ZanateColors.ctaBg(
+                          Theme.of(context).brightness == Brightness.dark,
+                        ),
+                        checkColor: ZanateColors.ctaFg(
+                          Theme.of(context).brightness == Brightness.dark,
+                        ),
                         onChanged: (val) {
                           setState(() {
                             _isFree = val ?? false;
@@ -1034,12 +1039,15 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                               ? () => MarketplacePlansSheet.show(context)
                               : _submit),
                       icon: _isSubmitting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16,
                               height: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: ZanateColors.ctaFg(
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark,
+                                ),
                               ),
                             )
                           : Icon(
