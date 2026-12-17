@@ -105,12 +105,17 @@ class _ReportDialogState extends State<ReportDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: 0.1),
+                      color: (isDark
+                              ? const Color(0xFFF87171)
+                              : const Color(0xFFDC2626))
+                          .withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       PhosphorIconsBold.flag,
-                      color: Color(0xFFEF4444),
+                      color: isDark
+                          ? const Color(0xFFF87171)
+                          : const Color(0xFFDC2626),
                       size: 20,
                     ),
                   ),
@@ -211,8 +216,8 @@ class _ReportDialogState extends State<ReportDialog> {
                   style: TextStyle(fontSize: 13.5, color: titleColor),
                   decoration: InputDecoration(
                     hintText: 'Explica brevemente la razón...',
-                    hintStyle: const TextStyle(
-                      color: ZanateColors.hintText,
+                    hintStyle: TextStyle(
+                      color: ZanateColors.textMuted(isDark),
                       fontSize: 13,
                     ),
                     filled: true,

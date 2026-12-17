@@ -161,6 +161,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(CampusMapScreen), findsOneWidget);
+      await tester.tap(find.byTooltip('Directorio por Sede'));
+      await tester.pumpAndSettle();
       expect(
         find.text('Puntos de encuentro y edificios de la USAC'),
         findsOneWidget,

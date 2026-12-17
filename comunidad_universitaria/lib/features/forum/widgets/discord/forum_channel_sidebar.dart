@@ -90,7 +90,7 @@ class ForumChannelSidebar extends StatelessWidget {
                       errorBuilder: (context, error, stackTrace) => Icon(
                         activeServer.icon,
                         size: 16,
-                        color: activeServer.color,
+                        color: _readableServerColor(activeServer.color, isDark),
                       ),
                     ),
                   ),
@@ -119,9 +119,7 @@ class ForumChannelSidebar extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: isDark
-                              ? const Color(0xFF94A3B8)
-                              : ZanateColors.mutedText,
+                          color: ZanateColors.textMuted(isDark),
                         ),
                       ),
                     ],
@@ -297,7 +295,7 @@ class ForumChannelSidebar extends StatelessWidget {
           fontSize: 11,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.9,
-          color: isDark ? const Color(0xFF64748B) : Colors.blueGrey.shade400,
+          color: ZanateColors.textMuted(isDark),
         ),
       ),
     );
@@ -326,7 +324,9 @@ class ForumChannelSidebar extends StatelessWidget {
                 Icon(
                   server.icon,
                   size: 16,
-                  color: isActive ? activeTextColor : server.color,
+                  color: isActive
+                      ? activeTextColor
+                      : _readableServerColor(server.color, isDark),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -337,9 +337,7 @@ class ForumChannelSidebar extends StatelessWidget {
                       fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                       color: isActive
                           ? activeTextColor
-                          : (isDark
-                                ? const Color(0xFFCBD5E1)
-                                : ZanateColors.subtleText),
+                          : ZanateColors.textSecondary(isDark),
                     ),
                   ),
                 ),
@@ -361,12 +359,13 @@ class ForumChannelSidebar extends StatelessWidget {
         ? ZanateColors.zanateEyeYellow.withValues(alpha: 0.20)
         : ZanateColors.zanateEyeYellow.withValues(alpha: 0.28);
     final activeTextColor = isDark ? Colors.white : ZanateColors.zanateBlack;
-    final inactiveTextColor =
-        isDark ? const Color(0xFF94A3B8) : ZanateColors.subtleText;
+    final inactiveTextColor = isDark
+        ? ZanateColors.darkTextMuted
+        : ZanateColors.subtleText;
 
     final iconColor = isActive
         ? (isDark ? ZanateColors.zanateEyeYellow : ZanateColors.zanateBlack)
-        : (isDark ? const Color(0xFF64748B) : ZanateColors.mutedText);
+        : ZanateColors.textMuted(isDark);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
@@ -409,5 +408,10 @@ class ForumChannelSidebar extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Color _readableServerColor(Color color, bool isDark) {
+    if (!isDark || color.computeLuminance() >= 0.25) return color;
+    return Color.lerp(color, Colors.white, 0.55) ?? color;
   }
 }

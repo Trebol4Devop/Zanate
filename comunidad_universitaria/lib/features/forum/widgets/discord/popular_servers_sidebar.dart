@@ -30,11 +30,8 @@ class PopularServersSidebar extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    // Discord right sidebar background: #2B2D31 dark, #F8FAFC light
-    final bgColor = isDark ? const Color(0xFF0F172A) : ZanateColors.surfaceBg;
-    final borderColor = isDark
-        ? const Color(0xFF334155)
-        : ZanateColors.subtleBorder;
+    final bgColor = isDark ? ZanateColors.darkBg : ZanateColors.surfaceBg;
+    final borderColor = ZanateColors.border(isDark);
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -44,7 +41,7 @@ class PopularServersSidebar extends StatelessWidget {
           height: 56,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            color: ZanateColors.card(isDark),
             border: Border(bottom: BorderSide(color: borderColor, width: 1.0)),
           ),
           child: Row(
@@ -65,7 +62,7 @@ class PopularServersSidebar extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.7,
                     color: isDark
-                        ? const Color(0xFF94A3B8)
+                        ? ZanateColors.darkTextMuted
                         : ZanateColors.subtleText,
                   ),
                 ),
@@ -109,9 +106,7 @@ class PopularServersSidebar extends StatelessWidget {
                         PhosphorIcon(
                           PhosphorIconsRegular.chartBar,
                           size: 24,
-                          color: isDark
-                              ? const Color(0xFF4E5058)
-                              : ZanateColors.hintText,
+                          color: ZanateColors.textMuted(isDark),
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -120,9 +115,7 @@ class PopularServersSidebar extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            color: isDark
-                                ? const Color(0xFF949BA4)
-                                : Colors.grey.shade500,
+                            color: ZanateColors.textMuted(isDark),
                           ),
                         ),
                       ],
@@ -176,7 +169,7 @@ class PopularServersSidebar extends StatelessWidget {
 
     final cardBg = isSelected
         ? ZanateColors.zanateEyeYellow.withValues(alpha: isDark ? 0.16 : 0.22)
-        : (isDark ? const Color(0xFF1E293B) : Colors.white);
+        : ZanateColors.card(isDark);
 
     final cardBorder = isSelected
         ? Border.all(
@@ -186,7 +179,7 @@ class PopularServersSidebar extends StatelessWidget {
             width: 1.2,
           )
         : Border.all(
-            color: isDark ? const Color(0xFF334155) : ZanateColors.subtleBorder,
+            color: ZanateColors.border(isDark),
             width: 1.0,
           );
 
@@ -217,9 +210,7 @@ class PopularServersSidebar extends StatelessWidget {
                         ? (isDark
                             ? ZanateColors.zanateEyeYellow
                             : ZanateColors.zanateBlack)
-                        : (isDark
-                            ? const Color(0xFF94A3B8)
-                            : ZanateColors.mutedText),
+                        : ZanateColors.textMuted(isDark),
                   ),
                 ),
               ),
@@ -231,13 +222,15 @@ class PopularServersSidebar extends StatelessWidget {
                 height: 28,
                 decoration: BoxDecoration(
                   color: item.server.resolvedLogoAsset != null
-                      ? (isDark ? const Color(0xFF25262B) : const Color(0xFFF8FAFC))
-                      : item.server.color.withValues(alpha: 0.12),
+                      ? ZanateColors.surface(isDark)
+                      : _readableServerColor(item.server.color, isDark)
+                          .withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(
                     color: item.server.resolvedLogoAsset != null
-                        ? (isDark ? const Color(0xFF383A40) : const Color(0xFFE2E8F0))
-                        : item.server.color.withValues(alpha: 0.2),
+                        ? ZanateColors.border(isDark)
+                        : _readableServerColor(item.server.color, isDark)
+                            .withValues(alpha: 0.25),
                     width: 1,
                   ),
                 ),
@@ -251,14 +244,15 @@ class PopularServersSidebar extends StatelessWidget {
                           errorBuilder: (context, error, stackTrace) => Icon(
                             item.server.icon,
                             size: 15,
-                            color: item.server.color,
+                            color:
+                                _readableServerColor(item.server.color, isDark),
                           ),
                         ),
                       )
                     : Icon(
                         item.server.icon,
                         size: 15,
-                        color: item.server.color,
+                        color: _readableServerColor(item.server.color, isDark),
                       ),
               ),
               const SizedBox(width: 8),
@@ -289,9 +283,7 @@ class PopularServersSidebar extends StatelessWidget {
                           .trim(),
                       style: TextStyle(
                         fontSize: 10,
-                        color: isDark
-                            ? const Color(0xFF949BA4)
-                            : ZanateColors.mutedText,
+                        color: ZanateColors.textMuted(isDark),
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -302,9 +294,7 @@ class PopularServersSidebar extends StatelessWidget {
                         PhosphorIcon(
                           PhosphorIconsRegular.chatsCircle,
                           size: 11,
-                          color: isDark
-                              ? const Color(0xFF949BA4)
-                              : ZanateColors.mutedText,
+                          color: ZanateColors.textMuted(isDark),
                         ),
                         const SizedBox(width: 3),
                         Text(
@@ -313,7 +303,7 @@ class PopularServersSidebar extends StatelessWidget {
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
                             color: isDark
-                                ? const Color(0xFF949BA4)
+                                ? ZanateColors.darkTextMuted
                                 : ZanateColors.subtleText,
                           ),
                         ),
@@ -321,9 +311,7 @@ class PopularServersSidebar extends StatelessWidget {
                         PhosphorIcon(
                           PhosphorIconsRegular.thumbsUp,
                           size: 11,
-                          color: isDark
-                              ? const Color(0xFF949BA4)
-                              : ZanateColors.mutedText,
+                          color: ZanateColors.textMuted(isDark),
                         ),
                         const SizedBox(width: 3),
                         Text(
@@ -331,9 +319,7 @@ class PopularServersSidebar extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? const Color(0xFF949BA4)
-                                : Colors.grey.shade600,
+                            color: ZanateColors.textMuted(isDark),
                           ),
                         ),
                       ],
@@ -346,5 +332,10 @@ class PopularServersSidebar extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Color _readableServerColor(Color color, bool isDark) {
+    if (!isDark || color.computeLuminance() >= 0.25) return color;
+    return Color.lerp(color, Colors.white, 0.55) ?? color;
   }
 }

@@ -236,7 +236,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         ),
         backgroundColor: ok
             ? const Color(0xFF059669)
-            : Theme.of(context).colorScheme.error,
+            : const Color(0xFFDC2626),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -658,7 +658,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   style: TextStyle(
                     fontSize: 11,
                     height: 1.35,
-                    color: ZanateColors.mutedText,
+                    color: ZanateColors.textMuted(isDark),
                   ),
                 ),
               ],
@@ -1455,10 +1455,10 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 PhosphorIconsRegular.mapPin,
                                 size: 11,
-                                color: Color(0xFF94A3B8),
+                                color: ZanateColors.textMuted(isDark),
                               ),
                               const SizedBox(width: 3),
                               Expanded(
@@ -1466,9 +1466,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                   item.locationDetail.isNotEmpty
                                       ? item.locationDetail
                                       : item.sede,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 10.5,
-                                    color: Color(0xFF94A3B8),
+                                    color: ZanateColors.textMuted(isDark),
                                   ),
                                 ),
                               ),

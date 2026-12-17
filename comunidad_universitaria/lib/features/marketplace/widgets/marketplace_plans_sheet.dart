@@ -468,33 +468,42 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
   }
 
   Widget _buildPastDueBanner(bool isDark) {
+    final accentColor =
+        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+    final textColor =
+        isDark ? const Color(0xFFFECACA) : const Color(0xFF991B1B);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: isDark
+            ? const Color(0xFF450A0A).withValues(alpha: 0.55)
+            : const Color(0xFFFEF2F2),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(
+          color: isDark ? const Color(0xFF991B1B) : const Color(0xFFFCA5A5),
+        ),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             PhosphorIconsBold.warningCircle,
-            color: Color(0xFFDC2626),
+            color: accentColor,
             size: 20,
           ),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Text(
               'Tu suscripción está pendiente de pago. Actualiza tu tarjeta para mantener tus beneficios.',
               style: TextStyle(
                 fontSize: 12,
-                color: Color(0xFF991B1B),
+                color: textColor,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
           const SizedBox(width: 8),
           TextButton(
+            style: TextButton.styleFrom(foregroundColor: textColor),
             onPressed: _isSubmittingBilling ? null : _handleUpdateCard,
             child: const Text('Actualizar tarjeta'),
           ),
@@ -737,8 +746,8 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
                 color: disableAction
-                    ? Colors.grey
-                    : (isDark ? ZanateColors.zanateBlack : Colors.white),
+                    ? ZanateColors.textMuted(isDark)
+                    : ZanateColors.ctaFg(isDark),
               ),
             ),
           ),

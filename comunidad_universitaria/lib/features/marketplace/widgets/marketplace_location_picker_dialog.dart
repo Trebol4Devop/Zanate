@@ -223,11 +223,13 @@ class _MarketplaceLocationPickerDialogState
           children: [
             UsacCampusMap(
               controller: _mapController,
-              theme: UsacMapTheme(
-                primaryColor: isDark
-                    ? ZanateColors.zanateEyeYellow
-                    : ZanateColors.zanateBlack,
-                accentColor: ZanateColors.zanateEyeYellow,
+              theme: (isDark
+                      ? UsacMapPalette.zanateDark
+                      : UsacMapPalette.zanateLight)
+                  .toTheme(
+                tileUrlTemplate: isDark
+                    ? 'https://cartodb-basemaps-a.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png'
+                    : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               ),
               showControls: true,
               onBuildingSelected: (building) {

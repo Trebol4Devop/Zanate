@@ -112,13 +112,16 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
         imgUrl,
         logicalHeight: 185,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Center(
-          child: Icon(
-            _getCategoryIcon(item.category),
-            size: 48,
-            color: Colors.grey.shade400,
-          ),
-        ),
+        errorBuilder: (context, error, stackTrace) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          return Center(
+            child: Icon(
+              _getCategoryIcon(item.category),
+              size: 48,
+              color: ZanateColors.textMuted(isDark),
+            ),
+          );
+        },
       ),
     );
   }
@@ -201,7 +204,8 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
               if (item.isSold)
                 Positioned.fill(
                   child: Container(
-                    color: Colors.white.withValues(alpha: 0.72),
+                    color: (isDark ? ZanateColors.darkBg : Colors.white)
+                        .withValues(alpha: 0.72),
                     alignment: Alignment.center,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -481,7 +485,11 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
-                            color: item.venceEnDias! <= 3 ? const Color(0xFFDC2626) : Colors.grey.shade600,
+                            color: item.venceEnDias! <= 3
+                                ? (isDark
+                                    ? const Color(0xFFF87171)
+                                    : const Color(0xFFDC2626))
+                                : ZanateColors.textMuted(isDark),
                           ),
                         ),
                     ],
@@ -842,14 +850,14 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                     // Contact icons / buttons
                     Expanded(
                       child: item.isSold
-                          ? const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                               child: Text(
                                 'Este artículo ya fue vendido',
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.grey,
+                                  color: ZanateColors.textMuted(isDark),
                                 ),
                               ),
                             )

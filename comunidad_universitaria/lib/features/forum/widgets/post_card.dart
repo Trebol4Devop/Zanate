@@ -103,7 +103,9 @@ class PostCard extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final modStatus = post.moderationStatus;
     final showModBanner = isModerator && modStatus > 0;
-    final modColor = modStatus == 1 ? const Color(0xFFEAB308) : const Color(0xFFEF4444);
+    final modColor = modStatus == 1
+        ? (isDark ? ZanateColors.zanateEyeYellow : const Color(0xFFB45309))
+        : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626));
 
     final cardBg = ZanateColors.bg(isDark);
     final cardBorder = showModBanner
@@ -497,8 +499,8 @@ class PostCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Text(
                             TimeUtils.timeAgo(post.quotedPost!.createdAt),
-                            style: const TextStyle(
-                              color: ZanateColors.mutedText,
+                            style: TextStyle(
+                              color: ZanateColors.textMuted(isDark),
                               fontSize: 10.5,
                             ),
                           ),
@@ -695,7 +697,10 @@ class PostCard extends StatelessWidget {
           }),
           Text(
             '${post.poll!.totalVotes} votos registrados',
-            style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+            style: TextStyle(
+              fontSize: 10,
+              color: ZanateColors.textMuted(isDark),
+            ),
           ),
         ],
       ),

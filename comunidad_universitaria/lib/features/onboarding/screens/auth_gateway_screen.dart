@@ -77,13 +77,18 @@ class AuthGatewayScreen extends StatefulWidget {
     bool modal = true,
   }) async {
     if (modal) {
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final modalBorder = ZanateColors.border(isDark);
+      final modalBg = ZanateColors.card(isDark);
       if (Responsive.isMobile(context)) {
         final res = await showModalBottomSheet<bool>(
           context: context,
           isScrollControlled: true,
           useSafeArea: true,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          backgroundColor: modalBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            side: BorderSide(color: modalBorder),
           ),
           builder: (ctx) => AuthGatewayScreen(
             verificationController: verificationController,
@@ -99,8 +104,10 @@ class AuthGatewayScreen extends StatefulWidget {
         final res = await showDialog<bool>(
           context: context,
           builder: (ctx) => Dialog(
+            backgroundColor: modalBg,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: modalBorder),
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
