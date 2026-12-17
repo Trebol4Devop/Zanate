@@ -66,7 +66,6 @@ class _TermsConsentModalState extends State<TermsConsentModal> {
     final isDark = theme.brightness == Brightness.dark;
     final titleColor = ZanateColors.textPrimary(isDark);
     final subtleColor = ZanateColors.textSecondary(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     return PopScope(
       canPop: !_isSubmitting,
@@ -76,7 +75,6 @@ class _TermsConsentModalState extends State<TermsConsentModal> {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: borderColor, width: 1.0),
         ),
         backgroundColor: ZanateColors.card(isDark),
         child: ConstrainedBox(
@@ -147,7 +145,6 @@ class _TermsConsentModalState extends State<TermsConsentModal> {
                     decoration: BoxDecoration(
                       color: ZanateColors.surface(isDark),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: borderColor, width: 1.2),
                     ),
                     child: Scrollbar(
                       thumbVisibility: true,
