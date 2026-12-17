@@ -78,7 +78,6 @@ class AuthGatewayScreen extends StatefulWidget {
   }) async {
     if (modal) {
       final isDark = Theme.of(context).brightness == Brightness.dark;
-      final modalBorder = ZanateColors.border(isDark);
       final modalBg = ZanateColors.card(isDark);
       if (Responsive.isMobile(context)) {
         final res = await showModalBottomSheet<bool>(
@@ -86,9 +85,9 @@ class AuthGatewayScreen extends StatefulWidget {
           isScrollControlled: true,
           useSafeArea: true,
           backgroundColor: modalBg,
-          shape: RoundedRectangleBorder(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-            side: BorderSide(color: modalBorder),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            side: BorderSide.none,
           ),
           builder: (ctx) => AuthGatewayScreen(
             verificationController: verificationController,
@@ -107,7 +106,7 @@ class AuthGatewayScreen extends StatefulWidget {
             backgroundColor: modalBg,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: modalBorder),
+              side: BorderSide.none,
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
@@ -381,18 +380,19 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
     BuildContext context, {
     required bool isDark,
     bool showLogoBadge = true,
+    double? logoSize,
+    bool isCompact = false,
   }) {
     final theme = Theme.of(context);
     final accentColor = ZanateColors.textPrimary(isDark);
     final subtleText = ZanateColors.textSecondary(isDark);
-    final dividerColor = ZanateColors.border(isDark);
-    final buttonBorderColor = ZanateColors.border(isDark);
     final buttonBgColor = ZanateColors.surface(isDark);
     final isBusy = _isLoading || _waitingForGoogle;
+    final resolvedLogoSize = logoSize ?? (widget.isModal ? 80.0 : 104.0);
+    final resolvedBrandSize = widget.isModal ? 28.0 : (isCompact ? 34.0 : 40.0);
 
     final titleText = widget.title ?? 'Inicio de sesión';
-    final subtitleText = widget.subtitle ??
-        'Accede con tu cuenta institucional o personal de Google para participar activamente.';
+    final subtitleText = (widget.subtitle ?? '').trim();
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -404,39 +404,44 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(
-                  width: 80,
-                  height: 80,
+                  width: resolvedLogoSize,
+                  height: resolvedLogoSize,
                   child: Image.asset(
                     'assets/images/zanate_logo.png',
                     fit: BoxFit.contain,
-                    cacheWidth: resolveImageCacheExtent(context, 80),
+                    cacheWidth: resolveImageCacheExtent(
+                      context,
+                      resolvedLogoSize,
+                      maxPhysicalExtent: 800,
+                    ),
                     errorBuilder: (context, error, stackTrace) => Icon(
                       PhosphorIconsRegular.bird,
                       color: accentColor,
-                      size: 48,
+                      size: resolvedLogoSize * 0.6,
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: widget.isModal ? 8 : (isCompact ? 6 : 10)),
                 Text(
                   'Zanate',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.croissantOne(
-                    fontSize: 28,
+                    fontSize: resolvedBrandSize,
                     fontWeight: FontWeight.w700,
+                    letterSpacing: widget.isModal ? 0 : 0.5,
                     color: accentColor,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          SizedBox(height: widget.isModal ? 24 : (isCompact ? 28 : 40)),
         ],
         Text(
           titleText,
           textAlign: showLogoBadge ? TextAlign.center : TextAlign.start,
           style: GoogleFonts.outfit(
-            fontSize: widget.isModal ? 22 : 26,
+            fontSize: widget.isModal ? 19 : 22,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
             height: 1.15,
@@ -448,17 +453,19 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
           alignment: showLogoBadge ? Alignment.center : Alignment.centerLeft,
           child: const ZanateAccentBar(),
         ),
-        const SizedBox(height: 12),
-        Text(
-          subtitleText,
-          textAlign: showLogoBadge ? TextAlign.center : TextAlign.start,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: 13.5,
-            height: 1.4,
-            color: subtleText,
+        if (subtitleText.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(
+            subtitleText,
+            textAlign: showLogoBadge ? TextAlign.center : TextAlign.start,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontSize: 12.5,
+              height: 1.35,
+              color: subtleText,
+            ),
           ),
-        ),
-        const SizedBox(height: 22),
+        ],
+        const SizedBox(height: 20),
 
         // Manejo de errores con reintento
         if (_errorMessage != null) ...[
@@ -536,7 +543,7 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
           style: OutlinedButton.styleFrom(
             foregroundColor: accentColor,
             backgroundColor: buttonBgColor,
-            side: BorderSide(color: buttonBorderColor, width: 1.3),
+            side: BorderSide.none,
             minimumSize: const Size.fromHeight(54),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             shape: RoundedRectangleBorder(
@@ -585,10 +592,10 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Completa el acceso en Google y regresa a la app',
+                    'Completa el acceso en Google',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: isDark
                           ? const Color(0xFFFDE68A)
@@ -622,8 +629,6 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
         ],
 
         const SizedBox(height: 18),
-        Divider(color: dividerColor, height: 1),
-        const SizedBox(height: 12),
 
         // Enlace a sin correo institucional
         Center(
@@ -633,9 +638,9 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
               foregroundColor: accentColor,
             ),
             child: Text(
-              '¿No cuentas con correo institucional?',
+              '¿Sin correo institucional?',
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 decoration: TextDecoration.underline,
                 color: isDark
@@ -699,11 +704,6 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
                   flex: 11,
                   child: _AuthBrandPanel(),
                 ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: ZanateColors.border(isDark),
-                ),
                 Expanded(
                   flex: 9,
                   child: Container(
@@ -761,6 +761,12 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
           return SafeArea(
             child: LayoutBuilder(
               builder: (context, mobileConstraints) {
+                final logoSize = math.min(
+                  118.0,
+                  math.max(82.0, mobileConstraints.maxHeight * 0.14),
+                );
+                final isCompactHeight = mobileConstraints.maxHeight < 680;
+
                 return SingleChildScrollView(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
@@ -796,14 +802,17 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
                                     maxWidth: 420,
                                   ),
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 16,
+                                    padding: EdgeInsets.only(
+                                      top: isCompactHeight ? 8 : 14,
+                                      bottom: isCompactHeight ? 12 : 20,
                                     ),
                                     child: _AuthEntranceTransition(
                                       child: _buildAuthContent(
                                         context,
                                         isDark: isDark,
                                         showLogoBadge: true,
+                                        logoSize: logoSize,
+                                        isCompact: isCompactHeight,
                                       ),
                                     ),
                                   ),
