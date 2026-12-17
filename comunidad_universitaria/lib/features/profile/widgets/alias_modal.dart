@@ -90,7 +90,6 @@ class _AliasModalState extends State<AliasModal> {
     final isDark = theme.brightness == Brightness.dark;
     final titleColor = ZanateColors.textPrimary(isDark);
     final subtleColor = ZanateColors.textSecondary(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     return Dialog(
       backgroundColor: ZanateColors.card(isDark),
@@ -98,7 +97,6 @@ class _AliasModalState extends State<AliasModal> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: borderColor, width: 1.0),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -198,11 +196,11 @@ class _AliasModalState extends State<AliasModal> {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: borderColor, width: 1.2),
+                    borderSide: BorderSide.none,
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: borderColor, width: 1.2),
+                    borderSide: BorderSide.none,
                   ),
                   prefixIcon: Icon(
                     PhosphorIconsRegular.user,

@@ -15,7 +15,6 @@ import '../../../core/services/supabase_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/time_utils.dart';
 import '../../forum/screens/post_detail_screen.dart';
-import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/zanate_ui.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -213,7 +212,11 @@ class _ProfileScreenState extends State<ProfileScreen>
             : _messengerController.text.trim(),
       );
 
-      await ProfileService.saveProfile(updatedProfile);
+      final aliasChanged = aliasText != _profile!.alias.trim();
+      await ProfileService.saveProfile(
+        updatedProfile,
+        claimAlias: aliasChanged,
+      );
       widget.onAliasChanged(aliasText);
 
       setState(() {
@@ -324,7 +327,6 @@ class _ProfileScreenState extends State<ProfileScreen>
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: ZanateColors.border(isDark)),
         ),
         title: Text(
           title,
@@ -385,7 +387,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     final canPop = Navigator.of(context).canPop();
     final bgColor = ZanateColors.bg(isDark);
     final textPrimary = ZanateColors.textPrimary(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -395,12 +396,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              decoration: BoxDecoration(
-                color: bgColor,
-                border: Border(
-                  bottom: BorderSide(color: borderColor),
-                ),
-              ),
+              color: bgColor,
               child: Row(
                 children: [
                   if (canPop)
@@ -494,7 +490,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                                   label: Text(
                                     _isSaving
                                         ? 'Guardando...'
-                                        : 'Guardar Cambios de Perfil',
+                                        : 'Guardar cambios',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
                                       fontSize: 14.5,
@@ -527,7 +523,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     final avatarColor = _avatarColors[_selectedAvatarColor];
     final avatarIcon = _avatarIcons[_selectedAvatarIcon];
     final cardColor = ZanateColors.card(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
 
@@ -536,7 +531,6 @@ class _ProfileScreenState extends State<ProfileScreen>
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1.2),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -643,10 +637,6 @@ class _ProfileScreenState extends State<ProfileScreen>
                     decoration: BoxDecoration(
                       color: ZanateColors.surface(isDark),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: borderColor,
-                        width: 1.2,
-                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -725,9 +715,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildAcademicCard(ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
     final cardColor = ZanateColors.card(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final textPrimary = ZanateColors.textPrimary(isDark);
-    final textMuted = ZanateColors.textMuted(isDark);
     final carreras = _getCarrerasForFacultad(_selectedFacultadId);
 
     // Validate that selected carrera belongs to this facultad
@@ -741,7 +729,6 @@ class _ProfileScreenState extends State<ProfileScreen>
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1.2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -753,20 +740,17 @@ class _ProfileScreenState extends State<ProfileScreen>
                 decoration: BoxDecoration(
                   color: ZanateColors.surface(isDark),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: borderColor),
                 ),
                 child: Icon(
                   PhosphorIconsRegular.graduationCap,
-                  color: isDark
-                      ? ZanateColors.zanateEyeYellow
-                      : ZanateColors.zanateBlack,
+                  color: ZanateColors.textSecondary(isDark),
                   size: 18,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Información Académica (Opcional)',
+                  'Información Académica',
                   style: GoogleFonts.outfit(
                     fontWeight: FontWeight.w700,
                     fontSize: 15.5,
@@ -778,115 +762,67 @@ class _ProfileScreenState extends State<ProfileScreen>
           ),
           const SizedBox(height: 16),
 
-          // Facultad Dropdown
-          DropdownButtonFormField<String>(
-            key: ValueKey('facultad_$_selectedFacultadId'),
-            initialValue: _selectedFacultadId,
-            isExpanded: true,
-            itemHeight: null,
-            dropdownColor: cardColor,
-            style: TextStyle(fontSize: 13, color: textPrimary),
-            borderRadius: BorderRadius.circular(14),
-            decoration: zanateInputDecoration(
-              isDark: isDark,
-              labelText: 'Facultad / Unidad Académica',
-              prefixIcon: Icon(
-                PhosphorIconsRegular.buildings,
-                size: 18,
-                color: textMuted,
-              ),
-            ),
-            items: USACConstants.facultades.map((f) {
-              return DropdownMenuItem<String>(
-                value: f['id'] as String,
-                child: Text(
-                  f['nombre'] as String,
-                  style: TextStyle(fontSize: 13, color: textPrimary),
-                ),
-              );
-            }).toList(),
+          // Facultad Selector
+          ZanateSelectorField<String>(
+            labelText: 'Facultad',
+            prefixIcon: PhosphorIconsRegular.buildings,
+            value: _selectedFacultadId,
+            options: USACConstants.facultades
+                .map(
+                  (f) => ZanateSelectorOption<String>(
+                    value: f['id'] as String,
+                    label: f['nombre'] as String,
+                  ),
+                )
+                .toList(),
             onChanged: (newFacultadId) {
-              if (newFacultadId != null) {
-                setState(() {
-                  _selectedFacultadId = newFacultadId;
-                  final availableCarreras = _getCarrerasForFacultad(
-                    newFacultadId,
-                  );
-                  _selectedCarreraId = availableCarreras.isNotEmpty
-                      ? availableCarreras.first.id
-                      : 'todas';
-                });
-              }
+              setState(() {
+                _selectedFacultadId = newFacultadId;
+                final availableCarreras = _getCarrerasForFacultad(
+                  newFacultadId,
+                );
+                _selectedCarreraId = availableCarreras.isNotEmpty
+                    ? availableCarreras.first.id
+                    : 'todas';
+              });
             },
           ),
           const SizedBox(height: 12),
 
-          // Carrera Dropdown
-          DropdownButtonFormField<String>(
-            key: ValueKey('carrera_${_selectedFacultadId}_$_selectedCarreraId'),
-            initialValue: _selectedCarreraId,
-            isExpanded: true,
-            itemHeight: null,
-            dropdownColor: cardColor,
-            style: TextStyle(fontSize: 13, color: textPrimary),
-            borderRadius: BorderRadius.circular(14),
-            decoration: zanateInputDecoration(
-              isDark: isDark,
-              labelText: 'Carrera',
-              prefixIcon: Icon(
-                PhosphorIconsRegular.bookOpen,
-                size: 18,
-                color: textMuted,
-              ),
-            ),
-            items: carreras.map((c) {
-              return DropdownMenuItem<String>(
-                value: c.id,
-                child: Text(
-                  c.nombre,
-                  style: TextStyle(fontSize: 13, color: textPrimary),
-                ),
-              );
-            }).toList(),
+          // Carrera Selector
+          ZanateSelectorField<String>(
+            labelText: 'Carrera',
+            prefixIcon: PhosphorIconsRegular.bookOpen,
+            value: _selectedCarreraId,
+            options: carreras
+                .map(
+                  (c) => ZanateSelectorOption<String>(
+                    value: c.id,
+                    label: c.nombre,
+                  ),
+                )
+                .toList(),
             onChanged: (newCarreraId) {
-              if (newCarreraId != null) {
-                setState(() => _selectedCarreraId = newCarreraId);
-              }
+              setState(() => _selectedCarreraId = newCarreraId);
             },
           ),
           const SizedBox(height: 12),
 
-          // Sede Dropdown
-          DropdownButtonFormField<String>(
-            key: ValueKey('sede_$_selectedSedeId'),
-            initialValue: _selectedSedeId,
-            isExpanded: true,
-            itemHeight: null,
-            dropdownColor: cardColor,
-            style: TextStyle(fontSize: 13, color: textPrimary),
-            borderRadius: BorderRadius.circular(14),
-            decoration: zanateInputDecoration(
-              isDark: isDark,
-              labelText: 'Sede / Centro Universitario',
-              prefixIcon: Icon(
-                PhosphorIconsRegular.mapPin,
-                size: 18,
-                color: textMuted,
-              ),
-            ),
-            items: USACConstants.sedes.map((s) {
-              return DropdownMenuItem<String>(
-                value: s['id'] as String,
-                child: Text(
-                  '${s['nombre']} (${s['departamento']})',
-                  style: TextStyle(fontSize: 13, color: textPrimary),
-                ),
-              );
-            }).toList(),
+          // Sede Selector
+          ZanateSelectorField<String>(
+            labelText: 'Sede',
+            prefixIcon: PhosphorIconsRegular.mapPin,
+            value: _selectedSedeId,
+            options: USACConstants.sedes
+                .map(
+                  (s) => ZanateSelectorOption<String>(
+                    value: s['id'] as String,
+                    label: '${s['nombre']} · ${s['departamento']}',
+                  ),
+                )
+                .toList(),
             onChanged: (newSedeId) {
-              if (newSedeId != null) {
-                setState(() => _selectedSedeId = newSedeId);
-              }
+              setState(() => _selectedSedeId = newSedeId);
             },
           ),
         ],
@@ -897,7 +833,6 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildContactCard(ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
     final cardColor = ZanateColors.card(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textMuted = ZanateColors.textMuted(isDark);
 
@@ -906,7 +841,6 @@ class _ProfileScreenState extends State<ProfileScreen>
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: 1.2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -918,20 +852,17 @@ class _ProfileScreenState extends State<ProfileScreen>
                 decoration: BoxDecoration(
                   color: ZanateColors.surface(isDark),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: borderColor),
                 ),
                 child: Icon(
                   PhosphorIconsRegular.addressBook,
-                  color: isDark
-                      ? ZanateColors.zanateEyeYellow
-                      : ZanateColors.zanateBlack,
+                  color: ZanateColors.textSecondary(isDark),
                   size: 18,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Canales de Contacto (Opcional)',
+                  'Canales de Contacto',
                   style: GoogleFonts.outfit(
                     fontWeight: FontWeight.w700,
                     fontSize: 15.5,
@@ -948,9 +879,9 @@ class _ProfileScreenState extends State<ProfileScreen>
             controller: _whatsappController,
             keyboardType: TextInputType.phone,
             style: TextStyle(color: textPrimary),
-            decoration: zanateInputDecoration(
+            decoration: _borderlessInput(
               isDark: isDark,
-              labelText: 'WhatsApp Predeterminado',
+              labelText: 'WhatsApp',
               hintText: '502 12345678',
               prefixIcon: Icon(
                 PhosphorIconsRegular.whatsappLogo,
@@ -965,7 +896,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           TextField(
             controller: _instagramController,
             style: TextStyle(color: textPrimary),
-            decoration: zanateInputDecoration(
+            decoration: _borderlessInput(
               isDark: isDark,
               labelText: 'Instagram',
               hintText: 'usuario_estudiante',
@@ -982,7 +913,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           TextField(
             controller: _telegramController,
             style: TextStyle(color: textPrimary),
-            decoration: zanateInputDecoration(
+            decoration: _borderlessInput(
               isDark: isDark,
               labelText: 'Telegram',
               hintText: 'usuario_telegram',
@@ -999,10 +930,10 @@ class _ProfileScreenState extends State<ProfileScreen>
           TextField(
             controller: _messengerController,
             style: TextStyle(color: textPrimary),
-            decoration: zanateInputDecoration(
+            decoration: _borderlessInput(
               isDark: isDark,
-              labelText: 'Facebook Messenger',
-              hintText: 'usuario o enlace m.me/tu_perfil',
+              labelText: 'Messenger',
+              hintText: 'usuario o m.me/tu_perfil',
               prefixIcon: Icon(
                 PhosphorIconsRegular.messengerLogo,
                 size: 18,
@@ -1018,14 +949,12 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildActivitySection(ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
     final cardColor = ZanateColors.card(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final textPrimary = ZanateColors.textPrimary(isDark);
 
     return Material(
       color: cardColor,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: borderColor, width: 1.2),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -1040,20 +969,17 @@ class _ProfileScreenState extends State<ProfileScreen>
                   decoration: BoxDecoration(
                     color: ZanateColors.surface(isDark),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: borderColor),
                   ),
                   child: Icon(
                     PhosphorIconsRegular.clockCounterClockwise,
-                    color: isDark
-                        ? ZanateColors.zanateEyeYellow
-                        : ZanateColors.zanateBlack,
+                    color: ZanateColors.textSecondary(isDark),
                     size: 18,
                   ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Mi Actividad y Contenidos',
+                    'Mi Actividad',
                     style: GoogleFonts.outfit(
                       fontWeight: FontWeight.w700,
                       fontSize: 15.5,
@@ -1077,7 +1003,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             controller: _tabController,
             indicatorColor: ZanateColors.zanateEyeYellow,
             indicatorWeight: 3,
-            dividerColor: borderColor,
+            dividerColor: Colors.transparent,
             labelColor: textPrimary,
             unselectedLabelColor: ZanateColors.textMuted(isDark),
             labelStyle: GoogleFonts.outfit(
@@ -1130,11 +1056,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildPostsTab(ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
     if (_myPosts.isEmpty) {
-      return const EmptyStateWidget(
+      return _buildMinimalEmptyTab(
+        isDark: isDark,
         icon: PhosphorIconsRegular.chatsCircle,
-        title: 'Sin publicaciones en el foro',
-        description:
-            'Las consultas o aportes que crees en el Foro Estudiantil aparecerán aquí para que puedas gestionarlos.',
+        title: 'Sin publicaciones',
       );
     }
 
@@ -1142,7 +1067,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       padding: const EdgeInsets.all(12),
       itemCount: _myPosts.length,
       separatorBuilder: (_, _) =>
-          Divider(height: 1, color: ZanateColors.border(isDark)),
+          const SizedBox(height: 6),
       itemBuilder: (context, index) {
         final post = _myPosts[index];
         return ListTile(
@@ -1199,11 +1124,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildGroupsTab(ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
     if (_myGroups.isEmpty) {
-      return const EmptyStateWidget(
+      return _buildMinimalEmptyTab(
+        isDark: isDark,
         icon: PhosphorIconsRegular.usersThree,
-        title: 'Sin grupos de estudio compartidos',
-        description:
-            'Los enlaces de grupos de WhatsApp o Discord que compartas se listarán aquí.',
+        title: 'Sin grupos',
       );
     }
 
@@ -1211,7 +1135,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       padding: const EdgeInsets.all(12),
       itemCount: _myGroups.length,
       separatorBuilder: (_, _) =>
-          Divider(height: 1, color: ZanateColors.border(isDark)),
+          const SizedBox(height: 6),
       itemBuilder: (context, index) {
         final group = _myGroups[index];
         return ListTile(
@@ -1245,11 +1169,10 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildMarketplaceTab(ThemeData theme) {
     final isDark = theme.brightness == Brightness.dark;
     if (_myMarketplaceItems.isEmpty) {
-      return const EmptyStateWidget(
+      return _buildMinimalEmptyTab(
+        isDark: isDark,
         icon: PhosphorIconsRegular.shoppingBag,
-        title: 'Sin anuncios en el Marketplace',
-        description:
-            'Tus publicaciones de productos, comidas, libros o tutorías aparecerán aquí.',
+        title: 'Sin anuncios',
       );
     }
 
@@ -1257,7 +1180,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       padding: const EdgeInsets.all(12),
       itemCount: _myMarketplaceItems.length,
       separatorBuilder: (_, _) =>
-          Divider(height: 1, color: ZanateColors.border(isDark)),
+          const SizedBox(height: 6),
       itemBuilder: (context, index) {
         final item = _myMarketplaceItems[index];
         final priceText = item.isFree
@@ -1343,9 +1266,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                       maxLength: 35,
                       autofocus: true,
                       style: TextStyle(color: textPrimary),
-                      decoration: zanateInputDecoration(
+                      decoration: _borderlessInput(
                         isDark: isDark,
-                        labelText: 'Seudónimo visible en la comunidad',
+                        labelText: 'Seudónimo',
                         hintText: 'Ej. Estudiante USAC #402',
                         prefixIcon: Icon(
                           PhosphorIconsRegular.identificationBadge,
@@ -1468,14 +1391,6 @@ class _ProfileScreenState extends State<ProfileScreen>
                             decoration: BoxDecoration(
                               color: _avatarColors[idx],
                               shape: BoxShape.circle,
-                              border: Border.all(
-                                color: isSelected
-                                    ? (isDark
-                                          ? Colors.white
-                                          : ZanateColors.zanateBlack)
-                                    : Colors.transparent,
-                                width: 2.5,
-                              ),
                             ),
                             child: isSelected
                                 ? const Icon(
@@ -1522,14 +1437,6 @@ class _ProfileScreenState extends State<ProfileScreen>
                                     )
                                   : ZanateColors.surface(isDark),
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isSelected
-                                    ? (isDark
-                                          ? ZanateColors.zanateEyeYellow
-                                          : ZanateColors.zanateBlack)
-                                    : borderColor,
-                                width: isSelected ? 1.6 : 1.2,
-                              ),
                             ),
                             child: Icon(
                               _avatarIcons[idx],
@@ -1572,6 +1479,62 @@ class _ProfileScreenState extends State<ProfileScreen>
           },
         );
       },
+    );
+  }
+
+  InputDecoration _borderlessInput({
+    required bool isDark,
+    required String labelText,
+    String? hintText,
+    Widget? prefixIcon,
+    Widget? suffixIcon,
+  }) {
+    const noBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(14)),
+      borderSide: BorderSide.none,
+    );
+    return zanateInputDecoration(
+      isDark: isDark,
+      labelText: labelText,
+      hintText: hintText,
+      prefixIcon: prefixIcon,
+      suffixIcon: suffixIcon,
+    ).copyWith(
+      border: noBorder,
+      enabledBorder: noBorder,
+      focusedBorder: noBorder,
+    );
+  }
+
+  Widget _buildMinimalEmptyTab({
+    required bool isDark,
+    required IconData icon,
+    required String title,
+  }) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 32,
+              color: ZanateColors.textSecondary(isDark),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.outfit(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: ZanateColors.textPrimary(isDark),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

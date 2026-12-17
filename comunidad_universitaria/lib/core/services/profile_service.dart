@@ -183,8 +183,13 @@ class ProfileService {
     return finalAlias;
   }
 
-  static Future<void> saveProfile(UserProfile profile) async {
-    final savedAlias = await saveAccountAlias(profile.alias);
+  static Future<void> saveProfile(
+    UserProfile profile, {
+    bool claimAlias = true,
+  }) async {
+    final savedAlias = claimAlias
+        ? await saveAccountAlias(profile.alias)
+        : profile.alias.trim();
     if (SupabaseConfig.isConfigured && SupabaseService.isAuthenticated) {
       final uid = SupabaseService.currentUserId;
       if (uid != null) {
