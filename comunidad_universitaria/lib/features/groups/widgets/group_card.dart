@@ -109,9 +109,6 @@ class GroupCard extends StatelessWidget {
       elevation: 2,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: ZanateColors.border(isDark),
-        ),
       ),
       icon: PhosphorIcon(
         PhosphorIconsBold.dotsThreeVertical,
@@ -202,8 +199,8 @@ class GroupCard extends StatelessWidget {
         color: ZanateColors.bg(isDark),
         border: Border(
           bottom: BorderSide(
-            color: ZanateColors.border(isDark),
-            width: 0.8,
+            color: ZanateColors.border(isDark).withValues(alpha: 0.35),
+            width: 0.5,
           ),
         ),
       ),

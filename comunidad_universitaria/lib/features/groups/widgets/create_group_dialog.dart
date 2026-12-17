@@ -317,7 +317,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     String? hintText,
     Widget? prefixIcon,
   }) {
-    final borderColor = ZanateColors.border(isDark);
     final focusColor = ZanateColors.focusBorder(isDark);
     return InputDecoration(
       labelText: labelText,
@@ -328,11 +327,11 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -348,7 +347,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     final isMobile = Responsive.isMobile(context);
     final primaryTextColor = ZanateColors.textPrimary(isDark);
     final secondaryTextColor = ZanateColors.textMuted(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     final scaffoldBg = ZanateColors.bg(isDark);
 
@@ -675,7 +673,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: primaryTextColor,
                     backgroundColor: ZanateColors.surface(isDark),
-                    side: BorderSide(color: borderColor, width: 1.2),
+                    side: BorderSide.none,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -799,10 +797,6 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
             fontWeight: FontWeight.w700,
             color: primaryTextColor,
           ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: borderColor),
         ),
       ),
       body: SafeArea(child: content),
