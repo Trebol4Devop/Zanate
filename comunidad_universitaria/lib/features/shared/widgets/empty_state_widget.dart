@@ -27,7 +27,6 @@ class EmptyStateWidget extends StatelessWidget {
     final titleColor = ZanateColors.textPrimary(isDark);
     final subtitleColor = ZanateColors.textSecondary(isDark);
     final circleBg = ZanateColors.surface(isDark);
-    final circleBorder = ZanateColors.border(isDark);
 
     return Center(
       child: Padding(
@@ -42,7 +41,6 @@ class EmptyStateWidget extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: circleBg,
-                border: Border.all(color: circleBorder, width: 1.2),
               ),
               child: Center(
                 child: icon != null
