@@ -282,16 +282,14 @@ class _NoInstitutionalEmailScreenState
   Widget _buildContent(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = ZanateColors.textPrimary(isDark);
-    final textSecondary = ZanateColors.textSecondary(isDark);
-    final textMuted = ZanateColors.textMuted(isDark);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '¿No puedes verificar automáticamente?',
+          'Elige tu perfil',
           style: GoogleFonts.outfit(
-            fontSize: 25,
+            fontSize: 22,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
             height: 1.15,
@@ -303,16 +301,7 @@ class _NoInstitutionalEmailScreenState
           alignment: Alignment.centerLeft,
           child: ZanateAccentBar(),
         ),
-        const SizedBox(height: 12),
-        Text(
-          'Si usas una cuenta personal o comercial, elige tu perfil. Soporte revisará tu caso manualmente.',
-          style: TextStyle(
-            fontSize: 13.5,
-            color: textSecondary,
-            height: 1.45,
-          ),
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
 
         if (_waitingForGoogle) ...[
           Container(
@@ -337,9 +326,9 @@ class _NoInstitutionalEmailScreenState
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Completa el acceso en Google y regresa a la app para continuar.',
+                    'Completa el acceso en Google',
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                       color: isDark
                           ? const Color(0xFFFDE68A)
@@ -375,43 +364,31 @@ class _NoInstitutionalEmailScreenState
         // Tarjeta 1: Estudiante
         _VerificationOptionCard(
           title: 'Estudiante USAC',
-          subtitle:
-              'No tengo correo institucional o la verificación automática falló',
+          subtitle: 'Sin correo institucional',
           icon: PhosphorIconsRegular.student,
           buttonBg: ZanateColors.zanateEyeYellow,
           buttonFg: ZanateColors.zanateBlack,
           isBusy: _isBusy,
-          buttonLabel: 'Contactar con soporte',
+          buttonLabel: 'Contactar soporte',
           buttonKey: const Key('student_support_button'),
           onTap: () => _handleSelection(isStudent: true),
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
 
         // Tarjeta 2: Comerciante
         _VerificationOptionCard(
-          title: 'Comerciante del Campus',
-          subtitle: 'Quiero registrar mi negocio en el campus',
+          title: 'Comerciante',
+          subtitle: 'Negocio en el campus',
           icon: PhosphorIconsRegular.storefront,
           buttonBg: isDark
               ? ZanateColors.darkSurfaceSubtle
               : ZanateColors.zanateBlack,
           buttonFg: isDark ? ZanateColors.darkTextPrimary : Colors.white,
           isBusy: _isBusy,
-          buttonLabel: 'Contactar con soporte',
+          buttonLabel: 'Contactar soporte',
           buttonKey: const Key('merchant_support_button'),
           onTap: () => _handleSelection(isStudent: false),
-        ),
-
-        const SizedBox(height: 16),
-        Text(
-          'La app no almacena el contenido del correo ni el carné que decidas incluir; se envía desde tu propia cuenta.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 11.5,
-            height: 1.4,
-            color: textMuted,
-          ),
         ),
       ],
     );
@@ -435,11 +412,6 @@ class _NoInstitutionalEmailScreenState
                 const Expanded(
                   flex: 11,
                   child: _NoInstBrandPanel(),
-                ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: ZanateColors.border(isDark),
                 ),
                 Expanded(
                   flex: 9,
@@ -799,7 +771,6 @@ class _VerificationOptionCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ZanateColors.border(isDark), width: 1.2),
         boxShadow: isDark
             ? null
             : [
@@ -866,9 +837,7 @@ class _VerificationOptionCard extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: buttonBg,
                   foregroundColor: buttonFg,
-                  side: isDark && buttonBg == ZanateColors.darkSurfaceSubtle
-                      ? BorderSide(color: ZanateColors.border(isDark))
-                      : null,
+                  side: BorderSide.none,
                   elevation: 0,
                   minimumSize: const Size.fromHeight(46),
                   padding: const EdgeInsets.symmetric(vertical: 12),
