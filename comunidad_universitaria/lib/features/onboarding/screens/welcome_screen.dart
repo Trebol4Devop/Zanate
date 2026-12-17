@@ -53,8 +53,7 @@ class WelcomeScreen extends StatelessWidget {
       verificationController: verificationController,
       sessionController: sessionController,
       title: 'Crear cuenta',
-      subtitle:
-          'Regístrate con tu cuenta de Google institucional o personal para empezar.',
+      subtitle: '',
       modal: false,
     );
   }
@@ -104,11 +103,6 @@ class WelcomeScreen extends StatelessWidget {
                 const Expanded(
                   flex: 11,
                   child: _WhiteBrandPanel(),
-                ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: ZanateColors.border(isDark),
                 ),
                 // Panel derecho: acciones e insignia abajo a la derecha
                 Expanded(
@@ -565,7 +559,6 @@ class _ActionsColumn extends StatelessWidget {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
     final textMuted = ZanateColors.textMuted(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final buttonHeight = compact ? 48.0 : 54.0;
     final buttonPadding = EdgeInsets.symmetric(
       horizontal: compact ? 20 : 24,
@@ -629,7 +622,7 @@ class _ActionsColumn extends StatelessWidget {
                 isDark ? ZanateColors.darkSurfaceSubtle : ZanateColors.zanateBlack,
             foregroundColor:
                 isDark ? ZanateColors.darkTextPrimary : Colors.white,
-            side: isDark ? BorderSide(color: borderColor, width: 1.2) : null,
+            side: BorderSide.none,
             elevation: 0,
             minimumSize: Size.fromHeight(buttonHeight),
             padding: buttonPadding,
@@ -649,25 +642,15 @@ class _ActionsColumn extends StatelessWidget {
 
         Padding(
           padding: EdgeInsets.symmetric(vertical: compact ? 10 : 14),
-          child: Row(
-            children: [
-              Expanded(child: Divider(color: borderColor, height: 1)),
-              Flexible(
-                flex: 0,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    'o explora sin registro',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: textMuted,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
+          child: Center(
+            child: Text(
+              'o explora sin registro',
+              style: TextStyle(
+                fontSize: 12,
+                color: textMuted,
+                fontWeight: FontWeight.w500,
               ),
-              Expanded(child: Divider(color: borderColor, height: 1)),
-            ],
+            ),
           ),
         ),
 
