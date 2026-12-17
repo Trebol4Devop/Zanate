@@ -1,0 +1,32 @@
+name: Solicitud de Funcionalidad
+description: Propón una mejora o nueva funcionalidad para Zanate
+title: "[Feat]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área del proyecto
+      options:
+        - Foro Estudiantil
+        - Grupos de Estudio
+        - Mapa del Campus
+        - Marketplace Estudiantil
+        - Autenticación / Perfil / Zero-PII
+        - Base de datos / Workers / CI
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema o necesidad
+      description: ¿Qué necesidad de la comunidad universitaria resuelve esta propuesta?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Solución propuesta
+      description: Describe cómo te gustaría que funcione, respetando las guías de diseño y Zero-PII.
+    validations:
+      required: true

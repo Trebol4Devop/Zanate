@@ -1,0 +1,44 @@
+name: Reporte de Error (Bug)
+description: Reporta un fallo o comportamiento inesperado en Zanate
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por ayudar a mejorar **Zanate**. Por favor, evita incluir datos personales sensibles (DPI, CUI, correos personales o tokens).
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Plataforma / Componente
+      options:
+        - Android
+        - iOS
+        - Web
+        - Linux / Windows / macOS
+        - Supabase / SQL / Edge Functions
+        - Cloudflare Workers
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción del problema
+      description: Explica brevemente qué ocurrió y qué esperabas que sucediera.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Ir a '...'
+        2. Tocar en '...'
+        3. Ver el error
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Entorno (versión de Flutter, dispositivo, navegador)
+      placeholder: "Ej. Android 13 / Flutter 3.47 / rama develop"

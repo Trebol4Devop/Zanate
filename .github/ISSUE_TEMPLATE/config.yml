@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Reportar vulnerabilidad de seguridad (Privado)
+    url: https://github.com/Trebol4Devop/Zanate/security/advisories/new
+    about: No abras issues públicos para vulnerabilidades de seguridad.
+  - name: Guía de Contribución
+    url: https://github.com/Trebol4Devop/Zanate/blob/develop/CONTRIBUTING.md
+    about: Revisa el flujo de ramas, pruebas y reglas Zero-PII antes de contribuir.
