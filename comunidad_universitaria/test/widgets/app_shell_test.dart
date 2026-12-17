@@ -53,17 +53,8 @@ void main() {
         await tester.pumpWidget(buildTestShell(activeAlias: 'Estudiante #101'));
         await tester.pumpAndSettle();
 
-        // En móvil sigue la cabecera compacta de la referencia.
-        expect(find.text('Zanate'), findsOneWidget);
-        final logo = find.byWidgetPredicate(
-          (widget) =>
-              widget is Image &&
-              widget.image is AssetImage &&
-              (widget.image as AssetImage).assetName ==
-                  'assets/images/zanate_logo.png',
-        );
-        expect(logo, findsOneWidget);
-        expect(tester.getSize(logo), const Size(48, 48));
+        // En móvil AppShell no renderiza AppBar propio (cada pantalla gestiona su cabecera).
+        expect(find.byType(AppBar), findsNothing);
         expect(find.byTooltip('Ajustes'), findsNothing);
         expect(find.text('Comunidad Universitaria'), findsNothing);
         expect(find.text('No Oficial'), findsNothing);
@@ -190,9 +181,9 @@ void main() {
         expect(find.byType(NavigationBar), findsNothing);
 
         // Las cuatro secciones están disponibles desde la navegación superior.
-        expect(find.text('Foro Estudiantil'), findsOneWidget);
-        expect(find.text('Marketplace & Tutorías'), findsOneWidget);
-        expect(find.text('Grupos de Estudio'), findsOneWidget);
+        expect(find.text('Foro'), findsOneWidget);
+        expect(find.text('Marketplace'), findsOneWidget);
+        expect(find.text('Grupos'), findsOneWidget);
         expect(find.text('Mapa'), findsOneWidget);
       },
     );
@@ -226,7 +217,7 @@ void main() {
       );
       expect(
         tester
-                .getSemantics(find.bySemanticsLabel('Foro Estudiantil'))
+                .getSemantics(find.bySemanticsLabel('Foro'))
                 .getSemanticsData()
                 .flagsCollection
                 .isSelected ==
@@ -247,7 +238,7 @@ void main() {
       await tester.pumpWidget(buildTestShell(activeAlias: 'Keyboard Tester'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Foro Estudiantil'));
+      await tester.tap(find.text('Foro'));
       await tester.pumpAndSettle();
       expect(FocusManager.instance.primaryFocus?.debugLabel, 'Desktop tab 0');
 
@@ -262,7 +253,7 @@ void main() {
       );
       expect(
         tester
-                .getSemantics(desktopTabSemantics('Grupos de Estudio'))
+                .getSemantics(desktopTabSemantics('Grupos'))
                 .getSemanticsData()
                 .flagsCollection
                 .isSelected ==
@@ -274,7 +265,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-                .getSemantics(desktopTabSemantics('Marketplace & Tutorías'))
+                .getSemantics(desktopTabSemantics('Marketplace'))
                 .getSemanticsData()
                 .flagsCollection
                 .isSelected ==
@@ -286,7 +277,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-                .getSemantics(desktopTabSemantics('Foro Estudiantil'))
+                .getSemantics(desktopTabSemantics('Foro'))
                 .getSemanticsData()
                 .flagsCollection
                 .isSelected ==
@@ -298,7 +289,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-                .getSemantics(desktopTabSemantics('Marketplace & Tutorías'))
+                .getSemantics(desktopTabSemantics('Marketplace'))
                 .getSemanticsData()
                 .flagsCollection
                 .isSelected ==
@@ -340,16 +331,25 @@ void main() {
       await tester.pumpWidget(buildTestShell(activeAlias: 'Breakpoint Tester'));
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Foro'), findsOneWidget);
-      expect(find.text('Zanate'), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);
       expect(find.byTooltip('Ajustes'), findsNothing);
 
       tester.view.physicalSize = const Size(700, 800);
       await tester.pumpAndSettle();
 
-      expect(find.bySemanticsLabel('Foro'), findsNothing);
-      expect(find.text('Foro Estudiantil'), findsOneWidget);
-      expect(find.text('Marketplace & Tutorías'), findsOneWidget);
-      expect(find.text('Grupos de Estudio'), findsOneWidget);
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.role == SemanticsRole.tab &&
+              widget.properties.label == 'Foro',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Foro'), findsOneWidget);
+      expect(find.text('Marketplace'), findsOneWidget);
+      expect(find.text('Grupos'), findsOneWidget);
       expect(find.text('Mapa'), findsOneWidget);
       expect(find.bySemanticsLabel('Logo de Zanate'), findsOneWidget);
       expect(find.text('Zanate'), findsOneWidget);
@@ -404,15 +404,15 @@ void main() {
       await tester.pumpWidget(buildTestShell(activeAlias: 'Desktop User'));
       await tester.pumpAndSettle();
 
-      // Seleccionar Marketplace & Tutorías
-      final tabMarket = find.text('Marketplace & Tutorías');
+      // Seleccionar Marketplace
+      final tabMarket = find.text('Marketplace');
       await tester.tap(tabMarket);
       await tester.pumpAndSettle();
 
       expect(find.byType(MarketplaceScreen), findsOneWidget);
 
       // Entrar a Grupos y volver al Foro desde las pestañas superiores.
-      await tester.tap(find.text('Grupos de Estudio'));
+      await tester.tap(find.text('Grupos'));
       await tester.pumpAndSettle();
       expect(find.byType(GroupsScreen), findsOneWidget);
       expect(find.byType(FloatingActionButton), findsNothing);
@@ -424,7 +424,7 @@ void main() {
       Navigator.of(tester.element(find.byType(CreateGroupDialog))).pop();
       await tester.pumpAndSettle();
 
-      final tabForo = find.text('Foro Estudiantil');
+      final tabForo = find.text('Foro');
       await tester.tap(tabForo);
       await tester.pumpAndSettle();
 
@@ -432,7 +432,7 @@ void main() {
     });
 
     testWidgets(
-      'En modo PC (1200x800) no muestra botón de cambio de tema ni abre modal al tocar Zanate',
+      'En modo PC (1200x800) no muestra botón de cambio de tema en AppBar y abre modal al tocar Zanate',
       (tester) async {
         tester.view.physicalSize = const Size(1200, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -452,12 +452,12 @@ void main() {
         await tester.tap(find.text('Zanate'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Aviso Comunitario'), findsNothing);
+        expect(find.text('Aviso Comunitario'), findsOneWidget);
       },
     );
 
     testWidgets(
-      'Botón de cambio de tema dispara callback onToggleTheme en tableta',
+      'Botón de cambio de tema en Configuración dispara callback onToggleTheme en tableta',
       (tester) async {
         tester.view.physicalSize = const Size(800, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -476,10 +476,15 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final themeButton = find.byTooltip('Cambiar tema');
-        expect(themeButton, findsOneWidget);
+        final settingsButton = find.byTooltip('Configuración y Perfil');
+        expect(settingsButton, findsOneWidget);
 
-        await tester.tap(themeButton);
+        await tester.tap(settingsButton);
+        await tester.pumpAndSettle();
+
+        final themeOption = find.text('Tema oscuro');
+        expect(themeOption, findsOneWidget);
+        await tester.tap(themeOption);
         await tester.pumpAndSettle();
 
         expect(themeToggled, isTrue);

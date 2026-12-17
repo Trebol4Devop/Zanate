@@ -225,7 +225,7 @@ void main() {
         expect(find.textContaining('#todos-los-temas'), findsNothing);
         expect(find.text('Crear Primera Publicación'), findsNothing);
 
-        await tester.tap(find.text('catedraticos-opiniones').first);
+        await tester.tap(find.text('Catedráticos & Auxiliares').first);
         await tester.pumpAndSettle();
         expect(find.text('TODAS LAS FACULTADES'), findsOneWidget);
         expect(find.text('catedraticos-opiniones'), findsWidgets);
