@@ -126,6 +126,8 @@ void main() {
           'category': 'todos',
           'facultad': 'todas',
           'carrera': 'todas',
+          'server': '',
+          'serverKind': '',
           'search': '',
           'bookmarks': false,
           'feedMode': 'hot',
