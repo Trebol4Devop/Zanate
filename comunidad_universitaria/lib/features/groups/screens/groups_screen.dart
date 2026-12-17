@@ -391,9 +391,8 @@ class GroupsScreenState extends State<GroupsScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: ZanateColors.bg(isDark),
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        side: BorderSide(color: borderColor, width: 1),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) {
         return StatefulBuilder(
@@ -472,10 +471,6 @@ class GroupsScreenState extends State<GroupsScreen> {
                       decoration: BoxDecoration(
                         color: ZanateColors.surface(isDark),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: borderColor,
-                          width: 1.2,
-                        ),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
@@ -557,12 +552,7 @@ class GroupsScreenState extends State<GroupsScreen> {
       constraints: const BoxConstraints(minHeight: 58),
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          bottom: BorderSide(color: ZanateColors.border(isDark)),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: Row(
         children: [
           // Left: Settings Button (Configuración y Perfil)
@@ -631,7 +621,6 @@ class GroupsScreenState extends State<GroupsScreen> {
   Widget _buildSearchInput(bool isDark) {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     return Container(
       height: 40,
@@ -639,10 +628,6 @@ class GroupsScreenState extends State<GroupsScreen> {
       decoration: BoxDecoration(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: borderColor,
-          width: 1.2,
-        ),
       ),
       child: Row(
         children: [
@@ -702,16 +687,10 @@ class GroupsScreenState extends State<GroupsScreen> {
   // 2. Zanate Search & Preferences Bar (móvil / tableta)
   Widget _buildSquaredSearchBar(bool isDark) {
     final textPrimary = ZanateColors.textPrimary(isDark);
-    final borderColor = ZanateColors.border(isDark);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          bottom: BorderSide(color: borderColor),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: Row(
         children: [
           Expanded(child: _buildSearchInput(isDark)),
@@ -733,9 +712,6 @@ class GroupsScreenState extends State<GroupsScreen> {
                         ? ZanateColors.zanateEyeYellow
                         : ZanateColors.pill(isDark),
                     borderRadius: BorderRadius.circular(12),
-                    border: _hasActivePreferences
-                        ? null
-                        : Border.all(color: borderColor, width: 1),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -901,12 +877,7 @@ class GroupsScreenState extends State<GroupsScreen> {
       constraints: const BoxConstraints(minHeight: 58),
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          bottom: BorderSide(color: ZanateColors.border(isDark)),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: Row(
         children: [
           const SizedBox(width: 48),
@@ -961,12 +932,7 @@ class GroupsScreenState extends State<GroupsScreen> {
     if (_isDesktopSidebarCollapsed) {
       return Container(
         width: 56,
-        decoration: BoxDecoration(
-          color: ZanateColors.card(isDark),
-          border: Border(
-            right: BorderSide(color: borderColor, width: 1),
-          ),
-        ),
+        color: ZanateColors.card(isDark),
         child: Column(
           children: [
             const SizedBox(height: 10),
@@ -1013,10 +979,7 @@ class GroupsScreenState extends State<GroupsScreen> {
             ),
             const Spacer(),
             Container(
-              decoration: BoxDecoration(
-                color: ZanateColors.bg(isDark),
-                border: Border(top: BorderSide(color: borderColor, width: 0.8)),
-              ),
+              color: ZanateColors.bg(isDark),
               padding: const EdgeInsets.symmetric(vertical: 8),
               width: double.infinity,
               child: IconButton(
@@ -1042,12 +1005,7 @@ class GroupsScreenState extends State<GroupsScreen> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       width: 272,
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          right: BorderSide(color: borderColor, width: 1),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1293,10 +1251,7 @@ class GroupsScreenState extends State<GroupsScreen> {
             ),
           ),
           Container(
-            decoration: BoxDecoration(
-              color: ZanateColors.bg(isDark),
-              border: Border(top: BorderSide(color: borderColor, width: 0.8)),
-            ),
+            color: ZanateColors.bg(isDark),
             padding: const EdgeInsets.all(10),
             child: Tooltip(
               message: 'Configuración y Perfil',
@@ -1314,10 +1269,6 @@ class GroupsScreenState extends State<GroupsScreen> {
                   child: Container(
                     height: 40,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: borderColor, width: 0.9),
-                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
