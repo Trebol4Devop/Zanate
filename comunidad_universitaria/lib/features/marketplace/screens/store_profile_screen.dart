@@ -469,10 +469,6 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: ZanateColors.card(isDark),
-                  border: Border.all(
-                    color: ZanateColors.border(isDark),
-                    width: 3,
-                  ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.15),
@@ -704,7 +700,6 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
           decoration: BoxDecoration(
             color: ZanateColors.card(isDark),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: ZanateColors.border(isDark), width: 1.0),
           ),
           clipBehavior: Clip.hardEdge,
           child: Column(
@@ -867,7 +862,6 @@ class _EditStoreScreenState extends State<_EditStoreScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isMobile = Responsive.isMobile(context);
     final scaffoldBg = ZanateColors.bg(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final focusColor = ZanateColors.focusBorder(isDark);
     final primaryText = ZanateColors.textPrimary(isDark);
 
@@ -878,11 +872,11 @@ class _EditStoreScreenState extends State<_EditStoreScreen> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -914,10 +908,6 @@ class _EditStoreScreenState extends State<_EditStoreScreen> {
               fontWeight: FontWeight.w700,
               color: primaryText,
             ),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Divider(height: 1, color: borderColor),
           ),
         ),
         body: SafeArea(
