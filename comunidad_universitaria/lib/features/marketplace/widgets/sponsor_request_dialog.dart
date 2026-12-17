@@ -132,7 +132,6 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
     required String labelText,
     String? hintText,
   }) {
-    final borderColor = ZanateColors.border(isDark);
     final focusColor = ZanateColors.focusBorder(isDark);
     return InputDecoration(
       labelText: labelText,
@@ -142,11 +141,11 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -161,7 +160,6 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
     final isDark = theme.brightness == Brightness.dark;
     final isMobile = Responsive.isMobile(context);
     final scaffoldBg = ZanateColors.bg(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final primaryText = ZanateColors.textPrimary(isDark);
     final secondaryText = ZanateColors.textMuted(isDark);
 
@@ -521,10 +519,6 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
               fontWeight: FontWeight.w700,
               color: primaryText,
             ),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Divider(height: 1, color: borderColor),
           ),
         ),
         body: SafeArea(child: content),
