@@ -37,9 +37,9 @@ class VerificationFlowScreen extends StatefulWidget {
         useSafeArea: true,
         clipBehavior: Clip.antiAlias,
         backgroundColor: ZanateColors.bg(isDark),
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          side: BorderSide(color: ZanateColors.border(isDark)),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          side: BorderSide.none,
         ),
         builder: (ctx) => VerificationFlowScreen(
           controller: effectiveController,
@@ -54,7 +54,7 @@ class VerificationFlowScreen extends StatefulWidget {
           backgroundColor: ZanateColors.bg(isDark),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: ZanateColors.border(isDark)),
+            side: BorderSide.none,
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620, maxHeight: 720),
@@ -111,12 +111,7 @@ class _VerificationFlowScreenState extends State<VerificationFlowScreen>
           children: [
             Container(
               padding: const EdgeInsets.only(top: 4, left: 4, right: 12),
-              decoration: BoxDecoration(
-                color: ZanateColors.card(isDark),
-                border: Border(
-                  bottom: BorderSide(color: ZanateColors.border(isDark)),
-                ),
-              ),
+              color: ZanateColors.card(isDark),
               child: Row(
                 children: [
                   IconButton(
@@ -148,11 +143,11 @@ class _VerificationFlowScreenState extends State<VerificationFlowScreen>
                       tabs: const [
                         Tab(
                           icon: Icon(PhosphorIconsRegular.sealCheck, size: 18),
-                          text: 'Verificación automática',
+                          text: 'Verificación',
                         ),
                         Tab(
                           icon: Icon(PhosphorIconsRegular.headset, size: 18),
-                          text: 'Contactar con soporte',
+                          text: 'Soporte',
                         ),
                       ],
                     ),
