@@ -101,12 +101,12 @@ void main() {
 
       final googleButton = find.widgetWithText(
         ElevatedButton,
-        'Continuar con Google Institucional',
+        'Google Institucional',
       );
       expect(tester.widget<ElevatedButton>(googleButton).onPressed, isNull);
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Número de Carné USAC (9 dígitos)'),
+        find.widgetWithText(TextFormField, 'Carné USAC'),
         '201901234',
       );
       await tester.pumpAndSettle();
@@ -126,7 +126,7 @@ void main() {
 
       // Cambiar el carné invalida ambas caras.
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Número de Carné USAC (9 dígitos)'),
+        find.widgetWithText(TextFormField, 'Carné USAC'),
         '201999999',
       );
       await tester.pumpAndSettle();
@@ -152,7 +152,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Número de Carné USAC (9 dígitos)'),
+      find.widgetWithText(TextFormField, 'Carné USAC'),
       '201999999',
     );
     await tester.pumpAndSettle();
@@ -164,7 +164,7 @@ void main() {
     expect(find.text('Revisa la foto de tu carné'), findsOneWidget);
     final googleButton = find.widgetWithText(
       ElevatedButton,
-      'Continuar con Google Institucional',
+      'Google Institucional',
     );
     expect(tester.widget<ElevatedButton>(googleButton).onPressed, isNull);
   });
