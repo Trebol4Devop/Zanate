@@ -1,184 +1,168 @@
 # Zanate
 
-Aplicación Flutter para la comunidad universitaria, con backend Supabase y
-almacenamiento de imágenes mediante un Cloudflare Worker/R2 desplegado.
+[![Licencia: MIT](https://img.shields.io/badge/Licencia-MIT-yellow.svg)](LICENSE)
+[![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth%20%2B%20Edge-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers%20%2B%20R2-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 
-Este README describe el estado observado del repositorio al **6 de noviembre de
-2026**. No reemplaza las guías enlazadas abajo ni significa que las funciones
-pendientes estén desplegadas en producción.
+Plataforma estudiantil multiplataforma de código abierto para la comunidad universitaria de la **USAC**, desarrollada con **Flutter**, **Supabase** y **Cloudflare Workers / R2** bajo una arquitectura **Zero-PII** (sin almacenamiento de datos personales sensibles).
 
-## Componentes
+---
 
-- `comunidad_universitaria/`: aplicación Flutter para web, Windows, Android,
-  iOS, macOS y Linux.
-- `supabase/migrations/`: migraciones SQL que se aplican en orden al entorno
-  local y, mediante un procedimiento revisado, al remoto.
-- `supabase/migrations_historical/`: archivos históricos; no son la carpeta de
-  migraciones activas de la CLI.
-- `remote_public_snapshot.sql`: snapshot SQL de referencia del esquema remoto;
-  no es una migración activa, no es un respaldo de datos y no debe ejecutarse
-  directamente.
-- `supabase/seed.sql`: catálogos y cuenta de prueba E2E para el entorno local.
-- `supabase/tests/`: pruebas pgTAP de RLS, triggers, RPC y reglas de datos.
-- `docs/ux/`: especificaciones funcionales y de UX; algunos requisitos son
-  aspiracionales y no describen necesariamente lo desplegado.
-- `scripts/`: runners de pruebas.
-- `worker/README.md`: notas del Worker de imágenes. El código del Worker
-  desplegado no está incluido en este repositorio.
+## Tabla de Contenidos
+
+- [Características Principales](#características-principales)
+- [Estructura del Repositorio](#estructura-del-repositorio)
+- [Requisitos](#requisitos)
+- [Inicio Local Seguro](#inicio-local-seguro)
+- [Base de Datos y Migraciones](#base-de-datos-y-migraciones)
+- [Pruebas y Verificaciones](#pruebas-y-verificaciones)
+- [Autenticación y Almacenamiento](#autenticación-y-almacenamiento)
+- [Documentación Técnica](#documentación-técnica)
+- [Cómo Contribuir](#cómo-contribuir)
+- [Seguridad y Licencia](#seguridad-y-licencia)
+
+---
+
+## Características Principales
+
+- **Foro Estudiantil:** interfaz organizada por servidores (facultades/carreras) y canales temáticos, con soporte de publicaciones, comentarios, marcadores y búsqueda.
+- **Grupos de Estudio:** directorio de grupos por facultad, carrera y curso con validación de enlaces y prevención de duplicados.
+- **Mapa del Campus:** directorio interactivo de ubicaciones del campus universitario y enlaces de navegación.
+- **Marketplace Estudiantil:** publicación y exploración de productos, tutorías y servicios estudiantiles con filtros, catálogo de tienda y favoritos.
+- **Privacidad Zero-PII:** identidad basada en `alias` público y verificación institucional sin almacenar DPI/CUI, nombres legales ni texto OCR en tablas o almacenamiento local.
+
+---
+
+## Estructura del Repositorio
+
+| Ruta | Descripción |
+| :--- | :--- |
+| `comunidad_universitaria/` | Aplicación cliente Flutter (Android, iOS, Web, Linux, Windows y macOS). |
+| `supabase/migrations/` | Migraciones SQL activas aplicadas en orden al entorno local y remoto. |
+| `supabase/seed.sql` | Catálogos iniciales y usuario de prueba E2E para desarrollo local. |
+| `supabase/tests/` | Pruebas `pgTAP` de políticas RLS, triggers, RPCs y reglas de integridad. |
+| `supabase/functions/` | Edge Functions de Supabase (`moderation-worker`, `send-push`). |
+| `workers/` | Cloudflare Workers (`verification/`, `billing/`) y pruebas unitarias. |
+| `scripts/` | Guardrails de CI (`check_sql_contracts.py`, `check_ecosystem_sync.py`), sincronización de migraciones y runners de pruebas. |
+| `docs/` | ADRs, contratos del ecosistema (`SYNC_PROTOCOL.md`), guías UX y lineamientos técnicos. |
+| `definition/` | Lineamientos de diseño, arquitectura y seguridad de Zanate. |
+
+> **Nota sobre archivos de referencia:** `supabase/migrations_historical/` contiene historial archivado y `remote_public_snapshot.sql` es únicamente un snapshot de referencia del esquema (no debe ejecutarse ni usarse como migración).
+
+---
 
 ## Requisitos
 
-- Flutter/Dart compatible con la versión declarada en
-  `comunidad_universitaria/pubspec.yaml`.
-- Docker Desktop en ejecución para Supabase local.
-- Supabase CLI para iniciar el backend local y ejecutar migraciones/pruebas.
+- **Flutter / Dart** compatible con el SDK declarado en [`comunidad_universitaria/pubspec.yaml`](comunidad_universitaria/pubspec.yaml).
+- **Docker** (Docker Desktop o Docker Engine) en ejecución para levantar el stack local de Supabase.
+- **Supabase CLI** para gestionar migraciones, base local y pruebas `pgTAP`.
+- **Node.js / npm** (opcional, si trabajas en `workers/verification/` o `workers/billing/`).
 
-## Inicio local seguro
+---
 
-Ejecuta los comandos de Supabase desde la raíz del repositorio:
+## Inicio Local Seguro
 
-```powershell
+### 1. Levantar Supabase local
+
+Desde la raíz del repositorio:
+
+```bash
 supabase start
 supabase status
 ```
 
-`supabase status` muestra las credenciales locales; copia la URL del API
-(normalmente `http://127.0.0.1:54321`) y la `anon` key local.
+`supabase status` mostrará tu URL local (normalmente `http://127.0.0.1:54321`) y la `anon` key local.
 
-> **Importante:** la app tiene valores predeterminados de Supabase alojado en
-> `comunidad_universitaria/lib/core/config/supabase_config.dart`. Al ejecutar
-> la app sin `--dart-define`, no asumas que estás conectado a la base local ni
-> al proyecto remoto de Zanate que esperas. Para desarrollo local,
-> proporciona siempre la URL y la key que muestra `supabase status`.
+> **Importante:** `comunidad_universitaria/lib/core/config/supabase_config.dart` contiene valores predeterminados. Para desarrollo local, pasa explícitamente la URL y la `anon` key locales mediante `--dart-define`. La `anon` key es pública para clientes; **nunca** incluyas una `service_role` key en Flutter, en el repositorio ni en documentación.
 
-Desde PowerShell, en otra terminal:
+### 2. Ejecutar la aplicación Flutter
 
-```powershell
+Desde `comunidad_universitaria/`:
+
+```bash
 cd comunidad_universitaria
 flutter pub get
 flutter devices
-flutter run -d chrome --dart-define=SUPABASE_URL=http://127.0.0.1:54321 --dart-define=SUPABASE_ANON_KEY=PEGA_AQUI_LA_ANON_KEY_LOCAL
+flutter run -d chrome \
+  --dart-define=SUPABASE_URL=http://127.0.0.1:54321 \
+  --dart-define=SUPABASE_ANON_KEY=PEGA_AQUI_LA_ANON_KEY_LOCAL
 ```
 
-Si usas otro dispositivo disponible, sustituye `chrome` por el identificador
-que muestra `flutter devices`. La `anon` key es una clave pública de cliente;
-**nunca** uses ni incluyas una `service_role` key en Flutter, en el repositorio
-o en documentación.
-
-La configuración local está en `supabase/config.toml`. La CLI aplica las
-migraciones de `supabase/migrations/`; `supabase/seed.sql` inserta datos de
-catálogo y el usuario E2E local.
+Sustituye `chrome` por cualquier dispositivo listado en `flutter devices` (`linux`, `windows`, `macos`, o el ID de tu teléfono Android/iOS).
 
 ### Advertencia sobre `supabase db reset`
 
-`supabase db reset` **destruye los datos de la base local**, reconstruye el
-esquema desde las migraciones activas y vuelve a cargar el seed. No importa los
-datos del proyecto remoto y, ejecutado localmente sin opciones de enlace, no lo
-modifica. Úsalo solo si aceptas perder usuarios y datos de prueba locales; haz
-una copia antes si necesitas conservarlos. No ejecutes `supabase db reset --linked`.
+`supabase db reset` **elimina todos los datos de la base local**, reconstruye el esquema desde `supabase/migrations/` y vuelve a cargar `supabase/seed.sql` (incluyendo la cuenta local E2E `e2e@test.com` / `password123`). **Nunca** ejecutes `supabase db reset --linked`.
 
-La cuenta `e2e@test.com` / `password123` del seed existe solo para pruebas
-locales. No la crees ni la uses en Supabase remoto.
+---
 
-## Esquema y migraciones de base de datos
+## Base de Datos y Migraciones
 
-- La CLI procesa en orden los archivos de `supabase/migrations/`. Los cambios
-  de esquema van como nuevas migraciones versionadas; no edites los archivos
-  históricos para cambiar una base ya existente.
-- `supabase/migrations_historical/` es un archivo histórico y no se aplica como
-  parte de la secuencia activa.
-- `remote_public_snapshot.sql` es material de referencia del esquema, no una
-  migración ni un volcado para restaurar datos. No lo ejecutes manualmente ni
-  lo uses para reemplazar las migraciones versionadas.
-- Algunos archivos activos tienen nombres `replica_pemtree_*` y contienen SQL
-  que crea objetos en `public` y `_triggers` de la base donde se ejecuten. El
-  nombre por sí solo no significa que la CLI se conecte a la base de datos
-  separada de PEMTREE ni que copie sus filas: revisa el SQL y el proyecto
-  destino antes de aplicar una migración.
-- Un reset local reconstruye el esquema desde las migraciones y agrega el seed;
-  **no trae los datos del remoto**. Para cambios remotos, verifica el Reference
-  ID oficial (`hfvsstkfqszpjrsrwhql`; el identificador histórico `jsdshvnkbrkwobfhdysh`
-  está formalmente deprecado) y revisa un `supabase db push --dry-run` antes de cualquier push.
+- Los cambios de esquema se agregan únicamente como nuevas migraciones versionadas:
+  ```bash
+  supabase migration new descripcion_del_cambio
+  ```
+- Nunca edites migraciones históricas ni el archivo `remote_public_snapshot.sql`.
+- Zanate comparte la base de datos de Supabase (`project_ref = hfvsstkfqszpjrsrwhql`; el identificador histórico `jsdshvnkbrkwobfhdysh` está prohibido) con el panel administrativo hermano (`PEMTREE-admin`). Todo cambio de esquema o RPC debe mantener compatibilidad (*Expand-and-Contract*) y paridad 1:1 en `supabase/migrations/`.
+- Antes de cualquier despliegue remoto, valida con:
+  ```bash
+  supabase db push --dry-run --project-ref hfvsstkfqszpjrsrwhql
+  ```
 
-### Flujo para agregar una migración
+---
 
-1. Desde la raíz, crea un archivo versionado con `supabase migration new
-descripcion_del_cambio` y escribe el cambio en el archivo nuevo de
-   `supabase/migrations/`. No edites el snapshot ni archivos históricos.
-2. Revisa el SQL y agrega/actualiza pruebas pgTAP en `supabase/tests/` para los
-   permisos o cambios de esquema relevantes.
-3. Valida contra el stack local con `supabase test db --local`. Si necesitas
-   reconstruir el esquema para incluir todas las migraciones y el seed, ejecuta
-   `supabase db reset` solo después de respaldar o aceptar perder los datos
-   locales; la advertencia anterior aplica.
-4. La publicación remota es un paso distinto. Confirma el Reference ID oficial en el
-   Dashboard (`hfvsstkfqszpjrsrwhql`; nota: `jsdshvnkbrkwobfhdysh` está deprecado y nunca debe usarse)
-   y revisa el plan con
-   `supabase db push --dry-run --project-ref hfvsstkfqszpjrsrwhql`. No ejecutes
-   un push real sin revisión y aprobación explícitas.
+## Pruebas y Verificaciones
 
-## Pruebas y análisis
+### Flutter (desde `comunidad_universitaria/`)
 
-Pruebas Flutter, desde `comunidad_universitaria/`:
-
-```powershell
+```bash
 flutter analyze
 flutter test
 ```
 
-Pruebas pgTAP, desde la raíz y con el stack local iniciado:
+Las pruebas E2E de integración están documentadas en [`comunidad_universitaria/integration_test/README.md`](comunidad_universitaria/integration_test/README.md) (con runner en `scripts/e2e/run_e2e.sh` para Bash/Linux).
 
-```powershell
+### Base de datos y contratos (desde la raíz)
+
+```bash
 supabase test db --local
+python3 scripts/ci/check_sql_contracts.py
+python3 scripts/ci/check_ecosystem_sync.py
+./scripts/sync-supabase-migrations.sh --check
 ```
 
-Las pruebas E2E y sus condiciones están documentadas en
-[`comunidad_universitaria/integration_test/README.md`](comunidad_universitaria/integration_test/README.md).
-El runner `scripts/e2e/run_e2e.sh` está escrito para Bash/Linux; la guía actual
-no proporciona todavía un runner equivalente para PowerShell/Windows.
+---
 
-> Las pruebas E2E de escritura validan que su URL sea local y se omiten si
-> detectan un host remoto. Esa protección es específica de las pruebas; la app
-> ejecutada normalmente puede conectarse a su URL predeterminada, así que pasa
-> explícitamente las credenciales locales.
+## Autenticación y Almacenamiento
 
-## Estado actual de autenticación
+- **Autenticación:** la app utiliza acceso con **Google OAuth (PKCE)**; la primera autenticación crea el perfil automáticamente y opera bajo nivel **AAL1** (MFA/TOTP/AAL2 fueron retirados en el ADR-003).
+- **Almacenamiento de imágenes:** `StorageService` utiliza `R2_WORKER_URL` para interactuar con el Worker de Cloudflare / R2 configurado. En desarrollo, ten presente si apuntas a un endpoint remoto antes de subir archivos de prueba.
 
-- La app ofrece únicamente acceso con Google OAuth (con PKCE); la primera
-  autenticación crea la cuenta automáticamente. No muestra login ni registro por
-  correo/contraseña.
-- **MFA / TOTP / AAL2 retirado definitivamente:** el soporte y la exigencia de
-  MFA, TOTP y AAL2 fueron retirados definitivamente de la arquitectura (ver ADR-003).
-  La base de datos eliminó formalmente el requisito AAL2 mediante la migración
-  `20261121000100_drop_aal2_requirements.sql`. Las escrituras autenticadas operan
-  bajo nivel AAL1. No existen flujos de inscripción TOTP pendientes en el perfil.
-- La confirmación de correo está desactivada en la configuración local. Ese
-  archivo no modifica la configuración Auth del proyecto alojado; además, el
-  registro sin confirmación no demuestra que se controle la dirección.
-- La recuperación de contraseña por correo y los códigos de recuperación MFA
-  no forman parte del flujo actual.
-- El código de Google OAuth requiere credenciales y redirects configurados en
-  el proveedor/proyecto para probar el flujo real.
-- Un `db push` sincroniza migraciones SQL, **no** opciones de Auth como Confirm
-  email ni credenciales/redirects de Google. No ejecutes operaciones remotas sin
-  confirmar el Reference ID oficial (`hfvsstkfqszpjrsrwhql`), revisar el `--dry-run`
-  y contar con aprobación explícita.
+---
 
-## Imágenes y almacenamiento
+## Documentación Técnica
 
-`StorageService` usa `R2_WORKER_URL`; su valor predeterminado apunta al Worker
-alojado de Cloudflare. El Worker no está desplegado desde este repositorio y su
-código fuente no está aquí. Las cargas de imágenes pueden afectar ese servicio
-remoto; no las uses como si hubiera un R2 local aislado.
-
-## Documentación relacionada
-
-- [Contratos y lineamientos técnicos](docs/contratos_y_lineamientos.md)
+- [Guía de Contribución](CONTRIBUTING.md)
+- [Código de Conducta](CODE_OF_CONDUCT.md)
+- [Política de Seguridad](SECURITY.md)
+- [Contratos y Lineamientos Técnicos](docs/contratos_y_lineamientos.md)
+- [Protocolo de Sincronización del Ecosistema](docs/contracts/SYNC_PROTOCOL.md)
 - [Registro de Decisiones de Arquitectura (ADRs)](docs/adr/ADRS_ZANATE.md)
-- [Estado de autenticación y fases](AUTENTICACION_FASES_1_A_8.md)
-- [Guía técnica de Supabase Auth](auth-supabase-login-signup.md)
-- [Google Sign-In en Escritorio (Windows / Linux)](docs/google-sign-in-desktop.md)
+- [Google Sign-In en Escritorio](docs/google-sign-in-desktop.md)
 - [Requisitos UX](docs/ux/README.md)
 - [Pruebas E2E](comunidad_universitaria/integration_test/README.md)
-- [Worker de imágenes](worker/README.md)
-- [Datos de facultades y carreras](facultades_usac_db.md)
+- [Datos de Facultades y Carreras](facultades_usac_db.md)
+
+---
+
+## Cómo Contribuir
+
+Las contribuciones de la comunidad son bienvenidas. Por favor revisa [`CONTRIBUTING.md`](CONTRIBUTING.md) y [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) antes de abrir un Issue o Pull Request hacia la rama `develop`.
+
+---
+
+## Seguridad y Licencia
+
+- Para reportar vulnerabilidades de forma responsable, consulta [`SECURITY.md`](SECURITY.md).
+- Este proyecto se distribuye bajo la **Licencia MIT**. Consulta [`LICENSE`](LICENSE) para más detalles.
