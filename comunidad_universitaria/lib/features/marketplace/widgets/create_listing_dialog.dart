@@ -330,7 +330,6 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
     String? prefixText,
     Widget? prefixIcon,
   }) {
-    final borderColor = ZanateColors.border(isDark);
     final focusColor = ZanateColors.focusBorder(isDark);
     return InputDecoration(
       labelText: labelText,
@@ -342,11 +341,11 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -608,7 +607,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: primaryText,
                     backgroundColor: ZanateColors.surface(isDark),
-                    side: BorderSide(color: borderColor, width: 1.2),
+                    side: BorderSide.none,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -682,10 +681,6 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                   decoration: BoxDecoration(
                     color: ZanateColors.surface(isDark),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: ZanateColors.border(isDark),
-                      width: 1.2,
-                    ),
                   ),
                   child: Row(
                     children: [
@@ -845,7 +840,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: primaryText,
                         backgroundColor: ZanateColors.surface(isDark),
-                        side: BorderSide(color: borderColor, width: 1.2),
+                        side: BorderSide.none,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -1099,10 +1094,6 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
               fontWeight: FontWeight.w700,
               color: primaryText,
             ),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Divider(height: 1, color: borderColor),
           ),
         ),
         body: SafeArea(child: content),
