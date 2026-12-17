@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
+import 'package:toastification/toastification.dart';
 import 'core/config/app_theme.dart';
 import 'core/config/supabase_config.dart';
 import 'core/services/local_storage_service.dart';
@@ -112,14 +113,16 @@ class _ComunidadUSACAppState extends State<ComunidadUSACApp> {
       onAliasChanged: _updateAlias,
       onToggleTheme: _toggleTheme,
       isDarkMode: _themeMode == ThemeMode.dark,
-      child: MaterialApp.router(
-        title: 'Zanate',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: _themeMode,
-        scrollBehavior: const AppScrollBehavior(),
-        routerConfig: _router,
+      child: ToastificationWrapper(
+        child: MaterialApp.router(
+          title: 'Zanate',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: _themeMode,
+          scrollBehavior: const AppScrollBehavior(),
+          routerConfig: _router,
+        ),
       ),
     );
   }

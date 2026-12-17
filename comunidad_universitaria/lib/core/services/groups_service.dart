@@ -396,15 +396,30 @@ class GroupsService {
       );
     }
 
+    final trimmedTitle = title.trim();
+    final trimmedCurso = curso.trim();
+    final trimmedLink = link.trim();
+    if (trimmedTitle.isEmpty || trimmedCurso.isEmpty || trimmedLink.isEmpty) {
+      throw ArgumentError(
+        'title, curso y link son obligatorios para crear un grupo.',
+      );
+    }
+
+    final rawCarrera = carrera.trim();
+    final normalizedCarrera =
+        (rawCarrera.isEmpty || rawCarrera.endsWith('_todas'))
+        ? 'todas'
+        : rawCarrera;
+
     try {
       final resolvedPlatform =
-          platform ?? WhatsAppGroup.stringToPlatform(null, link);
+          platform ?? WhatsAppGroup.stringToPlatform(null, trimmedLink);
       final groupMap = {
-        'title': title.trim(),
-        'carrera': carrera,
-        'curso': curso.trim(),
+        'title': trimmedTitle,
+        'carrera': normalizedCarrera,
+        'curso': trimmedCurso,
         'section': section.trim().isEmpty ? 'Sección Única' : section.trim(),
-        'link': link.trim(),
+        'link': trimmedLink,
         'platform': WhatsAppGroup.platformToString(resolvedPlatform),
         'description': description.trim(),
         'author_alias': authorAlias.trim(),
@@ -445,8 +460,7 @@ class GroupsService {
       await PublishCooldownService.recordPublish('group');
       await CacheService.invalidateAll(_cacheNamespace);
       return created;
-    } catch (e) {
-      debugPrint('Error al crear grupo: $e');
+    } catch (_) {
       rethrow;
     }
   }
