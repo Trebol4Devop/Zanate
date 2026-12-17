@@ -8,14 +8,42 @@ import 'campus_community_supabase_service.dart';
 /// con la persistencia en tiempo real y RLS de Supabase.
 class SupabaseCampusCommunityRepository extends CampusCommunityRepository {
   final CampusCommunitySupabaseService _supabaseService;
+  final CampusCommunityRepository _local;
   final Set<String> _syncedTargets = <String>{};
 
   SupabaseCampusCommunityRepository({
     CampusCommunitySupabaseService? supabaseService,
   })  : _supabaseService = supabaseService ?? CampusCommunitySupabaseService(),
-        super.isolated() {
+        _local = CampusCommunityRepository.isolated(),
+        super.base() {
     _registerCustomSchemes();
   }
+
+  @override
+  void registerClassification(RatingClassificationConfig config) =>
+      _local.registerClassification(config);
+
+  @override
+  RatingClassificationConfig getClassification(String category) =>
+      _local.getClassification(category);
+
+  @override
+  CampusRatingAggregate getAggregate(String targetId, {String? category}) =>
+      _local.getAggregate(targetId, category: category);
+
+  @override
+  List<CampusReview> getReviews(String targetId) =>
+      _local.getReviews(targetId);
+
+  @override
+  bool isReviewLiked(String reviewId) => _local.isReviewLiked(reviewId);
+
+  @override
+  void toggleLikeReview(String targetId, String reviewId) =>
+      _local.toggleLikeReview(targetId, reviewId);
+
+  @override
+  Future<void> refreshTarget(String targetId) => syncFromSupabase(targetId);
 
   void _registerCustomSchemes() {
     // 1. Sanitarios oficiales USAC (5 Clases)
@@ -137,13 +165,8 @@ class SupabaseCampusCommunityRepository extends CampusCommunityRepository {
     if (!_syncedTargets.add(targetId)) return;
 
     try {
-      // 1. Cargar reseñas RPC y comentarios RPC en paralelo
-      final results = await Future.wait([
-        _supabaseService.loadTargetReviews(targetId),
-        _supabaseService.loadTargetComments(targetId),
-      ]);
-      final reviewsData = results[0];
-      final commentsData = results[1];
+      // 1. Cargar reseñas RPC de Supabase
+      final reviewsData = await _supabaseService.loadTargetReviews(targetId);
 
       if (reviewsData.isNotEmpty) {
         for (final r in reviewsData) {
@@ -160,7 +183,7 @@ class SupabaseCampusCommunityRepository extends CampusCommunityRepository {
             });
           }
 
-          super.submitReview(
+          _local.submitReview(
             targetId: targetId,
             targetType: r['target_type'] as String? ?? 'building',
             targetCategory: targetCategory ?? 'general',
@@ -170,19 +193,6 @@ class SupabaseCampusCommunityRepository extends CampusCommunityRepository {
             authorAlias: authorAlias,
             authorCarrera: authorCarrera,
             authorIsVerified: isVerified,
-          );
-        }
-      }
-
-      if (commentsData.isNotEmpty) {
-        for (final c in commentsData) {
-          final content = c['content'] as String?;
-          if (content == null || content.trim().isEmpty) continue;
-          super.submitComment(
-            targetId: targetId,
-            content: content,
-            parentId: c['parent_id']?.toString(),
-            authorAlias: c['author_alias'] as String? ?? 'Estudiante USAC',
           );
         }
       }
@@ -205,7 +215,7 @@ class SupabaseCampusCommunityRepository extends CampusCommunityRepository {
     bool authorIsVerified = true,
   }) {
     // 1. Actualización local inmediata (optimistic UI)
-    final review = super.submitReview(
+    final review = _local.submitReview(
       targetId: targetId,
       targetType: targetType,
       targetCategory: targetCategory,
@@ -234,37 +244,5 @@ class SupabaseCampusCommunityRepository extends CampusCommunityRepository {
     }
 
     return review;
-  }
-
-  @override
-  CampusComment submitComment({
-    required String targetId,
-    required String content,
-    String? parentId,
-    String authorAlias = 'Estudiante USAC',
-  }) {
-    // 1. Actualización local inmediata
-    final comment = super.submitComment(
-      targetId: targetId,
-      content: content,
-      parentId: parentId,
-      authorAlias: authorAlias,
-    );
-
-    // 2. Persistencia en Supabase
-    if (SupabaseService.currentUser != null) {
-      _supabaseService
-          .sendComment(
-            postId: targetId,
-            content: content,
-            parentCommentId: parentId,
-            fallbackAlias: authorAlias,
-          )
-          .catchError((err) {
-            debugPrint('Error enviando comentario a Supabase: $err');
-          });
-    }
-
-    return comment;
   }
 }

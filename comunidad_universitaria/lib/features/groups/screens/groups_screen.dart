@@ -794,26 +794,29 @@ class GroupsScreenState extends State<GroupsScreen> {
   }
 
   Widget _buildLoadError() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final errorColor =
+        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFEF4444).withValues(alpha: 0.1),
-        border: const Border(
+        border: Border(
           bottom: BorderSide(
-            color: Color(0xFFEF4444),
+            color: errorColor,
             width: 0.8,
           ),
         ),
       ),
       child: Row(
         children: [
-          const Icon(PhosphorIconsRegular.warningCircle, color: Color(0xFFEF4444), size: 18),
+          Icon(PhosphorIconsRegular.warningCircle, color: errorColor, size: 18),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
               'No se pudieron cargar los grupos. Revisa tu conexión.',
-              style: TextStyle(fontSize: 12, color: Color(0xFFEF4444)),
+              style: TextStyle(fontSize: 12, color: errorColor),
             ),
           ),
           TextButton(

@@ -278,7 +278,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         if (isAuthenticated)
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFEF4444),
+                              backgroundColor: const Color(0xFFDC2626),
                               foregroundColor: Colors.white,
                               elevation: 0,
                               minimumSize: const Size.fromHeight(52),

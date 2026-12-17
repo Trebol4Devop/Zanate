@@ -153,7 +153,10 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
           fontWeight: FontWeight.w700,
           color: titleColor,
         ),
-        hintStyle: const TextStyle(fontSize: 13.5, color: ZanateColors.hintText),
+        hintStyle: TextStyle(
+          fontSize: 13.5,
+          color: ZanateColors.textMuted(isDark),
+        ),
         border: inputBorder,
         enabledBorder: inputBorder,
         focusedBorder: focusedBorder,
@@ -270,12 +273,14 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 2),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
                           child: Icon(
                             PhosphorIconsFill.shieldCheck,
                             size: 18,
-                            color: Color(0xFFB45309),
+                            color: isDark
+                                ? ZanateColors.zanateEyeYellow
+                                : const Color(0xFFB45309),
                           ),
                         ),
                         const SizedBox(width: 10),

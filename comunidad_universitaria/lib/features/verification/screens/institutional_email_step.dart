@@ -480,7 +480,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
       if (widget.controller.isVerified) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            backgroundColor: Color(0xFF10B981),
+            backgroundColor: Color(0xFF059669),
             content: Text('¡Cuenta verificada exitosamente como estudiante USAC!'),
           ),
         );
@@ -641,7 +641,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
               style: TextStyle(
                 fontSize: 11,
                 height: 1.3,
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                color: ZanateColors.textMuted(isDark),
               ),
             ),
           ],
@@ -668,7 +668,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                   fileName,
                   style: TextStyle(
                     fontSize: 10.5,
-                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                    color: ZanateColors.textMuted(isDark),
                   ),
                 ),
               ),
@@ -1136,7 +1136,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
               const SizedBox(height: 10),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF10B981),
+                  backgroundColor: const Color(0xFF059669),
                   foregroundColor: Colors.white,
                   elevation: 0,
                   minimumSize: const Size.fromHeight(50),

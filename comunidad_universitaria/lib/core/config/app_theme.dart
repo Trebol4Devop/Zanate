@@ -37,7 +37,12 @@ class AppTheme {
         secondary: ZanateColors.zanateEyeYellow,
         onSecondary: ZanateColors.zanateBlack,
         surface: ZanateColors.cardBg,
+        surfaceContainer: ZanateColors.cardBg,
+        surfaceContainerLow: ZanateColors.surfaceBg,
+        surfaceContainerHigh: ZanateColors.pillBg,
+        surfaceContainerHighest: ZanateColors.pillBg,
         outline: ZanateColors.subtleBorder,
+        outlineVariant: ZanateColors.subtleBorder,
         onSurface: ZanateColors.zanateBlack,
         onSurfaceVariant: ZanateColors.subtleText,
       ),
@@ -105,6 +110,7 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: ZanateColors.surfaceBg,
+        hintStyle: const TextStyle(color: ZanateColors.mutedText),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 12,
@@ -170,6 +176,15 @@ class AppTheme {
           foregroundColor: ZanateColors.zanateBlack,
         ),
       ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: ZanateColors.zanateBlack,
+        contentTextStyle: GoogleFonts.inter(
+          color: Colors.white,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+        ),
+        actionTextColor: ZanateColors.zanateEyeYellow,
+      ),
     );
   }
 
@@ -196,6 +211,8 @@ class AppTheme {
         outlineVariant: darkBorder,
         onSurface: darkTextPrimary,
         onSurfaceVariant: darkTextSecondary,
+        inverseSurface: darkCardSubtle,
+        onInverseSurface: darkTextPrimary,
       ),
       scaffoldBackgroundColor: darkBg,
       dividerColor: darkBorder,
@@ -239,8 +256,8 @@ class AppTheme {
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: darkBg,
-        modalBackgroundColor: darkBg,
+        backgroundColor: darkCard,
+        modalBackgroundColor: darkCard,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           side: BorderSide(color: darkBorder),
@@ -345,6 +362,15 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: ZanateColors.zanateEyeYellow,
         ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: darkCardSubtle,
+        contentTextStyle: GoogleFonts.inter(
+          color: darkTextPrimary,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
+        ),
+        actionTextColor: ZanateColors.zanateEyeYellow,
       ),
     );
   }

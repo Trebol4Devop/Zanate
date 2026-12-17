@@ -37,11 +37,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
   late final SupabaseCampusCommunityRepository _communityRepo;
 
   String _selectedCampus = 'Todas';
-  final TextEditingController _searchController = TextEditingController();
-  final FocusNode _searchFocusNode = FocusNode();
-  NavigationMode _navigationMode = NavigationMode.pedestrian;
   bool _showDirectoryOnly = false;
-  bool _isSearching = false;
   StreamSubscription<bool>? _connectivitySub;
   bool _isOnline = true;
   late List<Map<String, dynamic>> _cachedLocations;
@@ -86,8 +82,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
   @override
   void dispose() {
     _connectivitySub?.cancel();
-    _searchController.dispose();
-    _searchFocusNode.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -115,31 +109,9 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
     _ => null,
   };
 
-  void _onSearchChanged(String query) {
-    setState(() {
-      _isSearching = query.trim().isNotEmpty;
-    });
-    _controller.search(query.trim());
-  }
-
-  void _onSearchResultSelected(SearchResult result) {
-    _searchFocusNode.unfocus();
-    setState(() {
-      _isSearching = false;
-    });
-
-    if (result.building != null) {
-      _focusBuilding(result.building!);
-    } else if (result.poi != null) {
-      _focusPoi(result.poi!);
-    }
-  }
-
   void _focusBuilding(CampusBuilding building) {
     _controller.selectBuilding(building.id);
     _controller.mapController.move(building.center, 17.5);
-
-    // Sincronizar reseñas de Supabase en segundo plano
     _communityRepo.syncFromSupabase(building.id, targetCategory: building.category);
 
     PoiDetailSheet.show(
@@ -150,40 +122,10 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
       theme: _getMapTheme(Theme.of(context).brightness == Brightness.dark),
       communityRepository: _communityRepo,
       onNavigate: (mode) {
-        _navigationMode = mode;
         final origin = _controller.userLocation ?? const LatLng(14.5868, -90.5518);
         _controller.findRoute(
           origin: origin,
           destinationId: building.id,
-          mode: mode,
-        );
-      },
-    );
-  }
-
-  void _focusPoi(CampusPoi poi) {
-    _controller.selectPoi(poi);
-    final targetLoc = poi.location ??
-        _controller.repository.buildingsById[poi.buildingId]?.center;
-    if (targetLoc != null) {
-      _controller.mapController.move(targetLoc, 18.0);
-    }
-
-    _communityRepo.syncFromSupabase(poi.id, targetCategory: poi.category);
-
-    PoiDetailSheet.show(
-      context: context,
-      poi: poi,
-      currentFloor: _controller.selectedFloor,
-      userLocation: _controller.userLocation,
-      theme: _getMapTheme(Theme.of(context).brightness == Brightness.dark),
-      communityRepository: _communityRepo,
-      onNavigate: (mode) {
-        _navigationMode = mode;
-        final origin = _controller.userLocation ?? const LatLng(14.5868, -90.5518);
-        _controller.findRoute(
-          origin: origin,
-          destinationId: poi.id,
           mode: mode,
         );
       },
@@ -310,36 +252,12 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
 
   UsacMapTheme _getMapTheme(bool isDark) {
     if (isDark) {
-      return UsacMapTheme(
-        primaryColor: ZanateColors.zanateEyeYellow,
-        accentColor: ZanateColors.zanateEyeYellow,
-        buildingDefaultColor: const Color(0x5514181F),
-        buildingBorderColor: const Color(0xFF64748B),
-        buildingSelectedColor: const Color(0x99F5C518),
-        buildingSelectedBorderColor: ZanateColors.zanateEyeYellow,
-        routeStandardColor: const Color(0xFF38BDF8),
-        routeCoveredColor: const Color(0xFF4ADE80),
-        routeStairsColor: const Color(0xFFFB923C),
-        userLocationColor: const Color(0xFF38BDF8),
-        boundaryFillColor: const Color(0x10F5C518),
-        boundaryBorderColor: const Color(0x40F5C518),
+      return UsacMapPalette.zanateDark.toTheme(
         tileUrlTemplate:
             'https://cartodb-basemaps-a.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png',
       );
     }
-    return const UsacMapTheme(
-      primaryColor: ZanateColors.zanateBlack,
-      accentColor: ZanateColors.zanateEyeYellow,
-      buildingDefaultColor: Color(0x280B0D10),
-      buildingBorderColor: ZanateColors.zanateBlack,
-      buildingSelectedColor: Color(0x99F5C518),
-      buildingSelectedBorderColor: ZanateColors.zanateBlack,
-      routeStandardColor: Color(0xFF0284C7),
-      routeCoveredColor: Color(0xFF16A34A),
-      routeStairsColor: Color(0xFFEA580C),
-      userLocationColor: Color(0xFF0284C7),
-      boundaryFillColor: Color(0x100B0D10),
-      boundaryBorderColor: Color(0x350B0D10),
+    return UsacMapPalette.zanateLight.toTheme(
       tileUrlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     );
   }
@@ -386,17 +304,10 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
   ) {
     return Row(
       children: [
-        // Mapa Interactivo Canvas Principal
+        // Mapa Interactivo Canvas Principal (incluye controles, buscador y panel propios)
         Expanded(
           flex: 6,
-          child: Stack(
-            children: [
-              RepaintBoundary(child: _buildMapCanvas(mapTheme)),
-              _buildTopControls(theme, isDark, mapTheme),
-              _buildFloorSelectorOverlay(mapTheme, bottom: 24),
-              _buildRouteBannerOverlay(mapTheme),
-            ],
-          ),
+          child: RepaintBoundary(child: _buildMapCanvas(mapTheme)),
         ),
         // Panel Lateral de Directorio y Puntos de Encuentro
         Container(
@@ -448,6 +359,27 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
         ),
       ),
       trailing: [
+        IconButton(
+          tooltip: _showDirectoryOnly ? 'Ver Mapa' : 'Directorio por Sede',
+          onPressed: () =>
+              setState(() => _showDirectoryOnly = !_showDirectoryOnly),
+          icon: PhosphorIcon(
+            _showDirectoryOnly
+                ? PhosphorIconsRegular.mapTrifold
+                : PhosphorIconsRegular.buildings,
+            size: 20,
+            color: textPrimary,
+          ),
+          style: IconButton.styleFrom(
+            backgroundColor: ZanateColors.pill(isDark),
+            fixedSize: const Size(38, 38),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(11),
+              side: BorderSide(color: ZanateColors.border(isDark), width: 0.8),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
         IconButton(
           tooltip: 'Ver Modelo 3D',
           onPressed: _open3DViewerForSelected,
@@ -516,162 +448,9 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
       children: [
         _buildMobileMapHeader(isDark),
         Expanded(
-          child: Stack(
-            children: [
-              // Canvas de Mapa
-              Positioned.fill(
-                child: RepaintBoundary(child: _buildMapCanvas(mapTheme)),
-              ),
-
-              // Controles Superiores Flotantes (Buscador, Modos de Ruta)
-              _buildTopControls(theme, isDark, mapTheme),
-
-              // Floor Selector flotante si hay edificio con pisos seleccionado
-              _buildFloorSelectorOverlay(mapTheme, bottom: 120),
-
-              // Banner Turn-by-Turn cuando hay ruta activa
-              _buildRouteBannerOverlay(mapTheme),
-
-              // Draggable Bottom Sheet con Directorio de Edificios y Puntos
-              Builder(
-                builder: (context) {
-                  final bottomInset = MediaQuery.paddingOf(context).bottom;
-                  final screenHeight = MediaQuery.sizeOf(context).height;
-                  final minSheetSize = screenHeight > 0
-                      ? ((bottomInset + 64) / screenHeight).clamp(0.14, 0.30)
-                      : 0.14;
-                  return DraggableScrollableSheet(
-                    initialChildSize: minSheetSize > 0.34 ? minSheetSize : 0.34,
-                    minChildSize: minSheetSize,
-                    maxChildSize: 0.92,
-                    snap: true,
-                    builder: (context, scrollController) {
-                  return Container(
-                    decoration: BoxDecoration(
-                      color: ZanateColors.bg(isDark),
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(20),
-                      ),
-                      border: Border(
-                        top: BorderSide(
-                          color: ZanateColors.border(isDark),
-                        ),
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 10,
-                          offset: const Offset(0, -3),
-                        ),
-                      ],
-                    ),
-                    child: CustomScrollView(
-                      controller: scrollController,
-                      slivers: [
-                        SliverToBoxAdapter(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              const SizedBox(height: 8),
-                              Container(
-                                width: 40,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: ZanateColors.border(isDark),
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                            ],
-                          ),
-                        ),
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            child: _buildDirectoryHeader(
-                              theme,
-                              isDark,
-                              compact: true,
-                            ),
-                          ),
-                        ),
-                        SliverPadding(
-                          padding: EdgeInsets.fromLTRB(
-                            20,
-                            2,
-                            20,
-                            12 + MediaQuery.paddingOf(context).bottom,
-                          ),
-                          sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (context, index) {
-                                final location = _locations[index];
-                                return _LocationRow(
-                                  location: location,
-                                  onDirections: () => _handleDirections(location),
-                                );
-                              },
-                              childCount: _locations.length,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              );
-                },
-              ),
-            ],
-          ),
+          child: RepaintBoundary(child: _buildMapCanvas(mapTheme)),
         ),
       ],
-    );
-  }
-
-  Widget _buildFloorSelectorOverlay(
-    UsacMapTheme mapTheme, {
-    required double bottom,
-  }) {
-    return Positioned(
-      right: 16,
-      bottom: bottom,
-      child: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) {
-          final selected = _controller.selectedBuilding;
-          if (selected == null || selected.floorsCount <= 1) {
-            return const SizedBox.shrink();
-          }
-          return FloorSelector(
-            floorsCount: selected.floorsCount,
-            selectedFloor: _controller.selectedFloor,
-            theme: mapTheme,
-            onFloorSelected: (f) => _controller.selectFloor(f),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildRouteBannerOverlay(UsacMapTheme mapTheme) {
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      child: ListenableBuilder(
-        listenable: _controller,
-        builder: (context, _) {
-          final route = _controller.currentRoute;
-          if (route == null) return const SizedBox.shrink();
-          return TurnByTurnBanner(
-            route: route,
-            trackingState: _controller.navigationTrackingState,
-            theme: mapTheme,
-            onClose: () => _controller.clearRoute(),
-          );
-        },
-      ),
     );
   }
 
@@ -683,10 +462,21 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
         controller: _controller,
         theme: mapTheme,
         buildings: _controller.buildings,
+        onToggleDarkMode: widget.onToggleTheme,
         onBuildingSelected: (b) {
-          if (b != null) _focusBuilding(b);
+          if (b != null) {
+            _communityRepo.syncFromSupabase(
+              b.id,
+              targetCategory: b.category,
+            );
+          }
         },
-        onPoiTapped: (p) => _focusPoi(p),
+        onPoiTapped: (p) {
+          _communityRepo.syncFromSupabase(
+            p.id,
+            targetCategory: p.category,
+          );
+        },
         onUserLocationTap: (latlng) {
           _controller.mapController.move(latlng, 17.5);
         },
@@ -696,260 +486,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
           return const Center(child: CircularProgressIndicator());
         }
         return mapWidget!;
-      },
-    );
-  }
-
-  /// Controles flotantes en la parte superior del mapa
-  Widget _buildTopControls(
-    ThemeData theme,
-    bool isDark,
-    UsacMapTheme mapTheme,
-  ) {
-
-    return SafeArea(
-      top: false,
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Barra de Búsqueda Flotante
-            Material(
-              elevation: 2,
-              shadowColor: Colors.black.withValues(alpha: 0.12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(
-                  color: ZanateColors.border(isDark),
-                  width: 1.2,
-                ),
-              ),
-              color: ZanateColors.card(isDark),
-              child: Row(
-                children: [
-                  const SizedBox(width: 14),
-                  PhosphorIcon(
-                    PhosphorIconsRegular.magnifyingGlass,
-                    size: 19,
-                    color: isDark
-                        ? ZanateColors.zanateEyeYellow
-                        : ZanateColors.zanateBlack,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      focusNode: _searchFocusNode,
-                      onChanged: _onSearchChanged,
-                      style: TextStyle(
-                        color: ZanateColors.textPrimary(isDark),
-                        fontSize: 14,
-                      ),
-                      decoration: InputDecoration(
-                        filled: false,
-                        hintText:
-                            'Buscar edificio, aula o alias (ej. El Iglú, T-3, 5B)...',
-                        hintStyle: TextStyle(
-                          color: ZanateColors.textMuted(isDark),
-                        ),
-                        border: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_searchController.text.isNotEmpty)
-                    IconButton(
-                      icon: const PhosphorIcon(
-                        PhosphorIconsRegular.x,
-                        size: 18,
-                      ),
-                      onPressed: () {
-                        _searchController.clear();
-                        _onSearchChanged('');
-                      },
-                    ),
-                  if (!Responsive.isMobile(context))
-                    IconButton(
-                      tooltip: 'Ver Modelo 3D',
-                      icon: PhosphorIcon(
-                        PhosphorIconsRegular.cube,
-                        size: 20,
-                        color: isDark
-                            ? ZanateColors.zanateEyeYellow
-                            : ZanateColors.zanateBlack,
-                      ),
-                      onPressed: _open3DViewerForSelected,
-                    ),
-                ],
-              ),
-            ),
-
-            // Chips de Modos de Navegación A* Multi-modal
-            Padding(
-              padding: const EdgeInsets.only(top: 8.0),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _buildNavChip(
-                      label: 'Peatonal',
-                      icon: PhosphorIconsRegular.footprints,
-                      mode: NavigationMode.pedestrian,
-                      theme: theme,
-                    ),
-                    const SizedBox(width: 8),
-                    _buildNavChip(
-                      label: 'Sin Gradas',
-                      icon: PhosphorIconsRegular.wheelchair,
-                      mode: NavigationMode.accessible,
-                      theme: theme,
-                    ),
-                    const SizedBox(width: 8),
-                    _buildNavChip(
-                      label: 'Techada (Lluvia)',
-                      icon: PhosphorIconsRegular.umbrella,
-                      mode: NavigationMode.covered,
-                      theme: theme,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // Resultados de Búsqueda Desplegables
-            if (_isSearching)
-              ListenableBuilder(
-                listenable: _controller,
-                builder: (context, _) {
-                  final searchResults = _controller.searchResults;
-                  if (searchResults.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-                  return Container(
-                    margin: const EdgeInsets.only(top: 6),
-                    constraints: const BoxConstraints(maxHeight: 260),
-                    decoration: BoxDecoration(
-                      color: ZanateColors.card(isDark),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: ZanateColors.border(isDark),
-                        width: 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.10),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      itemCount: searchResults.length,
-                      separatorBuilder: (_, _) => Divider(
-                        height: 1,
-                        color: ZanateColors.border(isDark),
-                      ),
-                      itemBuilder: (context, index) {
-                        final item = searchResults[index];
-                        return ListTile(
-                          dense: true,
-                          leading: PhosphorIcon(
-                            item.building != null
-                                ? PhosphorIconsRegular.buildings
-                                : PhosphorIconsRegular.mapPin,
-                            size: 20,
-                            color: isDark
-                                ? ZanateColors.zanateEyeYellow
-                                : ZanateColors.zanateBlack,
-                          ),
-                          title: Text(
-                            item.title,
-                            style: GoogleFonts.outfit(
-                              fontWeight: FontWeight.w700,
-                              color: ZanateColors.textPrimary(isDark),
-                            ),
-                          ),
-                          subtitle: Text(
-                            item.matchedAlias != null
-                                ? '${item.subtitle} · Alias: ${item.matchedAlias}'
-                                : item.subtitle,
-                            style: TextStyle(
-                              color: ZanateColors.textMuted(isDark),
-                              fontSize: 12,
-                            ),
-                          ),
-                          onTap: () => _onSearchResultSelected(item),
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavChip({
-    required String label,
-    required IconData icon,
-    required NavigationMode mode,
-    required ThemeData theme,
-  }) {
-    final isDark = theme.brightness == Brightness.dark;
-    final isSelected = _navigationMode == mode;
-    return ChoiceChip(
-      avatar: Icon(
-        icon,
-        size: 16,
-        color: isSelected
-            ? ZanateColors.zanateBlack
-            : ZanateColors.textMuted(isDark),
-      ),
-      label: Text(label),
-      selected: isSelected,
-      showCheckmark: false,
-      backgroundColor: ZanateColors.card(isDark),
-      selectedColor: ZanateColors.zanateEyeYellow,
-      side: BorderSide(
-        color: isSelected
-            ? ZanateColors.focusBorder(isDark)
-            : ZanateColors.border(isDark),
-      ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      labelStyle: GoogleFonts.outfit(
-        fontSize: 12.5,
-        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-        color: isSelected
-            ? ZanateColors.zanateBlack
-            : ZanateColors.textSecondary(isDark),
-      ),
-      onSelected: (val) {
-        if (val) {
-          setState(() => _navigationMode = mode);
-          // Si hay una ruta activa, recalculamos con el nuevo modo
-          if (_controller.currentRoute != null &&
-              _controller.selectedBuilding != null) {
-            final origin =
-                _controller.userLocation ?? const LatLng(14.5868, -90.5518);
-            _controller.findRoute(
-              origin: origin,
-              destinationId: _controller.selectedBuilding!.id,
-              mode: mode,
-            );
-          }
-        }
       },
     );
   }

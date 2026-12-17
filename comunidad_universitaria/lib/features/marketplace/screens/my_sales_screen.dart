@@ -672,10 +672,15 @@ class _MySalesScreenState extends State<MySalesScreen> {
           else if (_metricsError)
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'No se pudieron cargar las analíticas.',
-                    style: TextStyle(fontSize: 12, color: Colors.red),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFFF87171)
+                          : const Color(0xFFDC2626),
+                    ),
                   ),
                 ),
                 TextButton(
@@ -983,16 +988,20 @@ class _MySalesScreenState extends State<MySalesScreen> {
                       item.imageUrls.first,
                       logicalWidth: 60,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const PhosphorIcon(
+                      errorBuilder: (_, _, _) => PhosphorIcon(
                         PhosphorIconsRegular.image,
                         size: 24,
-                        color: ZanateColors.hintText,
+                        color: ZanateColors.textMuted(
+                          Theme.of(context).brightness == Brightness.dark,
+                        ),
                       ),
                     )
-                  : const PhosphorIcon(
+                  : PhosphorIcon(
                       PhosphorIconsRegular.storefront,
                       size: 24,
-                      color: ZanateColors.hintText,
+                      color: ZanateColors.textMuted(
+                        Theme.of(context).brightness == Brightness.dark,
+                      ),
                     ),
             ),
           ),
@@ -1034,7 +1043,10 @@ class _MySalesScreenState extends State<MySalesScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: _getStatusColor(item.status).withValues(alpha: 0.15),
+                color: _getStatusColor(
+                  item.status,
+                  isDark: Theme.of(context).brightness == Brightness.dark,
+                ).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -1045,14 +1057,20 @@ class _MySalesScreenState extends State<MySalesScreen> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
-                      color: _getStatusColor(item.status),
+                      color: _getStatusColor(
+                        item.status,
+                        isDark: Theme.of(context).brightness == Brightness.dark,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
                   Icon(
                     PhosphorIconsRegular.caretDown,
                     size: 12,
-                    color: _getStatusColor(item.status),
+                    color: _getStatusColor(
+                      item.status,
+                      isDark: Theme.of(context).brightness == Brightness.dark,
+                    ),
                   ),
                 ],
               ),
@@ -1069,17 +1087,17 @@ class _MySalesScreenState extends State<MySalesScreen> {
     );
   }
 
-  Color _getStatusColor(String status) {
+  Color _getStatusColor(String status, {bool isDark = false}) {
     switch (status) {
       case 'available':
-        return const Color(0xFF059669);
+        return isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
       case 'reserved':
-        return const Color(0xFFD97706);
+        return isDark ? ZanateColors.zanateEyeYellow : const Color(0xFFD97706);
       case 'sold':
-        return const Color(0xFFDC2626);
+        return isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
       case 'paused':
       default:
-        return Colors.grey.shade700;
+        return isDark ? ZanateColors.darkTextMuted : Colors.grey.shade700;
     }
   }
 

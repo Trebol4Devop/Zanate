@@ -47,18 +47,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(signInCalled, isTrue);
 
-      // Botón secundario: Continuar como anónimo
+      // Botón secundario: Continuar como anónimo (sin borde)
       final guestButton = find.widgetWithText(
-        OutlinedButton,
+        TextButton,
         'Continuar como anónimo',
       );
       expect(guestButton, findsOneWidget);
       await tester.tap(guestButton);
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(guestCalled, isTrue);
+      expect(
+        find.text(
+          'Modo anónimo: podrás explorar el foro y el marketplace, pero necesitas una cuenta para publicar.',
+        ),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('muestra branding, texto de modo anónimo y sin campos de texto ni OTP', (
+    testWidgets('muestra branding sin tarjeta de modo anónimo ni campos de texto ni OTP', (
       tester,
     ) async {
       await tester.pumpWidget(buildTestWelcome());
@@ -66,10 +72,8 @@ void main() {
 
       expect(find.text('Zanate'), findsOneWidget);
       expect(
-        find.textContaining(
-          'Modo anónimo: podrás explorar el foro y el marketplace, pero necesitas una cuenta para publicar.',
-        ),
-        findsOneWidget,
+        find.textContaining('Modo anónimo:'),
+        findsNothing,
       );
 
       // Sin campos de correo, contraseña ni OTP

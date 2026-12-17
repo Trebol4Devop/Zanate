@@ -15,7 +15,7 @@ void main() {
   }
 
   group('CampusMapScreen Widget Tests', () {
-    testWidgets('Renderiza en vista móvil (400x800) con buscador, chips y directorio', (tester) async {
+    testWidgets('Renderiza en vista móvil (400x800) sin vistas duplicadas y con acceso a directorio por sede', (tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -23,22 +23,16 @@ void main() {
       await tester.pumpWidget(buildTestScreen());
       await tester.pumpAndSettle();
 
-      // Buscador
-      expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w is TextField &&
-              w.decoration?.hintText?.contains('Buscar edificio') == true,
-        ),
-        findsOneWidget,
-      );
+      // Solo una vista de mapa y cabecera Zanate (sin buscador ni sheet duplicados)
+      expect(find.byType(ZanatePageHeader), findsOneWidget);
+      expect(find.byTooltip('Directorio por Sede'), findsOneWidget);
+      expect(find.byTooltip('Ver Modelo 3D'), findsOneWidget);
+      expect(find.byType(DraggableScrollableSheet), findsNothing);
 
-      // Chips de modo de navegación A*
-      expect(find.text('Peatonal'), findsOneWidget);
-      expect(find.text('Sin Gradas'), findsOneWidget);
-      expect(find.text('Techada (Lluvia)'), findsOneWidget);
+      // Al abrir el directorio por sede se muestran las ubicaciones
+      await tester.tap(find.byTooltip('Directorio por Sede'));
+      await tester.pumpAndSettle();
 
-      // Directorio integrado
       expect(find.text('Puntos de encuentro y edificios de la USAC'), findsOneWidget);
       expect(find.text('Campus Central'), findsOneWidget);
       expect(find.byTooltip('Cómo llegar'), findsWidgets);
@@ -55,7 +49,6 @@ void main() {
       expect(find.text('Puntos de encuentro y edificios de la USAC'), findsOneWidget);
       expect(find.text('Campus Central'), findsOneWidget);
       expect(find.byTooltip('Cómo llegar'), findsWidgets);
-      expect(find.byTooltip('Ver Modelo 3D'), findsOneWidget);
     });
 
     testWidgets('Filtrado por sede actualiza la cantidad de ubicaciones en el directorio', (tester) async {
@@ -86,7 +79,7 @@ void main() {
     });
 
     testWidgets(
-      'No duplica márgenes superiores por SafeArea en cabecera móvil y buscador',
+      'No duplica márgenes superiores por SafeArea en cabecera móvil',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -107,15 +100,7 @@ void main() {
         await tester.pumpAndSettle();
 
         final headerRect = tester.getRect(find.byType(ZanatePageHeader));
-        final searchFieldFinder = find.byWidgetPredicate(
-          (w) =>
-              w is TextField &&
-              w.decoration?.hintText?.contains('Buscar edificio') == true,
-        );
-        final searchRect = tester.getRect(searchFieldFinder);
-
         expect(headerRect.height, lessThanOrEqualTo(62));
-        expect(searchRect.top - headerRect.bottom, lessThanOrEqualTo(20));
       },
     );
   });

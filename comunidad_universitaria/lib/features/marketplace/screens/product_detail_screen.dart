@@ -520,21 +520,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 color: const Color(0xFFF59E0B),
                               ),
                             ),
-                            child: const Row(
+                            child: Row(
                               children: [
                                 Icon(
                                   PhosphorIconsBold.shieldWarning,
-                                  color: Color(0xFFD97706),
+                                  color: isDark
+                                      ? ZanateColors.zanateEyeYellow
+                                      : const Color(0xFFD97706),
                                   size: 18,
                                 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     'Esta publicación está en revisión por moderación comunitaria. Solo tú puedes verla por ahora.',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFFB45309),
+                                      color: isDark
+                                          ? const Color(0xFFFDE68A)
+                                          : const Color(0xFFB45309),
                                     ),
                                   ),
                                 ),
@@ -560,21 +564,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 width: 1,
                               ),
                             ),
-                            child: const Row(
+                            child: Row(
                               children: [
                                 Icon(
                                   PhosphorIconsBold.tag,
-                                  color: Color(0xFFDC2626),
+                                  color: isDark
+                                      ? const Color(0xFFF87171)
+                                      : const Color(0xFFDC2626),
                                   size: 18,
                                 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     'Este artículo ya fue vendido.',
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFFDC2626),
+                                      color: isDark
+                                          ? const Color(0xFFF87171)
+                                          : const Color(0xFFDC2626),
                                     ),
                                   ),
                                 ),
@@ -668,11 +676,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             fit: BoxFit.cover,
                             maxPhysicalExtent: 1200,
                             errorBuilder: (context, error, stackTrace) =>
-                                const Center(
+                                Center(
                                   child: Icon(
                                     PhosphorIconsRegular.imageBroken,
                                     size: 48,
-                                    color: Colors.grey,
+                                    color: ZanateColors.textMuted(isDark),
                                   ),
                                 ),
                           ),
@@ -1075,10 +1083,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           color: ZanateColors.pill(isDark),
           borderRadius: BorderRadius.circular(14),
         ),
-        child: const Center(
+        child: Center(
           child: Text(
             'El contacto directo está deshabilitado porque este artículo ya fue vendido.',
-            style: TextStyle(fontSize: 12, color: ZanateColors.mutedText),
+            style: TextStyle(
+              fontSize: 12,
+              color: ZanateColors.textMuted(isDark),
+            ),
             textAlign: TextAlign.center,
           ),
         ),
@@ -1374,16 +1385,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ? ZanateNetworkImage(
                                 other.imageUrls.first,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const PhosphorIcon(
+                                errorBuilder: (_, _, _) => PhosphorIcon(
                                   PhosphorIconsRegular.image,
                                   size: 24,
-                                  color: ZanateColors.hintText,
+                                  color: ZanateColors.textMuted(isDark),
                                 ),
                               )
-                            : const PhosphorIcon(
+                            : PhosphorIcon(
                                 PhosphorIconsRegular.storefront,
                                 size: 24,
-                                color: ZanateColors.hintText,
+                                color: ZanateColors.textMuted(isDark),
                               ),
                       ),
                       Expanded(
@@ -1493,16 +1504,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             ? ZanateNetworkImage(
                                 rel.imageUrls.first,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const PhosphorIcon(
+                                errorBuilder: (_, _, _) => PhosphorIcon(
                                   PhosphorIconsRegular.image,
                                   size: 28,
-                                  color: ZanateColors.hintText,
+                                  color: ZanateColors.textMuted(isDark),
                                 ),
                               )
-                            : const PhosphorIcon(
+                            : PhosphorIcon(
                                 PhosphorIconsRegular.storefront,
                                 size: 28,
-                                color: ZanateColors.hintText,
+                                color: ZanateColors.textMuted(isDark),
                               ),
                       ),
                     ),

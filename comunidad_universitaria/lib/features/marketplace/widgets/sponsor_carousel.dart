@@ -187,10 +187,12 @@ class SponsorCarousel extends StatelessWidget {
                         logicalWidth: 100,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
-                            const PhosphorIcon(
+                            PhosphorIcon(
                               PhosphorIconsRegular.storefront,
                               size: 36,
-                              color: ZanateColors.hintText,
+                              color: ZanateColors.textMuted(
+                                Theme.of(context).brightness == Brightness.dark,
+                              ),
                             ),
                       ),
                     ),
@@ -298,10 +300,13 @@ class SponsorCarousel extends StatelessWidget {
                           if (item.videoUrl != null &&
                               item.videoUrl!.isNotEmpty)
                             ActionChip(
-                              avatar: const PhosphorIcon(
+                              avatar: PhosphorIcon(
                                 PhosphorIconsFill.playCircle,
                                 size: 15,
-                                color: Colors.red,
+                                color: Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? const Color(0xFFF87171)
+                                    : Colors.red,
                               ),
                               label: const Text(
                                 'Ver Video',

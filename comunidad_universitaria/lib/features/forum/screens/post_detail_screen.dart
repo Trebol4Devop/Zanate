@@ -852,9 +852,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w500,
-                                  color: isDark
-                                      ? const Color(0xFF94A3B8)
-                                      : const Color(0xFF64748B),
+                                  color: ZanateColors.textMuted(isDark),
                                 ),
                               ),
                             ],
@@ -924,7 +922,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                           _post.quotedPost!.createdAt,
                                         ),
                                         style: TextStyle(
-                                          color: Colors.grey.shade500,
+                                          color: ZanateColors.textMuted(isDark),
                                           fontSize: 10,
                                         ),
                                       ),
@@ -941,9 +939,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   Text(
                                     _post.quotedPost!.content,
                                     style: TextStyle(
-                                      color: isDark
-                                          ? Colors.grey.shade400
-                                          : Colors.grey.shade600,
+                                      color: ZanateColors.textSecondary(isDark),
                                       fontSize: 12,
                                     ),
                                   ),

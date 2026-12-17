@@ -189,7 +189,7 @@ class GroupCard extends StatelessWidget {
     final platform = group.platform;
     final hasImage = group.imageUrl != null && group.imageUrl!.isNotEmpty;
     final primaryTitle = group.curso.isNotEmpty ? group.curso : group.title;
-    const joinGray = Color(0xFF94A3B8);
+    final joinGray = ZanateColors.textMuted(isDark);
     final platformLabel = _getPlatformLabel(platform);
     final showSubtitle =
         group.title.trim().isNotEmpty &&
@@ -368,7 +368,7 @@ class GroupCard extends StatelessWidget {
                                                 style: const TextStyle(
                                                   fontSize: 12.5,
                                                   fontWeight: FontWeight.w400,
-                                                  color: joinGray,
+                                                  color: ZanateColors.darkTextMuted,
                                                   shadows: [],
                                                 ),
                                               ),
@@ -458,7 +458,7 @@ class GroupCard extends StatelessWidget {
                             ),
                             TextSpan(
                               text: platformLabel,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w400,
                                 color: joinGray,

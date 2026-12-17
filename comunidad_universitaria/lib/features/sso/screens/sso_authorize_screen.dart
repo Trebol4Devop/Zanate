@@ -590,17 +590,30 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
             ),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 19,
-                  backgroundColor: ZanateColors.zanateBlack,
-                  child: Text(
-                    userAlias.isNotEmpty
-                        ? userAlias.characters.first.toUpperCase()
-                        : 'U',
-                    style: const TextStyle(
-                      color: ZanateColors.zanateEyeYellow,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: isDark
+                        ? Border.all(
+                            color: ZanateColors.zanateEyeYellow.withValues(
+                              alpha: 0.45,
+                            ),
+                            width: 1.2,
+                          )
+                        : null,
+                  ),
+                  child: CircleAvatar(
+                    radius: 19,
+                    backgroundColor: ZanateColors.zanateBlack,
+                    child: Text(
+                      userAlias.isNotEmpty
+                          ? userAlias.characters.first.toUpperCase()
+                          : 'U',
+                      style: const TextStyle(
+                        color: ZanateColors.zanateEyeYellow,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
                 ),
@@ -695,7 +708,9 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
               Expanded(
                 child: OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFDC2626),
+                    foregroundColor: isDark
+                        ? const Color(0xFFF87171)
+                        : const Color(0xFFDC2626),
                     side: const BorderSide(color: Color(0xFFF87171)),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
@@ -984,12 +999,12 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(
+          SizedBox(
             width: 48,
             height: 48,
             child: CircularProgressIndicator(
               strokeWidth: 3,
-              color: ZanateColors.zanateEyeYellow,
+              color: ZanateColors.focusBorder(isDark),
             ),
           ),
           const SizedBox(height: 24),

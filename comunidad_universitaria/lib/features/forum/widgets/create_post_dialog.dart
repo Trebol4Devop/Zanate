@@ -1255,7 +1255,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                 ),
                 child: SwitchListTile.adaptive(
                   value: _isEphemeral,
-                  activeTrackColor: ZanateColors.zanateBlack,
+                  activeTrackColor: ZanateColors.ctaBg(isDark),
                   onChanged: (val) => setState(() => _isEphemeral = val),
                   title: Text(
                     'Desaparece en 24h',
@@ -1306,9 +1306,15 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3C7),
+                      color: isDark
+                          ? ZanateColors.zanateEyeYellow.withValues(alpha: 0.16)
+                          : const Color(0xFFFEF3C7),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
+                      border: Border.all(
+                        color: isDark
+                            ? ZanateColors.zanateEyeYellow.withValues(alpha: 0.45)
+                            : const Color(0xFFFDE68A),
+                      ),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -1316,14 +1322,18 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                         Icon(
                           PhosphorIconsRegular.timer,
                           size: 14,
-                          color: const Color(0xFFD97706),
+                          color: isDark
+                              ? ZanateColors.zanateEyeYellow
+                              : const Color(0xFFD97706),
                         ),
                         const SizedBox(width: 5),
-                        const Text(
+                        Text(
                           'Expira en 24 h',
                           style: TextStyle(
                             fontSize: 11,
-                            color: Color(0xFFD97706),
+                            color: isDark
+                                ? const Color(0xFFFDE68A)
+                                : const Color(0xFFD97706),
                             fontWeight: FontWeight.w700,
                           ),
                         ),

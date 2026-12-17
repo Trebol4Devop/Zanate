@@ -60,12 +60,25 @@ class WelcomeScreen extends StatelessWidget {
   }
 
   void _handleContinueAsGuest(BuildContext context) {
+    final messenger = ScaffoldMessenger.maybeOf(context);
     if (onContinueAsGuest != null) {
       onContinueAsGuest!();
-      return;
+    } else {
+      final ctrl = sessionController ?? SessionController.maybeOf(context);
+      ctrl?.continueAsGuest();
     }
-    final ctrl = sessionController ?? SessionController.maybeOf(context);
-    ctrl?.continueAsGuest();
+    if (messenger != null) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 5),
+          content: Text(
+            'Modo anónimo: podrás explorar el foro y el marketplace, pero necesitas una cuenta para publicar.',
+          ),
+        ),
+      );
+    }
   }
 
   void _openRules(BuildContext context) {
@@ -659,14 +672,10 @@ class _ActionsColumn extends StatelessWidget {
         ),
 
         // Botón Secundario: Continuar como anónimo
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
+        TextButton.icon(
+          style: TextButton.styleFrom(
             foregroundColor: textPrimary,
             backgroundColor: ZanateColors.surface(isDark),
-            side: BorderSide(
-              color: isDark ? borderColor : const Color(0xFFCBD5E1),
-              width: 1.3,
-            ),
             minimumSize: Size.fromHeight(buttonHeight),
             padding: buttonPadding,
             shape: RoundedRectangleBorder(borderRadius: buttonRadius),
@@ -685,10 +694,6 @@ class _ActionsColumn extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(height: compact ? 12 : 16),
-
-        // Tarjeta explicativa del Modo Anónimo
-        _AnonymousModeNoticeCard(compact: compact),
         SizedBox(height: compact ? 8 : 16),
 
         // Enlace a normas
@@ -753,75 +758,6 @@ class _TrebolCreditBadge extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _AnonymousModeNoticeCard extends StatelessWidget {
-  final bool compact;
-
-  const _AnonymousModeNoticeCard({this.compact = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 12 : 14,
-        vertical: compact ? 10 : 13,
-      ),
-      decoration: BoxDecoration(
-        color: ZanateColors.zanateEyeYellow
-            .withValues(alpha: isDark ? 0.16 : 0.14),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.6),
-          width: 1.1,
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(
-              PhosphorIconsFill.info,
-              size: compact ? 17 : 19,
-              color: isDark
-                  ? ZanateColors.zanateEyeYellow
-                  : const Color(0xFFB45309),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                style: TextStyle(
-                  fontSize: compact ? 12 : 12.5,
-                  height: 1.35,
-                  color: isDark
-                      ? const Color(0xFFFDE68A)
-                      : const Color(0xFF334155),
-                  fontWeight: FontWeight.w500,
-                ),
-                children: [
-                  TextSpan(
-                    text: 'Modo anónimo: ',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: ZanateColors.textPrimary(isDark),
-                    ),
-                  ),
-                  const TextSpan(
-                    text:
-                        'podrás explorar el foro y el marketplace, pero necesitas una cuenta para publicar.',
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
