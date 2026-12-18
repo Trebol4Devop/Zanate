@@ -1006,26 +1006,39 @@ class _ProfileScreenState extends State<ProfileScreen>
             dividerColor: Colors.transparent,
             labelColor: textPrimary,
             unselectedLabelColor: ZanateColors.textMuted(isDark),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 6),
             labelStyle: GoogleFonts.outfit(
               fontWeight: FontWeight.w700,
-              fontSize: 13,
+              fontSize: 12.5,
             ),
             unselectedLabelStyle: GoogleFonts.outfit(
               fontWeight: FontWeight.w500,
-              fontSize: 13,
+              fontSize: 12.5,
             ),
             tabs: [
               Tab(
                 icon: const Icon(PhosphorIconsRegular.chatsCircle, size: 18),
-                text: 'Mis Posts · ${_myPosts.length}',
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Posts · ${_myPosts.length}', maxLines: 1),
+                ),
               ),
               Tab(
                 icon: const Icon(PhosphorIconsRegular.usersThree, size: 18),
-                text: 'Mis Grupos · ${_myGroups.length}',
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text('Grupos · ${_myGroups.length}', maxLines: 1),
+                ),
               ),
               Tab(
                 icon: const Icon(PhosphorIconsRegular.shoppingBag, size: 18),
-                text: 'Mis Anuncios · ${_myMarketplaceItems.length}',
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Anuncios · ${_myMarketplaceItems.length}',
+                    maxLines: 1,
+                  ),
+                ),
               ),
             ],
           ),

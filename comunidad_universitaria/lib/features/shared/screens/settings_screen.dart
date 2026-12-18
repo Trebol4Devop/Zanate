@@ -198,7 +198,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           isDark: isDark,
                           icon: PhosphorIconsRegular.userCircle,
                           title: 'Mi perfil',
-                          subtitle: 'Alias: $_currentAlias',
                           trailing: trailingCaret,
                           onTap: () {
                             Navigator.of(context).push(
@@ -222,7 +221,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ? PhosphorIconsRegular.sun
                                 : PhosphorIconsRegular.moon,
                             title: 'Tema oscuro',
-                            subtitle: isDark ? 'Activado' : 'Desactivado',
                             trailing: Switch.adaptive(
                               value: isDark,
                               activeTrackColor: ZanateColors.ctaBg(isDark),
@@ -254,7 +252,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             isDark: isDark,
                             icon: PhosphorIconsRegular.storefront,
                             title: 'Quiero vender',
-                            subtitle: 'Registra tu negocio con soporte',
                             trailing: trailingCaret,
                             onTap: () {
                               Navigator.of(context).push(
