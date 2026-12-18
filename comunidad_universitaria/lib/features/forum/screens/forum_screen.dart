@@ -996,6 +996,7 @@ class _ForumScreenState extends State<ForumScreen> {
               _closeDrawerIfOpen();
             },
             onAddServer: _onAddServer,
+            onRemoveServer: _onRemoveServer,
             showAddButton: false,
           ),
           Expanded(

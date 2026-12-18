@@ -51,6 +51,16 @@ class _SquareImageCropDialogState extends State<SquareImageCropDialog> {
   bool _isCropping = false;
   String? _errorText;
 
+  void _resetCrop() {
+    final viewportSize = _lastViewportSize;
+    if (viewportSize == null) return;
+    _lastViewportSize = null;
+    _initCenteredIfNeeded(viewportSize);
+    setState(() {
+      _zoom = 1.0;
+    });
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -168,7 +178,6 @@ class _SquareImageCropDialogState extends State<SquareImageCropDialog> {
     final isDark = theme.brightness == Brightness.dark;
     final titleColor = ZanateColors.textPrimary(isDark);
     final subtleColor = ZanateColors.textSecondary(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     return Dialog(
       backgroundColor: ZanateColors.card(isDark),
@@ -176,7 +185,6 @@ class _SquareImageCropDialogState extends State<SquareImageCropDialog> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: borderColor, width: 1.0),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -186,23 +194,31 @@ class _SquareImageCropDialogState extends State<SquareImageCropDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Recortar imagen',
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                  color: titleColor,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Recortar imagen',
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                        color: titleColor,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Restablecer',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _isCropping ? null : _resetCrop,
+                    icon: Icon(
+                      PhosphorIconsRegular.arrowCounterClockwise,
+                      size: 18,
+                      color: subtleColor,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                'Mueve o acerca la foto para encuadrarla en formato cuadrado',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: subtleColor,
-                ),
-              ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Center(
                 child: LayoutBuilder(
                   builder: (ctx, constraints) {
@@ -287,10 +303,16 @@ class _SquareImageCropDialogState extends State<SquareImageCropDialog> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Icon(
-                    PhosphorIconsRegular.magnifyingGlassMinus,
-                    size: 18,
-                    color: subtleColor,
+                  IconButton(
+                    tooltip: 'Alejar',
+                    visualDensity: VisualDensity.compact,
+                    onPressed:
+                        _isCropping ? null : () => _applyZoom(_zoom - 0.25),
+                    icon: Icon(
+                      PhosphorIconsRegular.magnifyingGlassMinus,
+                      size: 18,
+                      color: subtleColor,
+                    ),
                   ),
                   Expanded(
                     child: Slider(
@@ -303,10 +325,25 @@ class _SquareImageCropDialogState extends State<SquareImageCropDialog> {
                       onChanged: _isCropping ? null : _applyZoom,
                     ),
                   ),
-                  Icon(
-                    PhosphorIconsRegular.magnifyingGlassPlus,
-                    size: 18,
-                    color: subtleColor,
+                  IconButton(
+                    tooltip: 'Acercar',
+                    visualDensity: VisualDensity.compact,
+                    onPressed:
+                        _isCropping ? null : () => _applyZoom(_zoom + 0.25),
+                    icon: Icon(
+                      PhosphorIconsRegular.magnifyingGlassPlus,
+                      size: 18,
+                      color: subtleColor,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${_zoom.toStringAsFixed(1)}x',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: subtleColor,
+                    ),
                   ),
                 ],
               ),

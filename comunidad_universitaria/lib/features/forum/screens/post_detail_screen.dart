@@ -1442,15 +1442,6 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 fit: BoxFit.cover,
                               ),
                             ),
-                            const SizedBox(width: 10),
-                            Text(
-                              'GIF adjunto al comentario',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: primaryTextColor,
-                              ),
-                            ),
                             const Spacer(),
                             IconButton(
                               icon: const PhosphorIcon(

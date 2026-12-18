@@ -37,7 +37,7 @@ void main() {
       expect(find.textContaining('#'), findsNothing);
     });
 
-    testWidgets('Con authorHash renderiza el chip compacto con prefijo #', (
+    testWidgets('Con authorHash no renderiza chip con prefijo #', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -51,7 +51,7 @@ void main() {
         ),
       );
 
-      expect(find.text('#abc123'), findsOneWidget);
+      expect(find.textContaining('#'), findsNothing);
     });
 
     testWidgets('isOp == true renderiza "OP"', (tester) async {
@@ -85,7 +85,7 @@ void main() {
     });
 
     testWidgets(
-      'isMine == true renderiza "Tú" y el icono de eliminar cuando onDelete no es null',
+      'isMine == true no renderiza "Tú" y muestra el icono de eliminar cuando onDelete no es null',
       (tester) async {
         bool deleted = false;
 
@@ -103,7 +103,7 @@ void main() {
           ),
         );
 
-        expect(find.text('Tú'), findsOneWidget);
+        expect(find.text('Tú'), findsNothing);
         final deleteIcon = find.byIcon(PhosphorIconsRegular.trash);
         expect(deleteIcon, findsOneWidget);
 
@@ -115,7 +115,7 @@ void main() {
     );
 
     testWidgets(
-      'isMine == true con onDelete == null no renderiza icono de eliminar',
+      'isMine == true con onDelete == null no renderiza "Tú" ni icono de eliminar',
       (tester) async {
         await tester.pumpWidget(
           const MaterialApp(
@@ -129,7 +129,7 @@ void main() {
           ),
         );
 
-        expect(find.text('Tú'), findsOneWidget);
+        expect(find.text('Tú'), findsNothing);
         expect(find.byIcon(PhosphorIconsRegular.trash), findsNothing);
       },
     );

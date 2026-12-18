@@ -409,12 +409,6 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                         ? const Color(0xFFEF4444).withValues(alpha: 0.1)
                         : ZanateColors.pill(isDark),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _isQuotaExceeded
-                          ? const Color(0xFFEF4444)
-                          : borderColor,
-                      width: 0.8,
-                    ),
                   ),
                   child: Row(
                     children: [
@@ -499,29 +493,126 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 children: [
                   SizedBox(
                     width: isMobile ? double.infinity : 260,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _selectedCategory,
-                      isExpanded: true,
-                      itemHeight: null,
-                      dropdownColor: ZanateColors.card(isDark),
-                      decoration: _zanateInput(
-                        isDark,
-                        labelText: 'Categoría',
-                      ),
-                      items: USACConstants.marketplaceCategories
-                          .where((c) => c.id != 'todos')
-                          .map(
-                            (c) => DropdownMenuItem(
-                              value: c.id,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () async {
+                        final cats = USACConstants.marketplaceCategories
+                            .where((c) => c.id != 'todos')
+                            .toList();
+                        final picked = await showModalBottomSheet<String>(
+                          context: context,
+                          isScrollControlled: true,
+                          useSafeArea: true,
+                          backgroundColor: ZanateColors.card(isDark),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(20),
+                            ),
+                          ),
+                          builder: (sheetContext) {
+                            return ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxHeight:
+                                    MediaQuery.sizeOf(sheetContext).height *
+                                    0.65,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      20,
+                                      18,
+                                      20,
+                                      10,
+                                    ),
+                                    child: Text(
+                                      'Categoría',
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: primaryText,
+                                      ),
+                                    ),
+                                  ),
+                                  Flexible(
+                                    child: ListView.builder(
+                                      shrinkWrap: true,
+                                      itemCount: cats.length,
+                                      itemBuilder: (ctx, idx) {
+                                        final cat = cats[idx];
+                                        final isSelected =
+                                            cat.id == _selectedCategory;
+                                        return ListTile(
+                                          title: Text(
+                                            cat.label,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: isSelected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              color: primaryText,
+                                            ),
+                                          ),
+                                          trailing: isSelected
+                                              ? Icon(
+                                                  PhosphorIconsBold.check,
+                                                  size: 18,
+                                                  color: ZanateColors.focusBorder(
+                                                    isDark,
+                                                  ),
+                                                )
+                                              : null,
+                                          onTap: () => Navigator.of(
+                                            sheetContext,
+                                          ).pop(cat.id),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        );
+                        if (picked != null && mounted) {
+                          setState(() => _selectedCategory = picked);
+                        }
+                      },
+                      child: InputDecorator(
+                        decoration: _zanateInput(
+                          isDark,
+                          labelText: 'Categoría',
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
                               child: Text(
-                                c.label,
-                                style: const TextStyle(fontSize: 13),
+                                USACConstants.marketplaceCategories
+                                    .firstWhere(
+                                      (c) => c.id == _selectedCategory,
+                                      orElse: () => USACConstants
+                                          .marketplaceCategories
+                                          .first,
+                                    )
+                                    .label,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: primaryText,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                          )
-                          .toList(),
-                      onChanged: (val) => setState(
-                        () => _selectedCategory = val ?? 'comida_postres',
+                            Icon(
+                              PhosphorIconsRegular.caretDown,
+                              size: 16,
+                              color: secondaryText,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -968,9 +1059,6 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 decoration: BoxDecoration(
                   color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.45),
-                  ),
                 ),
                 child: Text(
                   'Nota: Toda compra, venta o asesoría se coordina directamente entre estudiantes de forma voluntaria. La plataforma no maneja dinero.',

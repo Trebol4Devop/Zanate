@@ -114,15 +114,19 @@ class CommentItemWidget extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                // Comment text
-                Text(
-                  comment.content,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: 13,
-                    height: 1.35,
+                // Comment text (ocultar placeholder 'GIF adjunto' cuando el comentario solo contiene un GIF)
+                if (!(comment.gifUrl != null &&
+                    comment.gifUrl!.isNotEmpty &&
+                    comment.content.trim() == 'GIF adjunto')) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    comment.content,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 13,
+                      height: 1.35,
+                    ),
                   ),
-                ),
+                ],
 
                 // GIF in comment if present
                 if (comment.gifUrl != null && comment.gifUrl!.isNotEmpty) ...[

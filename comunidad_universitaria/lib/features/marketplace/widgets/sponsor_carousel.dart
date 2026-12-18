@@ -112,10 +112,6 @@ class SponsorCarousel extends StatelessWidget {
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: ZanateColors.zanateEyeYellow,
-          width: 1.5,
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

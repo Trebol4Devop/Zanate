@@ -211,9 +211,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: isDark ? Colors.white54 : Colors.black54,
-                        ),
                       ),
                       child: Text(
                         'VENDIDO',
@@ -564,7 +561,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                           decoration: BoxDecoration(
                             color: theme.colorScheme.surface,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: theme.dividerColor),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -605,7 +601,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: theme.dividerColor),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

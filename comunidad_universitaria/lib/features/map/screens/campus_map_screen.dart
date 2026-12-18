@@ -328,7 +328,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
   Widget _buildMobileMapHeader(bool isDark) {
     final textPrimary = ZanateColors.textPrimary(isDark);
     return ZanatePageHeader(
-      kicker: 'CAMPUS USAC',
       title: 'Mapa',
       safeAreaTop: false,
       leading: IconButton(
@@ -497,18 +496,8 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
               color: ZanateColors.textPrimary(isDark),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
         ],
-        const ZanateAccentBar(),
-        SizedBox(height: compact ? 6 : 8),
-        Text(
-          'Puntos de encuentro y edificios de la USAC',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: compact ? 13 : null,
-            color: ZanateColors.textSecondary(isDark),
-          ),
-        ),
-        SizedBox(height: compact ? 8 : 16),
         Wrap(
           spacing: 8,
           runSpacing: compact ? 6 : 8,

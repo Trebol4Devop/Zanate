@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:comunidad_universitaria/core/services/forum_server_preferences_service.dart';
 import 'package:comunidad_universitaria/features/forum/models/discord_forum_models.dart';
 import 'package:comunidad_universitaria/features/forum/screens/forum_screen.dart';
+import 'package:comunidad_universitaria/features/forum/widgets/discord/forum_carrera_picker_dialog.dart';
 import 'package:comunidad_universitaria/features/forum/widgets/discord/forum_channel_sidebar.dart';
 import 'package:comunidad_universitaria/features/forum/widgets/discord/forum_server_rail.dart';
 
@@ -172,10 +173,23 @@ void main() {
 
       await tester.tap(find.byTooltip('Agregar servidor'));
       await tester.pumpAndSettle();
-      expect(find.descendant(of: find.byType(Dialog), matching: find.text('Agregar servidor')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ForumCarreraPickerDialog),
+          matching: find.text('Agregar servidor'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ForumCarreraPickerDialog),
+          matching: find.byIcon(PhosphorIconsBold.caretLeft),
+        ),
+        findsOneWidget,
+      );
 
       final search = find.descendant(
-        of: find.byType(Dialog),
+        of: find.byType(ForumCarreraPickerDialog),
         matching: find.byType(TextField),
       );
       await tester.enterText(search, 'Médico y Cirujano');
@@ -183,13 +197,13 @@ void main() {
       await tester.tap(
         find
             .descendant(
-              of: find.byType(Dialog),
+              of: find.byType(ForumCarreraPickerDialog),
               matching: find.byType(ListTile),
             )
             .first,
       );
       await tester.pumpAndSettle();
-      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(ForumCarreraPickerDialog), findsNothing);
 
       final savedServers = await ForumServerPreferencesService.load();
       expect(savedServers, isEmpty);
@@ -314,7 +328,7 @@ void main() {
         await tester.tap(find.byTooltip('Agregar servidor'));
         await tester.pumpAndSettle();
         final search = find.descendant(
-          of: find.byType(Dialog),
+          of: find.byType(ForumCarreraPickerDialog),
           matching: find.byType(TextField),
         );
         await tester.enterText(search, 'Médico y Cirujano');
@@ -322,7 +336,7 @@ void main() {
         await tester.tap(
           find
               .descendant(
-                of: find.byType(Dialog),
+                of: find.byType(ForumCarreraPickerDialog),
                 matching: find.byType(ListTile),
               )
               .first,

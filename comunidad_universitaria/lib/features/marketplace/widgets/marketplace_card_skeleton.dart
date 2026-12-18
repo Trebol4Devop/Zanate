@@ -14,10 +14,6 @@ class MarketplaceCardSkeleton extends StatelessWidget {
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: ZanateColors.border(isDark),
-          width: 1.0,
-        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: ZanateShimmer(

@@ -311,6 +311,118 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     }
   }
 
+  Widget _buildSelectorField({
+    required bool isDark,
+    required String labelText,
+    required String value,
+    required List<({String value, String label})> options,
+    required ValueChanged<String> onChanged,
+  }) {
+    final primaryText = ZanateColors.textPrimary(isDark);
+    final secondaryText = ZanateColors.textMuted(isDark);
+    final selected = options.firstWhere(
+      (o) => o.value == value,
+      orElse: () => options.first,
+    );
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () async {
+        final picked = await showModalBottomSheet<String>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          backgroundColor: ZanateColors.card(isDark),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          builder: (sheetContext) {
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.65,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+                    child: Text(
+                      labelText,
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: primaryText,
+                      ),
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: options.length,
+                      itemBuilder: (ctx, idx) {
+                        final opt = options[idx];
+                        final isSelected = opt.value == selected.value;
+                        return ListTile(
+                          title: Text(
+                            opt.label,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: primaryText,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? Icon(
+                                  PhosphorIconsBold.check,
+                                  size: 18,
+                                  color: ZanateColors.focusBorder(isDark),
+                                )
+                              : null,
+                          onTap: () =>
+                              Navigator.of(sheetContext).pop(opt.value),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+        if (picked != null && mounted) {
+          onChanged(picked);
+        }
+      },
+      child: InputDecorator(
+        decoration: _zanateInput(isDark, labelText: labelText),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                selected.label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: primaryText,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(
+              PhosphorIconsRegular.caretDown,
+              size: 16,
+              color: secondaryText,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   InputDecoration _zanateInput(
     bool isDark, {
     required String labelText,
@@ -365,54 +477,28 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
               // Group Type Selector
-              DropdownButtonFormField<String>(
-                initialValue: _groupType,
-                isExpanded: true,
-                itemHeight: null,
-                dropdownColor: ZanateColors.card(isDark),
-                decoration: _zanateInput(
-                  isDark,
-                  labelText: 'Tipo de Grupo / Propósito',
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'curso',
-                    child: Text(
-                      'Curso Académico',
-                    ),
-                  ),
-                  DropdownMenuItem(
+              _buildSelectorField(
+                isDark: isDark,
+                labelText: 'Tipo de Grupo / Propósito',
+                value: _groupType,
+                options: const [
+                  (value: 'curso', label: 'Curso Académico'),
+                  (
                     value: 'objetos_perdidos',
-                    child: Text(
-                      'Objetos Perdidos & Hallazgos',
-                    ),
+                    label: 'Objetos Perdidos & Hallazgos',
                   ),
-                  DropdownMenuItem(
-                    value: 'comunidad',
-                    child: Text(
-                      'Comunidad de Facultad / Sede',
-                    ),
-                  ),
-                  DropdownMenuItem(
+                  (value: 'comunidad', label: 'Comunidad de Facultad / Sede'),
+                  (
                     value: 'deportes',
-                    child: Text(
-                      'Deportes & Actividades Extracurriculares',
-                    ),
+                    label: 'Deportes & Actividades Extracurriculares',
                   ),
-                  DropdownMenuItem(
+                  (
                     value: 'avisos',
-                    child: Text(
-                      'Avisos & Organización Estudiantil',
-                    ),
+                    label: 'Avisos & Organización Estudiantil',
                   ),
-                  DropdownMenuItem(
-                    value: 'otro',
-                    child: Text(
-                      'Interés General / Otro',
-                    ),
-                  ),
+                  (value: 'otro', label: 'Interés General / Otro'),
                 ],
-                onChanged: (val) => setState(() => _groupType = val ?? 'curso'),
+                onChanged: (val) => setState(() => _groupType = val),
               ),
 
               const SizedBox(height: 12),
@@ -424,29 +510,21 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                 children: [
                   SizedBox(
                     width: isMobile ? double.infinity : 240,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _selectedFacultad,
-                      isExpanded: true,
-                      itemHeight: null,
-                      dropdownColor: ZanateColors.card(isDark),
-                      decoration: _zanateInput(
-                        isDark,
-                        labelText: 'Facultad / Unidad',
-                      ),
-                      items: USACConstants.facultades
+                    child: _buildSelectorField(
+                      isDark: isDark,
+                      labelText: 'Facultad / Unidad',
+                      value: _selectedFacultad,
+                      options: USACConstants.facultades
                           .map(
-                            (f) => DropdownMenuItem<String>(
+                            (f) => (
                               value: f['id'].toString(),
-                              child: Text(
-                                f['nombre'].toString(),
-                                style: const TextStyle(fontSize: 12),
-                              ),
+                              label: f['nombre'].toString(),
                             ),
                           )
                           .toList(),
                       onChanged: (val) {
                         setState(() {
-                          _selectedFacultad = val ?? '08';
+                          _selectedFacultad = val;
                           _selectedCarrera = 'todas';
                         });
                       },
@@ -454,29 +532,20 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                   ),
                   SizedBox(
                     width: isMobile ? double.infinity : 240,
-                    child: DropdownButtonFormField<String>(
-                      key: ValueKey('carrera_$_selectedFacultad'),
-                      initialValue: _selectedCarrera,
-                      isExpanded: true,
-                      itemHeight: null,
-                      dropdownColor: ZanateColors.card(isDark),
-                      decoration: _zanateInput(
-                        isDark,
-                        labelText: 'Carrera',
-                      ),
-                      items: _availableCarreras
+                    child: _buildSelectorField(
+                      isDark: isDark,
+                      labelText: 'Carrera',
+                      value: _selectedCarrera,
+                      options: _availableCarreras
                           .map(
-                            (c) => DropdownMenuItem<String>(
+                            (c) => (
                               value: c['id'].toString(),
-                              child: Text(
-                                c['nombre'].toString(),
-                                style: const TextStyle(fontSize: 12),
-                              ),
+                              label: c['nombre'].toString(),
                             ),
                           )
                           .toList(),
                       onChanged: (val) =>
-                          setState(() => _selectedCarrera = val ?? 'todas'),
+                          setState(() => _selectedCarrera = val),
                     ),
                   ),
                 ],

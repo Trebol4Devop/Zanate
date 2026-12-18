@@ -454,6 +454,117 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
     }
   }
 
+  Widget _buildChannelSelector(
+    bool isDark,
+    Color primaryTextColor,
+    Color secondaryTextColor,
+  ) {
+    final channels = _selectableChannels;
+    final selectedId = channels.any((c) => c.categoryId == _selectedCategory)
+        ? _selectedCategory
+        : channels.first.categoryId;
+    final selectedChannel = channels.firstWhere(
+      (c) => c.categoryId == selectedId,
+      orElse: () => channels.first,
+    );
+    final selectedLabel = selectedChannel.label.replaceFirst(RegExp(r'^#+'), '').trim();
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () async {
+        final picked = await showModalBottomSheet<String>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          backgroundColor: ZanateColors.card(isDark),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          builder: (sheetContext) {
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.65,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+                    child: Text(
+                      'Canal',
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: primaryTextColor,
+                      ),
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: channels.length,
+                      itemBuilder: (ctx, idx) {
+                        final ch = channels[idx];
+                        final cleanLabel = ch.label.replaceFirst(RegExp(r'^#+'), '').trim();
+                        final isSelected = ch.categoryId == selectedId;
+                        return ListTile(
+                          title: Text(
+                            cleanLabel,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                              color: primaryTextColor,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? Icon(
+                                  PhosphorIconsBold.check,
+                                  size: 18,
+                                  color: ZanateColors.focusBorder(isDark),
+                                )
+                              : null,
+                          onTap: () => Navigator.of(sheetContext).pop(ch.categoryId),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+        if (picked != null && mounted) {
+          setState(() => _selectedCategory = picked);
+        }
+      },
+      child: InputDecorator(
+        decoration: _zanateInput(isDark, labelText: 'Canal'),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                selectedLabel,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: primaryTextColor,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(
+              PhosphorIconsRegular.caretDown,
+              size: 16,
+              color: secondaryTextColor,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   InputDecoration _zanateInput(
     bool isDark, {
     required String labelText,
@@ -574,25 +685,10 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
 
               // Canal y Servidor
               if (_canSelectChannel) ...[
-                ZanateSelectorField<String>(
-                  labelText: 'Canal',
-                  prefixIcon: PhosphorIconsRegular.hash,
-                  value: _selectableChannels.any(
-                          (c) => c.categoryId == _selectedCategory,
-                        )
-                      ? _selectedCategory
-                      : _selectableChannels.first.categoryId,
-                  options: _selectableChannels
-                      .map(
-                        (ch) => ZanateSelectorOption<String>(
-                          value: ch.categoryId,
-                          label: '#${ch.name} · ${ch.label}',
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (val) {
-                    setState(() => _selectedCategory = val);
-                  },
+                _buildChannelSelector(
+                  isDark,
+                  primaryTextColor,
+                  secondaryTextColor,
                 ),
               ] else ...[
                 Container(
@@ -606,12 +702,6 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   ),
                   child: Row(
                     children: [
-                      PhosphorIcon(
-                        PhosphorIconsBold.hash,
-                        size: 20,
-                        color: focusColor,
-                      ),
-                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,7 +712,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                               runSpacing: 4,
                               children: [
                                 Text(
-                                  _channelLabel,
+                                  _channelLabel.replaceFirst(RegExp(r'^#+'), '').trim(),
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13,

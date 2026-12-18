@@ -370,13 +370,22 @@ class GroupsScreenState extends State<GroupsScreen> {
 
   bool get _hasActivePreferences => _selectedFacultad != 'todas';
 
+  String _shortFacultadLabel(String raw) {
+    final cleaned = raw
+        .replaceFirst(RegExp(r'^Facultad de\s+', caseSensitive: false), '')
+        .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
+        .trim();
+    if (cleaned.toLowerCase() == 'todas las facultades') return 'Todas';
+    return cleaned.isEmpty ? raw : cleaned;
+  }
+
   String _getActivePreferencesLabel() {
     if (_selectedFacultad != 'todas') {
       final fac = USACConstants.facultades.firstWhere(
         (f) => f['id'].toString() == _selectedFacultad,
         orElse: () => {'nombre': 'Facultad'},
       );
-      return fac['nombre']?.toString() ?? 'Facultad';
+      return _shortFacultadLabel(fac['nombre']?.toString() ?? 'Facultad');
     }
     return 'Facultad';
   }
@@ -456,16 +465,6 @@ class GroupsScreenState extends State<GroupsScreen> {
                       ],
                     ),
                     const SizedBox(height: 14),
-
-                    Text(
-                      'Selecciona tu facultad o unidad académica',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
@@ -489,7 +488,9 @@ class GroupsScreenState extends State<GroupsScreen> {
                                 (f) => DropdownMenuItem<String>(
                                   value: f['id'].toString(),
                                   child: Text(
-                                    f['nombre'].toString(),
+                                    _shortFacultadLabel(
+                                      f['nombre'].toString(),
+                                    ),
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: textPrimary,
@@ -574,31 +575,16 @@ class GroupsScreenState extends State<GroupsScreen> {
 
           // Center: Clean, simple, centered title
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  'DIRECTORIO ESTUDIANTIL',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: ZanateColors.textMuted(isDark),
-                  ),
+            child: Center(
+              child: Text(
+                titleText,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  titleText,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
 
@@ -882,31 +868,16 @@ class GroupsScreenState extends State<GroupsScreen> {
         children: [
           const SizedBox(width: 48),
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  'DIRECTORIO ESTUDIANTIL',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: ZanateColors.textMuted(isDark),
-                  ),
+            child: Center(
+              child: Text(
+                titleText,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  titleText,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           IconButton(
@@ -1184,7 +1155,9 @@ class GroupsScreenState extends State<GroupsScreen> {
                             itemBuilder: (ctx, i) {
                               final fac = USACConstants.facultades[i];
                               final facId = fac['id'].toString();
-                              final facName = fac['nombre'].toString();
+                              final facName = _shortFacultadLabel(
+                                fac['nombre'].toString(),
+                              );
                               final isSelected = _selectedFacultad == facId;
                               final activeBg = isDark
                                   ? ZanateColors.zanateEyeYellow

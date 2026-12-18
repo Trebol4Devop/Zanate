@@ -233,10 +233,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Debe mostrar el selector de canal
-        expect(find.byType(ZanateSelectorField<String>), findsOneWidget);
+        // Debe mostrar el selector de canal con etiqueta superior y sin hashtag
         expect(find.text('Canal'), findsOneWidget);
-        expect(find.textContaining('todos-los-temas'), findsOneWidget);
+        expect(find.text('Todas las áreas'), findsOneWidget);
+        expect(find.textContaining('#'), findsNothing);
 
         // Verificamos que charla-general no exista en el formulario
         expect(find.textContaining('charla-general'), findsNothing);
@@ -261,8 +261,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Debe mostrar 2 selectores: Canal y Carrera
-        expect(find.byType(ZanateSelectorField<String>), findsNWidgets(2));
+        // Debe mostrar Canal y Carrera
+        expect(find.byType(ZanateSelectorField<String>), findsOneWidget);
         expect(find.text('Canal'), findsOneWidget);
         expect(find.text('Carrera'), findsOneWidget);
       },

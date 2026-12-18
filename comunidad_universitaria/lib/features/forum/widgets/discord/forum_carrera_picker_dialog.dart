@@ -37,14 +37,15 @@ class ForumCarreraPickerDialog extends StatefulWidget {
     Set<String> existingServerIds = const {},
     List<ForumServer> addedServers = const [],
   }) {
-    return showDialog(
-      context: context,
-      builder: (ctx) => ForumCarreraPickerDialog(
-        onServerSelected: onServerSelected,
-        onServerRemoved: onServerRemoved,
-        servers: servers,
-        existingServerIds: existingServerIds,
-        addedServers: addedServers,
+    return Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(
+        builder: (ctx) => ForumCarreraPickerDialog(
+          onServerSelected: onServerSelected,
+          onServerRemoved: onServerRemoved,
+          servers: servers,
+          existingServerIds: existingServerIds,
+          addedServers: addedServers,
+        ),
       ),
     );
   }
@@ -186,58 +187,47 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
     final screenSize = MediaQuery.of(context).size;
     final isMobile = screenSize.width < 600;
 
-    return Dialog(
-      insetPadding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 12 : 24,
-        vertical: isMobile ? 16 : 24,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+    return Scaffold(
       backgroundColor: ZanateColors.bg(isDark),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 640,
-          maxHeight: screenSize.height * 0.86,
+      appBar: AppBar(
+        backgroundColor: ZanateColors.bg(isDark),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: true,
+        leading: IconButton(
+          icon: PhosphorIcon(
+            PhosphorIconsBold.caretLeft,
+            color: primaryTextColor,
+            size: 22,
+          ),
+          tooltip: 'Regresar',
+          onPressed: () => Navigator.of(context).pop(),
         ),
-        child: Padding(
-          padding: EdgeInsets.all(isMobile ? 16 : 22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  PhosphorIcon(
-                    PhosphorIconsRegular.compass,
-                    color: isDark
-                        ? ZanateColors.zanateEyeYellow
-                        : ZanateColors.zanateBlack,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Agregar servidor',
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 17,
-                        letterSpacing: -0.2,
-                        color: primaryTextColor,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: PhosphorIcon(
-                      PhosphorIconsRegular.x,
-                      size: 18,
-                      color: secondaryTextColor,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
+        title: Text(
+          'Agregar servidor',
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.w700,
+            fontSize: 17,
+            letterSpacing: -0.2,
+            color: primaryTextColor,
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                isMobile ? 16 : 22,
+                8,
+                isMobile ? 16 : 22,
+                isMobile ? 16 : 22,
               ),
-              const SizedBox(height: 14),
-              TextField(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
                 controller: _searchController,
                 autofocus: true,
                 style: TextStyle(
@@ -425,7 +415,9 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                         },
                       ),
               ),
-            ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

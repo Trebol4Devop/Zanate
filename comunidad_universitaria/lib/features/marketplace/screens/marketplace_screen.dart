@@ -766,31 +766,16 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
           // Title (centrado)
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  'ZANATE STORE',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: ZanateColors.textMuted(isDark),
-                  ),
+            child: Center(
+              child: Text(
+                'Marketplace',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  'Marketplace',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
 
@@ -1281,12 +1266,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: ZanateColors.bg(isDark),
-        border: Border(
-          bottom: BorderSide(color: ZanateColors.border(isDark), width: 0.8),
-        ),
-      ),
+      color: ZanateColors.bg(isDark),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1359,10 +1339,6 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       decoration: BoxDecoration(
                         color: ZanateColors.card(isDark),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: ZanateColors.border(isDark),
-                          width: 1.0,
-                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1468,14 +1444,10 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   // Encabezado del feed: conteo, ordenamiento eBay y filtro de gratuitos.
   Widget _buildFeedFilterHeader(bool isDark) {
     final textPrimary = ZanateColors.textPrimary(isDark);
-    final borderColor = ZanateColors.border(isDark);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(bottom: BorderSide(color: borderColor)),
-      ),
+      color: ZanateColors.card(isDark),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -1500,7 +1472,6 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 decoration: BoxDecoration(
                   color: ZanateColors.pill(isDark),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: borderColor),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
@@ -1564,7 +1535,6 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         ? ZanateColors.zanateEyeYellow
                         : ZanateColors.pill(isDark),
                     borderRadius: BorderRadius.circular(10),
-                    border: _onlyFree ? null : Border.all(color: borderColor),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1774,39 +1744,21 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       height: 58,
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(bottom: BorderSide(color: ZanateColors.border(isDark))),
-      ),
+      color: ZanateColors.card(isDark),
       child: Row(
         children: [
           const SizedBox(width: 48),
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  'ZANATE STORE',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: ZanateColors.textMuted(isDark),
-                  ),
+            child: Center(
+              child: Text(
+                'Marketplace',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  'Marketplace',
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           IconButton(
@@ -1838,13 +1790,6 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           child: Container(
             constraints: const BoxConstraints(minHeight: 40),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: ZanateColors.border(isDark),
-                width: 0.9,
-              ),
-            ),
             child: Row(
               children: [
                 Icon(icon, size: 18, color: textPrimary),
@@ -1875,10 +1820,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     if (_isDesktopSidebarCollapsed) {
       return Container(
         width: 56,
-        decoration: BoxDecoration(
-          color: ZanateColors.card(isDark),
-          border: Border(right: BorderSide(color: borderColor, width: 1)),
-        ),
+        color: ZanateColors.card(isDark),
         child: Column(
           children: [
             const SizedBox(height: 10),
@@ -1921,10 +1863,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
             const Spacer(),
             Container(
               width: double.infinity,
-              decoration: BoxDecoration(
-                color: ZanateColors.bg(isDark),
-                border: Border(top: BorderSide(color: borderColor, width: 0.8)),
-              ),
+              color: ZanateColors.bg(isDark),
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Column(
                 children: [
@@ -1971,10 +1910,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       width: 280,
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(right: BorderSide(color: borderColor, width: 1)),
-      ),
+      color: ZanateColors.card(isDark),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -2051,11 +1987,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: borderColor, width: 1.2),
+                      borderSide: BorderSide.none,
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: borderColor, width: 1.2),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -2113,10 +2049,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           ),
           const Spacer(),
           Container(
-            decoration: BoxDecoration(
-              color: ZanateColors.bg(isDark),
-              border: Border(top: BorderSide(color: borderColor, width: 0.8)),
-            ),
+            color: ZanateColors.bg(isDark),
             padding: const EdgeInsets.fromLTRB(10, 10, 10, 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2287,7 +2220,6 @@ class _VerificationPathOption extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: ZanateColors.surface(isDark),
-          border: Border.all(color: ZanateColors.border(isDark), width: 1.0),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(

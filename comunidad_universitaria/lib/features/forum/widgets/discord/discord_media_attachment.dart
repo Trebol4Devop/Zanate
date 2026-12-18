@@ -41,8 +41,9 @@ class DiscordMediaAttachment extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final radius = borderRadius ?? BorderRadius.zero;
+    final minAllowedHeight = maxHeight < 200.0 ? maxHeight : 200.0;
     final effectiveMaxHeight = (MediaQuery.sizeOf(context).height * 0.56).clamp(
-      200.0,
+      minAllowedHeight,
       maxHeight,
     );
 
@@ -134,8 +135,8 @@ class DiscordMediaAttachment extends StatelessWidget {
                   ),
                   ),
 
-                  // Badge GIF or Zoom Pill
-                  if (isGif || showZoomBadge)
+                  // Zoom Pill
+                  if (!isGif && showZoomBadge)
                     Positioned(
                       bottom: 8,
                       right: 8,
@@ -148,35 +149,23 @@ class DiscordMediaAttachment extends StatelessWidget {
                           color: Colors.black.withValues(alpha: 0.72),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Row(
+                        child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (isGif) ...[
-                              const Text(
-                                'GIF',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ] else ...[
-                              const Icon(
-                                PhosphorIconsRegular.magnifyingGlassPlus,
+                            Icon(
+                              PhosphorIconsRegular.magnifyingGlassPlus,
+                              color: Colors.white,
+                              size: 13,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              'Ampliar',
+                              style: TextStyle(
                                 color: Colors.white,
-                                size: 13,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
                               ),
-                              const SizedBox(width: 4),
-                              const Text(
-                                'Ampliar',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+                            ),
                           ],
                         ),
                       ),

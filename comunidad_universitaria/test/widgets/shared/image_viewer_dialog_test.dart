@@ -35,7 +35,7 @@ void main() {
       expect(find.byIcon(PhosphorIconsRegular.x), findsOneWidget);
     });
 
-    testWidgets('Muestra badge con título cuando se provee', (tester) async {
+    testWidgets('No muestra título ni borde aunque se provea title', (tester) async {
       await tester.pumpWidget(
         buildTestDialog(
           imageUrl: 'https://example.com/mapa.png',
@@ -44,7 +44,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Mapa del Campus Central'), findsOneWidget);
+      expect(find.text('Mapa del Campus Central'), findsNothing);
+      final dialog = tester.widget<Dialog>(find.byType(Dialog));
+      expect(dialog.shape, const RoundedRectangleBorder(side: BorderSide.none));
     });
   });
 }
