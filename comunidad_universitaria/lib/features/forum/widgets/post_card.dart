@@ -522,6 +522,34 @@ class PostCard extends StatelessWidget {
                           fontSize: 12,
                         ),
                       ),
+                      if (post.quotedPost!.gifUrl != null &&
+                          post.quotedPost!.gifUrl!.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        DiscordMediaAttachment(
+                          imageUrl: post.quotedPost!.gifUrl!,
+                          title: post.quotedPost!.title,
+                          isGif: true,
+                          maxHeight: 280,
+                          borderRadius: BorderRadius.circular(10),
+                          showBorder: false,
+                          showZoomBadge: false,
+                          onTap: onTap,
+                        ),
+                      ],
+                      if (post.quotedPost!.imageUrl != null &&
+                          post.quotedPost!.imageUrl!.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        DiscordMediaAttachment(
+                          imageUrl: post.quotedPost!.imageUrl!,
+                          title: post.quotedPost!.title,
+                          isGif: false,
+                          maxHeight: 320,
+                          borderRadius: BorderRadius.circular(10),
+                          showBorder: false,
+                          showZoomBadge: false,
+                          onTap: onTap,
+                        ),
+                      ],
                     ],
                   ),
                 ),

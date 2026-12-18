@@ -289,7 +289,7 @@ void main() {
         await tester.tap(searchButtonFinder);
         await tester.pumpAndSettle();
 
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('Buscar en el foro'), findsOneWidget);
         await tester.enterText(
           find.widgetWithText(TextField, 'Buscar publicaciones...'),
           'parcial',
@@ -297,7 +297,7 @@ void main() {
         await tester.tap(find.text('Buscar'));
         await tester.pumpAndSettle();
 
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('Buscar en el foro'), findsNothing);
       },
     );
 

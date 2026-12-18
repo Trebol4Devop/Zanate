@@ -882,6 +882,32 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                       fontSize: 12,
                                     ),
                                   ),
+                                  if (_post.quotedPost!.gifUrl != null &&
+                                      _post.quotedPost!.gifUrl!.isNotEmpty) ...[
+                                    const SizedBox(height: 10),
+                                    DiscordMediaAttachment(
+                                      imageUrl: _post.quotedPost!.gifUrl!,
+                                      title: _post.quotedPost!.title,
+                                      isGif: true,
+                                      maxHeight: 280,
+                                      borderRadius: BorderRadius.circular(10),
+                                      showBorder: false,
+                                      showZoomBadge: false,
+                                    ),
+                                  ],
+                                  if (_post.quotedPost!.imageUrl != null &&
+                                      _post.quotedPost!.imageUrl!.isNotEmpty) ...[
+                                    const SizedBox(height: 10),
+                                    DiscordMediaAttachment(
+                                      imageUrl: _post.quotedPost!.imageUrl!,
+                                      title: _post.quotedPost!.title,
+                                      isGif: false,
+                                      maxHeight: 320,
+                                      borderRadius: BorderRadius.circular(10),
+                                      showBorder: false,
+                                      showZoomBadge: true,
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),
