@@ -352,6 +352,66 @@ void main() {
       expect(find.byTooltip('Grupos de Estudio'), findsNothing);
       expect(find.byTooltip('Agregar servidor'), findsOneWidget);
     });
+
+    testWidgets(
+      'Mantener presionado un servidor agregado muestra basurero, se cancela al tocar fuera y borra al tocar el basurero',
+      (tester) async {
+        const extraServer = ForumServer(
+          id: '99_extra',
+          name: 'Servidor Extra',
+          shortCode: 'EXT',
+          icon: Icons.computer,
+          facultadId: '99',
+          carreraId: 'extra',
+          description: 'Canal Extra',
+          color: Colors.amber,
+        );
+        ForumServer? removed;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Row(
+                children: [
+                  ForumServerRail(
+                    servers: [...ForumServer.defaultServers, extraServer],
+                    activeServer: ForumServer.defaultServers.first,
+                    onSelectServer: (_) {},
+                    onAddServer: (_) {},
+                    onRemoveServer: (server) => removed = server,
+                  ),
+                  const Expanded(child: SizedBox.expand()),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        final serverButton = find.byTooltip('Servidor Extra');
+        expect(serverButton, findsOneWidget);
+        expect(find.byIcon(PhosphorIconsFill.trash), findsNothing);
+
+        await tester.longPress(serverButton);
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(PhosphorIconsFill.trash), findsOneWidget);
+        expect(removed, isNull);
+
+        // Tocar fuera cancela sin borrar
+        await tester.tapAt(const Offset(300, 300));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(PhosphorIconsFill.trash), findsNothing);
+        expect(removed, isNull);
+
+        // Mantener presionado y tocar el basurero borra el servidor
+        await tester.longPress(serverButton);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(PhosphorIconsFill.trash));
+        await tester.pumpAndSettle();
+
+        expect(removed?.id, '99_extra');
+      },
+    );
   });
 }
 

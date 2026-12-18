@@ -87,33 +87,16 @@ class ForumChannelSidebar extends StatelessWidget {
                   ),
                 ],
                 Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        activeServer.name
-                            .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
-                            .trim(),
-                        style: GoogleFonts.outfit(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
-                          color: isDark ? Colors.white : ZanateColors.zanateBlack,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        activeServer.isGroups
-                            ? 'Grupos de estudio'
-                            : 'Comunidad universitaria',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: ZanateColors.textMuted(isDark),
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    activeServer.name
+                        .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
+                        .trim(),
+                    style: GoogleFonts.outfit(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                      color: isDark ? Colors.white : ZanateColors.zanateBlack,
+                    ),
                   ),
                 ),
               ],

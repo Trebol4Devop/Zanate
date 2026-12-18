@@ -5,7 +5,7 @@ import '../../../../core/constants/zanate_colors.dart';
 import '../../models/discord_forum_models.dart';
 import 'forum_carrera_picker_dialog.dart';
 
-class ForumServerRail extends StatelessWidget {
+class ForumServerRail extends StatefulWidget {
   final List<ForumServer> servers;
   final ForumServer activeServer;
   final Function(ForumServer) onSelectServer;
@@ -23,21 +23,41 @@ class ForumServerRail extends StatelessWidget {
     this.showAddButton = true,
   });
 
+  @override
+  State<ForumServerRail> createState() => _ForumServerRailState();
+}
+
+class _ForumServerRailState extends State<ForumServerRail> {
+  String? _pendingDeleteServerId;
+
+  bool _canRemove(ForumServer server) {
+    return widget.onRemoveServer != null &&
+        server.id != 'general' &&
+        !server.isGroups &&
+        server.id != 'todas';
+  }
+
   Future<void> _addServer(BuildContext context) async {
+    setState(() => _pendingDeleteServerId = null);
     ForumServer? selectedServer;
     await ForumCarreraPickerDialog.show(
       context,
-      existingServerIds: servers.map((s) => s.id).toSet(),
-      addedServers: servers
-          .where((s) => s.id != 'general' && !s.isGroups && s.id != 'todas')
-          .toList(),
-      onServerRemoved: onRemoveServer,
+      existingServerIds: widget.servers.map((s) => s.id).toSet(),
       onServerSelected: (server) {
         selectedServer = server;
-        onAddServer(server);
+        widget.onAddServer(server);
       },
     );
-    if (selectedServer != null) onSelectServer(selectedServer!);
+    if (selectedServer != null) widget.onSelectServer(selectedServer!);
+  }
+
+  @override
+  void didUpdateWidget(covariant ForumServerRail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_pendingDeleteServerId != null &&
+        !widget.servers.any((s) => s.id == _pendingDeleteServerId)) {
+      _pendingDeleteServerId = null;
+    }
   }
 
   @override
@@ -46,7 +66,7 @@ class ForumServerRail extends StatelessWidget {
     final railBackground = isDark ? ZanateColors.darkBg : ZanateColors.surfaceBg;
 
     final visibleServers = <ForumServer>[];
-    for (final server in servers) {
+    for (final server in widget.servers) {
       if (!server.isGroups &&
           !visibleServers.any((item) => item.id == server.id)) {
         visibleServers.add(server);
@@ -65,15 +85,11 @@ class ForumServerRail extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 children: [
                   for (final server in visibleServers.reversed)
-                    _ServerButton(
-                      server: server,
-                      isSelected: server.id == activeServer.id,
-                      onTap: () => onSelectServer(server),
-                    ),
+                    _buildServerItem(server),
                 ],
               ),
             ),
-            if (showAddButton)
+            if (widget.showAddButton)
               Padding(
                 padding: const EdgeInsets.only(bottom: 14, top: 8),
                 child: Tooltip(
@@ -106,17 +122,57 @@ class ForumServerRail extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildServerItem(ForumServer server) {
+    final isPendingDelete = _pendingDeleteServerId == server.id;
+    final canRemove = _canRemove(server);
+
+    final button = _ServerButton(
+      server: server,
+      isSelected: server.id == widget.activeServer.id,
+      isPendingDelete: isPendingDelete,
+      onTap: () {
+        if (isPendingDelete) {
+          widget.onRemoveServer?.call(server);
+          setState(() => _pendingDeleteServerId = null);
+          return;
+        }
+        if (_pendingDeleteServerId != null) {
+          setState(() => _pendingDeleteServerId = null);
+        }
+        widget.onSelectServer(server);
+      },
+      onLongPress: canRemove
+          ? () => setState(() => _pendingDeleteServerId = server.id)
+          : null,
+    );
+
+    if (!isPendingDelete) return button;
+
+    return TapRegion(
+      onTapOutside: (_) {
+        if (mounted) {
+          setState(() => _pendingDeleteServerId = null);
+        }
+      },
+      child: button,
+    );
+  }
 }
 
 class _ServerButton extends StatelessWidget {
   final ForumServer server;
   final bool isSelected;
+  final bool isPendingDelete;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   const _ServerButton({
     required this.server,
     required this.isSelected,
+    required this.isPendingDelete,
     required this.onTap,
+    this.onLongPress,
   });
 
   @override
@@ -140,6 +196,7 @@ class _ServerButton extends StatelessWidget {
       child: Tooltip(
         message: server.name.replaceAll(RegExp(r'\s*\([^)]*\)'), '').trim(),
         preferBelow: false,
+        triggerMode: TooltipTriggerMode.manual,
         child: SizedBox(
           height: 48,
           child: Stack(
@@ -192,37 +249,72 @@ class _ServerButton extends StatelessWidget {
                     color: Colors.transparent,
                     child: InkWell(
                       onTap: onTap,
+                      onLongPress: onLongPress,
                       borderRadius: BorderRadius.circular(isSelected ? 14 : 20),
-                      child: Center(
-                        child: hasLogo
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                  isSelected ? 12 : 18,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(4),
-                                  child: Image.asset(
-                                    logoAsset,
-                                    width: 36,
-                                    height: 36,
-                                    cacheWidth: resolveImageCacheExtent(
-                                      context,
-                                      36,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Center(
+                            child: hasLogo
+                                ? ClipRRect(
+                                    borderRadius: BorderRadius.circular(
+                                      isSelected ? 12 : 18,
                                     ),
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (context, error, stackTrace) => Icon(
-                                      server.icon,
-                                      size: 22,
-                                      color: isSelected ? activeFg : inactiveFg,
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(4),
+                                      child: Image.asset(
+                                        logoAsset,
+                                        width: 36,
+                                        height: 36,
+                                        cacheWidth: resolveImageCacheExtent(
+                                          context,
+                                          36,
+                                        ),
+                                        fit: BoxFit.contain,
+                                        errorBuilder:
+                                            (context, error, stackTrace) =>
+                                                Icon(
+                                                  server.icon,
+                                                  size: 22,
+                                                  color: isSelected
+                                                      ? activeFg
+                                                      : inactiveFg,
+                                                ),
+                                      ),
                                     ),
+                                  )
+                                : Icon(
+                                    server.icon,
+                                    size: 22,
+                                    color: isSelected ? activeFg : inactiveFg,
+                                  ),
+                          ),
+                          if (isPendingDelete)
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                isSelected ? 14 : 20,
+                              ),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Colors.black.withValues(alpha: 0.45),
+                                      Colors.black.withValues(alpha: 0.78),
+                                    ],
                                   ),
                                 ),
-                              )
-                            : Icon(
-                                server.icon,
-                                size: 22,
-                                color: isSelected ? activeFg : inactiveFg,
+                                child: const Center(
+                                  child: Icon(
+                                    PhosphorIconsFill.trash,
+                                    size: 21,
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
+                            ),
+                        ],
                       ),
                     ),
                   ),

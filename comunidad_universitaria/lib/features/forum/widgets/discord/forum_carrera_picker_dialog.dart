@@ -57,13 +57,11 @@ class ForumCarreraPickerDialog extends StatefulWidget {
 class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
-  late List<ForumServer> _addedServers;
   late Set<String> _existingServerIds;
 
   @override
   void initState() {
     super.initState();
-    _addedServers = List<ForumServer>.from(widget.addedServers);
     _existingServerIds = Set<String>.from(widget.existingServerIds);
   }
 
@@ -209,64 +207,36 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Center(
-                      child: PhosphorIcon(
-                        PhosphorIconsRegular.compass,
-                        color: isDark
-                            ? ZanateColors.zanateEyeYellow
-                            : ZanateColors.zanateBlack,
-                        size: 22,
+                  PhosphorIcon(
+                    PhosphorIconsRegular.compass,
+                    color: isDark
+                        ? ZanateColors.zanateEyeYellow
+                        : ZanateColors.zanateBlack,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Agregar servidor',
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                        letterSpacing: -0.2,
+                        color: primaryTextColor,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Agregar servidor',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 19,
-                            letterSpacing: -0.3,
-                            color: primaryTextColor,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Elige una carrera o facultad para añadirla a tu lista',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: secondaryTextColor,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(
-                          width: 44,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: ZanateColors.zanateEyeYellow,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                   IconButton(
-                    icon: PhosphorIcon(PhosphorIconsRegular.x, size: 18, color: secondaryTextColor),
+                    icon: PhosphorIcon(
+                      PhosphorIconsRegular.x,
+                      size: 18,
+                      color: secondaryTextColor,
+                    ),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               TextField(
                 controller: _searchController,
                 autofocus: true,
@@ -275,7 +245,7 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                   color: primaryTextColor,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Buscar por carrera, facultad o código...',
+                  hintText: 'Buscar carrera o facultad',
                   hintStyle: TextStyle(
                     fontSize: 13,
                     color: secondaryTextColor,
@@ -314,85 +284,12 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(
-                      color: isDark
-                          ? ZanateColors.zanateEyeYellow
-                          : ZanateColors.zanateBlack,
-                      width: 1.6,
-                    ),
+                    borderSide: BorderSide.none,
                   ),
                 ),
                 onChanged: (val) => setState(() => _searchQuery = val),
               ),
-              const SizedBox(height: 14),
-              if (widget.onServerRemoved != null &&
-                  _addedServers.isNotEmpty &&
-                  _searchQuery.trim().isEmpty) ...[
-                Text(
-                  'AGREGADOS',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
-                    color: secondaryTextColor,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 150),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: _addedServers.length,
-                    separatorBuilder: (ctx, i) => const SizedBox(height: 4),
-                    itemBuilder: (ctx, i) {
-                      final srv = _addedServers[i];
-                      return ListTile(
-                        dense: true,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 2,
-                        ),
-                        leading: Icon(
-                          srv.icon,
-                          size: 18,
-                          color: primaryTextColor,
-                        ),
-                        title: Text(
-                          srv.name,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: primaryTextColor,
-                          ),
-                        ),
-                        trailing: IconButton(
-                          tooltip: 'Quitar servidor',
-                          icon: Icon(
-                            PhosphorIconsRegular.trash,
-                            size: 17,
-                            color: Colors.red.shade400,
-                          ),
-                          onPressed: () {
-                            widget.onServerRemoved?.call(srv);
-                            setState(() {
-                              _addedServers.removeWhere((s) => s.id == srv.id);
-                              _existingServerIds.remove(srv.id);
-                            });
-                          },
-                        ),
-                        onTap: () {
-                          widget.onServerSelected(srv);
-                          Navigator.of(context).pop();
-                        },
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
+              const SizedBox(height: 12),
               Expanded(
                 child: filtered.isEmpty
                     ? Center(
@@ -401,12 +298,12 @@ class _ForumCarreraPickerDialogState extends State<ForumCarreraPickerDialog> {
                           children: [
                             PhosphorIcon(
                               PhosphorIconsRegular.magnifyingGlass,
-                              size: 36,
+                              size: 32,
                               color: secondaryTextColor.withValues(alpha: 0.6),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 8),
                             Text(
-                              'No se encontraron carreras que coincidan con "$_searchQuery".',
+                              'Sin resultados',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: secondaryTextColor,
