@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/config/support_config.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/constants/zanate_colors.dart';
+import '../../shared/widgets/zanate_ui.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../verification/utils/verification_validators.dart';
 
@@ -183,22 +184,14 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
     final textMuted = ZanateColors.textMuted(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final focusColor = ZanateColors.focusBorder(isDark);
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: borderColor, width: 1.2),
-    );
-    final focusedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: focusColor, width: 1.6),
+      borderSide: BorderSide.none,
     );
     final errorBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(
-        color: isDark ? const Color(0xFFF87171) : const Color(0xFFEF4444),
-        width: 1.2,
-      ),
+      borderSide: BorderSide.none,
     );
     InputDecoration zanateInput({
       required String labelText,
@@ -241,7 +234,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
         ),
         border: inputBorder,
         enabledBorder: inputBorder,
-        focusedBorder: focusedBorder,
+        focusedBorder: inputBorder,
         errorBorder: errorBorder,
         focusedErrorBorder: errorBorder,
       );
@@ -256,12 +249,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
             Container(
               height: 58,
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: ZanateColors.card(isDark),
-                border: Border(
-                  bottom: BorderSide(color: borderColor),
-                ),
-              ),
+              color: ZanateColors.card(isDark),
               child: Row(
                 children: [
                   IconButton(
@@ -325,15 +313,6 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Registra tu comercio en Zanate. Enviaremos tus datos a soporte para que revisen tu caso y te den de alta.',
-                              style: TextStyle(
-                                fontSize: 13.5,
-                                height: 1.4,
-                                color: textSecondary,
-                              ),
-                            ),
                             const SizedBox(height: 18),
 
                             if (_accountEmail != null) ...[
@@ -345,9 +324,6 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                                 decoration: BoxDecoration(
                                   color: ZanateColors.surface(isDark),
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: borderColor,
-                                  ),
                                 ),
                                 child: Row(
                                   children: [
@@ -442,37 +418,22 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                             ),
                             const SizedBox(height: 14),
 
-                            DropdownButtonFormField<String>(
+                            ZanateSelectorField<String>(
                               key: const Key('merchant_category'),
-                              initialValue: _selectedCategoryId.isEmpty
+                              labelText: 'Categoría *',
+                              placeholder: 'Selecciona una categoría',
+                              prefixIcon: PhosphorIconsRegular.tag,
+                              value: _selectedCategoryId.isEmpty
                                   ? null
                                   : _selectedCategoryId,
-                              isExpanded: true,
-                              itemHeight: null,
-                              dropdownColor: ZanateColors.card(isDark),
-                              borderRadius: BorderRadius.circular(14),
-                              style: TextStyle(
-                                color: textPrimary,
-                                fontSize: 14,
-                              ),
-                              decoration: zanateInput(
-                                labelText: 'Categoría *',
-                                prefixIcon: Icon(
-                                  PhosphorIconsRegular.tag,
-                                  color: textSecondary,
-                                ),
-                              ),
-                              items: [
+                              options: [
                                 for (final category in _categories)
-                                  DropdownMenuItem(
+                                  ZanateSelectorOption<String>(
                                     value: category.id,
-                                    child: Text(
-                                      category.label,
-                                    ),
+                                    label: category.label,
                                   ),
                               ],
                               onChanged: (value) {
-                                if (value == null) return;
                                 setState(() => _selectedCategoryId = value);
                               },
                               validator: (value) =>
@@ -490,9 +451,8 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                               textCapitalization: TextCapitalization.sentences,
                               style: TextStyle(color: textPrimary),
                               decoration: zanateInput(
-                                labelText: 'Descripción (opcional)',
-                                hintText:
-                                    'Qué vendes, horario aproximado o cualquier detalle útil.',
+                                labelText: 'Descripción',
+                                hintText: 'Qué vendes y horario aproximado.',
                                 alignLabelWithHint: true,
                               ),
                             ),
@@ -527,7 +487,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                                       size: 19,
                                     ),
                               label: const Text(
-                                'Enviar solicitud a soporte',
+                                'Enviar solicitud',
                                 style: TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w700,

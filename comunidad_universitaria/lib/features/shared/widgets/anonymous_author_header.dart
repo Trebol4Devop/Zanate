@@ -53,36 +53,6 @@ class AnonymousAuthorHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    // Chip determinista de authorHash (si existe y no está vacío)
-    Widget? hashChip;
-    if (authorHash != null && authorHash!.trim().isNotEmpty) {
-      final cleanHash = authorHash!.trim();
-      final shortHash = cleanHash.length > 6
-          ? cleanHash.substring(0, 6)
-          : cleanHash;
-      final chipBg = colorForHash(cleanHash);
-      final textColor = chipBg.computeLuminance() > 0.5
-          ? Colors.black87
-          : Colors.white;
-
-      hashChip = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-        decoration: BoxDecoration(
-          color: chipBg,
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Text(
-          '#$shortHash',
-          style: TextStyle(
-            color: textColor,
-            fontSize: compact ? 9 : 10,
-            fontWeight: FontWeight.w700,
-            fontFamily: 'monospace',
-          ),
-        ),
-      );
-    }
-
     // Insignia OP (Autor original)
     final opBadge = Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
@@ -96,24 +66,6 @@ class AnonymousAuthorHeader extends StatelessWidget {
           color: ZanateColors.zanateBlack,
           fontSize: compact ? 9 : 10,
           fontWeight: FontWeight.w800,
-        ),
-      ),
-    );
-
-    // Etiqueta Tú
-    final mineBadge = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-      decoration: BoxDecoration(
-        color: ZanateColors.surface(isDark),
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: ZanateColors.border(isDark)),
-      ),
-      child: Text(
-        'Tú',
-        style: TextStyle(
-          color: ZanateColors.textPrimary(isDark),
-          fontSize: compact ? 9 : 10,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -145,9 +97,7 @@ class AnonymousAuthorHeader extends StatelessWidget {
                   color: ZanateColors.textPrimary(isDark),
                 ),
               ),
-              ?hashChip,
               if (isOp) opBadge,
-              if (isMine) mineBadge,
               if (createdAt != null)
                 Text(
                   '• ${TimeUtils.timeAgo(createdAt!)}',

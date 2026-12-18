@@ -339,7 +339,7 @@ void main() {
         expect(boxSize.width, 368.0);
 
         final imageSize = tester.getSize(find.byType(Image));
-        expect(imageSize.width, 366.0);
+        expect(imageSize.width, 368.0);
 
         final imageWidget = tester.widget<Image>(find.byType(Image));
         expect(imageWidget.width, double.infinity);
@@ -578,6 +578,35 @@ void main() {
         await tester.pump();
 
         expect(find.text('Ver más'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'DiscordMediaAttachment con GIF y maxHeight < 200 (comentario) renderiza sin error',
+      (tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: DiscordMediaAttachment(
+                imageUrl: 'https://media.giphy.com/media/JIX9t2j0ZTN9S/giphy.gif',
+                isGif: true,
+                maxHeight: 180,
+                maxWidth: 320,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('GIF'), findsNothing);
+        final img = tester.widget<Image>(find.byType(Image).first);
+        var provider = img.image;
+        if (provider is ResizeImage) {
+          provider = provider.imageProvider;
+        }
+        expect(provider, isA<NetworkImage>());
+        expect((provider as NetworkImage).url, endsWith('/200w.gif'));
       },
     );
   });

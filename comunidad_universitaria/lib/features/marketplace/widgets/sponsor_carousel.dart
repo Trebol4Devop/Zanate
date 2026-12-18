@@ -34,10 +34,6 @@ class SponsorCarousel extends StatelessWidget {
         decoration: BoxDecoration(
           color: ZanateColors.card(isDark),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: ZanateColors.border(isDark),
-            width: 1.0,
-          ),
         ),
         child: Row(
           children: [
@@ -116,10 +112,6 @@ class SponsorCarousel extends StatelessWidget {
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: ZanateColors.zanateEyeYellow,
-          width: 1.5,
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,9 +273,6 @@ class SponsorCarousel extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: ZanateColors.surface(isDark),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: ZanateColors.border(isDark),
-                                ),
                               ),
                               child: Text(
                                 'Ubicación: ${item.buildingCode}',

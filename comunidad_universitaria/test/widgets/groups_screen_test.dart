@@ -59,8 +59,8 @@ void main() {
       await tester.pumpWidget(buildTestScreen());
       await tester.pumpAndSettle();
 
-      // Encabezado Zanate del directorio estudiantil
-      expect(find.text('DIRECTORIO ESTUDIANTIL'), findsOneWidget);
+      // Encabezado limpio sin subtítulo DIRECTORIO ESTUDIANTIL
+      expect(find.text('DIRECTORIO ESTUDIANTIL'), findsNothing);
       expect(find.text('Grupos de Estudio'), findsOneWidget);
       final prefsButton = find.byWidgetPredicate(
         (w) =>
@@ -103,7 +103,7 @@ void main() {
         await tester.pumpWidget(buildTestScreen());
         await tester.pumpAndSettle();
 
-        expect(find.text('DIRECTORIO ESTUDIANTIL'), findsOneWidget);
+        expect(find.text('DIRECTORIO ESTUDIANTIL'), findsNothing);
         expect(find.text('Grupos de Estudio'), findsOneWidget);
 
         // Botón único '+' para compartir grupo en cabecera
@@ -159,9 +159,9 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Filtrar por Facultad'), findsOneWidget);
-        expect(find.text('Facultad de Agronomía'), findsOneWidget);
+        expect(find.text('Agronomía'), findsOneWidget);
 
-        await tester.tap(find.text('Facultad de Agronomía'));
+        await tester.tap(find.text('Agronomía'));
         await tester.pumpAndSettle();
 
         expect(find.text('Restablecer'), findsOneWidget);

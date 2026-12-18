@@ -301,3 +301,235 @@ class _ZanateGooglePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
+/// Opción para [ZanateSelectorField].
+class ZanateSelectorOption<T> {
+  final T value;
+  final String label;
+
+  const ZanateSelectorOption({required this.value, required this.label});
+}
+
+/// Selector sin bordes con altura fija para mostrar hasta 3 líneas de texto.
+class ZanateSelectorField<T> extends StatelessWidget {
+  final String labelText;
+  final String? placeholder;
+  final IconData prefixIcon;
+  final T? value;
+  final List<ZanateSelectorOption<T>> options;
+  final ValueChanged<T> onChanged;
+  final FormFieldValidator<T>? validator;
+
+  const ZanateSelectorField({
+    super.key,
+    required this.labelText,
+    this.placeholder,
+    required this.prefixIcon,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+    this.validator,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textPrimary = ZanateColors.textPrimary(isDark);
+    final textSecondary = ZanateColors.textSecondary(isDark);
+    final textMuted = ZanateColors.textMuted(isDark);
+
+    String? selectedLabel;
+    for (final opt in options) {
+      if (opt.value == value) {
+        selectedLabel = opt.label;
+        break;
+      }
+    }
+
+    return FormField<T>(
+      initialValue: value,
+      validator: validator,
+      builder: (fieldState) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Material(
+              color: ZanateColors.surface(isDark),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () async {
+                  final picked = await showModalBottomSheet<T>(
+                    context: context,
+                    isScrollControlled: true,
+                    useSafeArea: true,
+                    backgroundColor: ZanateColors.card(isDark),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(20),
+                      ),
+                    ),
+                    builder: (sheetContext) {
+                      return ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight:
+                              MediaQuery.sizeOf(sheetContext).height * 0.65,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                18,
+                                20,
+                                10,
+                              ),
+                              child: Text(
+                                labelText,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: textPrimary,
+                                ),
+                              ),
+                            ),
+                            Flexible(
+                              child: ListView.builder(
+                                shrinkWrap: true,
+                                padding: const EdgeInsets.fromLTRB(
+                                  12,
+                                  0,
+                                  12,
+                                  16,
+                                ),
+                                itemCount: options.length,
+                                itemBuilder: (ctx, idx) {
+                                  final option = options[idx];
+                                  final isSelected = option.value == value;
+                                  return ListTile(
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    tileColor: isSelected
+                                        ? ZanateColors.zanateEyeYellow
+                                              .withValues(alpha: 0.18)
+                                        : null,
+                                    title: Text(
+                                      option.label,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        height: 1.3,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: textPrimary,
+                                      ),
+                                    ),
+                                    trailing: isSelected
+                                        ? Icon(
+                                            PhosphorIconsBold.check,
+                                            size: 18,
+                                            color: textPrimary,
+                                          )
+                                        : null,
+                                    onTap: () => Navigator.of(
+                                      sheetContext,
+                                    ).pop(option.value),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                  if (picked != null) {
+                    fieldState.didChange(picked);
+                    onChanged(picked);
+                  }
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Icon(
+                          prefixIcon,
+                          size: 20,
+                          color: textSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              labelText,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: ZanateColors.focusBorder(isDark),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            SizedBox(
+                              height: 54,
+                              child: Align(
+                                alignment: Alignment.topLeft,
+                                child: Text(
+                                  selectedLabel ?? placeholder ?? '',
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    height: 1.3,
+                                    color: selectedLabel != null
+                                        ? textPrimary
+                                        : textMuted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 18),
+                        child: Icon(
+                          PhosphorIconsRegular.caretDown,
+                          size: 18,
+                          color: textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (fieldState.hasError)
+              Padding(
+                padding: const EdgeInsets.only(left: 14, top: 6),
+                child: Text(
+                  fieldState.errorText!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark
+                        ? const Color(0xFFF87171)
+                        : const Color(0xFFEF4444),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

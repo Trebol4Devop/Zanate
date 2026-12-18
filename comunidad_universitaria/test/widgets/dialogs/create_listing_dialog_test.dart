@@ -116,7 +116,7 @@ void main() {
 
         expect(find.byType(ProfileScreen), findsOneWidget);
         expect(
-          find.widgetWithText(TextField, 'Facebook Messenger'),
+          find.widgetWithText(TextField, 'Messenger'),
           findsOneWidget,
         );
       },

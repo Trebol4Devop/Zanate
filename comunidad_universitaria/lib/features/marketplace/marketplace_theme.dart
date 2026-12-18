@@ -25,26 +25,30 @@ class MarketplaceTheme {
     OutlineInputBorder outline(Color color, [double width = 1.2]) {
       return OutlineInputBorder(
         borderRadius: controlRadius,
-        borderSide: BorderSide(color: color, width: width),
+        borderSide: width == 0
+            ? BorderSide.none
+            : BorderSide(color: color, width: width),
       );
     }
 
-    RoundedRectangleBorder shape({Color? side, double width = 1.0}) {
+    RoundedRectangleBorder shape({Color? side, double width = 0.0}) {
       return RoundedRectangleBorder(
         borderRadius: controlRadius,
-        side: BorderSide(color: side ?? borderColor, width: width),
+        side: width == 0.0
+            ? BorderSide.none
+            : BorderSide(color: side ?? borderColor, width: width),
       );
     }
 
     return base.copyWith(
       scaffoldBackgroundColor: ZanateColors.bg(isDark),
       appBarTheme: base.appBarTheme.copyWith(
-        backgroundColor: surface,
+        backgroundColor: ZanateColors.bg(isDark),
         foregroundColor: foreground,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: false,
-        shape: Border(bottom: BorderSide(color: borderColor, width: 1.0)),
+        centerTitle: true,
+        shape: const RoundedRectangleBorder(),
       ),
       cardTheme: base.cardTheme.copyWith(
         elevation: 0,
@@ -55,22 +59,20 @@ class MarketplaceTheme {
         backgroundColor: surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: borderColor, width: 1.0),
         ),
       ),
       bottomSheetTheme: base.bottomSheetTheme.copyWith(
         backgroundColor: ZanateColors.bg(isDark),
         modalBackgroundColor: ZanateColors.bg(isDark),
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          side: BorderSide(color: borderColor, width: 1.0),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
         ),
       ),
       inputDecorationTheme: base.inputDecorationTheme.copyWith(
         filled: true,
         fillColor: ZanateColors.surface(isDark),
-        border: outline(borderColor),
-        enabledBorder: outline(borderColor),
+        border: outline(Colors.transparent, 0),
+        enabledBorder: outline(Colors.transparent, 0),
         focusedBorder: outline(focusColor, 1.6),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -91,22 +93,23 @@ class MarketplaceTheme {
         style:
             base.outlinedButtonTheme.style?.copyWith(
               shape: WidgetStatePropertyAll(shape()),
+              side: const WidgetStatePropertyAll(BorderSide.none),
             ) ??
-            OutlinedButton.styleFrom(shape: shape()),
+            OutlinedButton.styleFrom(shape: shape(), side: BorderSide.none),
       ),
       textButtonTheme: TextButtonThemeData(
         style:
             base.textButtonTheme.style?.copyWith(
-              shape: WidgetStatePropertyAll(shape(side: Colors.transparent)),
+              shape: WidgetStatePropertyAll(shape()),
             ) ??
-            TextButton.styleFrom(shape: shape(side: Colors.transparent)),
+            TextButton.styleFrom(shape: shape()),
       ),
       floatingActionButtonTheme: base.floatingActionButtonTheme.copyWith(
-        shape: shape(side: Colors.transparent),
+        shape: shape(),
       ),
       chipTheme: base.chipTheme.copyWith(
         shape: shape(),
-        side: BorderSide(color: borderColor, width: 0.8),
+        side: BorderSide.none,
       ),
       popupMenuTheme: base.popupMenuTheme.copyWith(
         color: surface,
@@ -114,12 +117,12 @@ class MarketplaceTheme {
         shape: shape(),
       ),
       dividerTheme: DividerThemeData(
-        color: borderColor,
-        thickness: 0.8,
-        space: 0.8,
+        color: borderColor.withValues(alpha: 0.4),
+        thickness: 0.6,
+        space: 0.6,
       ),
       listTileTheme: base.listTileTheme.copyWith(
-        shape: shape(side: Colors.transparent),
+        shape: shape(),
       ),
     );
   }

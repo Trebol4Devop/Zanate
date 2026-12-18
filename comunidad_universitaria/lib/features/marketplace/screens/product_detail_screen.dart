@@ -516,9 +516,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 0xFFF59E0B,
                               ).withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: const Color(0xFFF59E0B),
-                              ),
                             ),
                             child: Row(
                               children: [
@@ -559,10 +556,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 0xFFEF4444,
                               ).withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: const Color(0xFFEF4444),
-                                width: 1,
-                              ),
                             ),
                             child: Row(
                               children: [
@@ -634,7 +627,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         decoration: BoxDecoration(
           color: ZanateColors.surface(isDark),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: ZanateColors.border(isDark)),
         ),
         child: Center(
           child: Icon(
@@ -933,7 +925,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       decoration: BoxDecoration(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: ZanateColors.border(isDark), width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1229,12 +1220,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         )
                       : ZanateColors.surface(isDark),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: item.isUpvotedByMe
-                        ? ZanateColors.focusBorder(isDark)
-                        : ZanateColors.border(isDark),
-                    width: item.isUpvotedByMe ? 1.2 : 0.9,
-                  ),
+                  border: item.isUpvotedByMe
+                      ? Border.all(
+                          color: ZanateColors.focusBorder(isDark),
+                          width: 1.2,
+                        )
+                      : null,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1368,10 +1359,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   decoration: BoxDecoration(
                     color: ZanateColors.card(isDark),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: ZanateColors.border(isDark),
-                      width: 1.0,
-                    ),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Column(
@@ -1487,10 +1474,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 decoration: BoxDecoration(
                   color: ZanateColors.card(isDark),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: ZanateColors.border(isDark),
-                    width: 1.0,
-                  ),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Column(

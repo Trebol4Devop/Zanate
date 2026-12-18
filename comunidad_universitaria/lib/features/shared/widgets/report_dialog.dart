@@ -82,7 +82,6 @@ class _ReportDialogState extends State<ReportDialog> {
 
     final titleColor = ZanateColors.textPrimary(isDark);
     final subtleText = ZanateColors.textSecondary(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     return Dialog(
       backgroundColor: ZanateColors.card(isDark),
@@ -90,7 +89,6 @@ class _ReportDialogState extends State<ReportDialog> {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: borderColor, width: 1.0),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
@@ -228,11 +226,11 @@ class _ReportDialogState extends State<ReportDialog> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: borderColor, width: 1.2),
+                      borderSide: BorderSide.none,
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: borderColor, width: 1.2),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),

@@ -423,6 +423,28 @@ class ForumService {
       }
     }
 
+    final commentsCountByPostId = <String, int>{};
+    if (postIds.isNotEmpty) {
+      try {
+        final commentsRes = await SupabaseService.client
+            .from('comments')
+            .select('post_id')
+            .inFilter('post_id', postIds)
+            .isFilter('deleted_at', null)
+            .neq('moderation_status', 2);
+
+        for (final item in commentsRes) {
+          final pid = item['post_id']?.toString();
+          if (pid != null) {
+            commentsCountByPostId[pid] =
+                (commentsCountByPostId[pid] ?? 0) + 1;
+          }
+        }
+      } catch (e) {
+        debugPrint('Aviso contando comentarios de posts: $e');
+      }
+    }
+
     // 2. Polls for posts
     try {
       final pollsRes = await SupabaseService.client
@@ -550,10 +572,13 @@ class ForumService {
         .map((item) {
           final map = Map<String, dynamic>.from(item);
           final postId = map['id'].toString();
-          int commentCount = 0;
-          if (map['comments'] is List && (map['comments'] as List).isNotEmpty) {
+          int? commentCount = commentsCountByPostId[postId];
+          if (commentCount == null &&
+              map['comments'] is List &&
+              (map['comments'] as List).isNotEmpty) {
             final countObj = (map['comments'] as List).first;
-            commentCount = countObj['count'] ?? 0;
+            final raw = countObj['count'];
+            if (raw is int) commentCount = raw;
           }
 
           final qId = map['quoted_post_id']?.toString();
@@ -576,6 +601,7 @@ class ForumService {
             quotedPost: quoted,
           ).copyWith(
             isMine: isMine,
+            commentsCount: commentCount,
             authorAlias: lp?.alias,
             avatarColorIndex: lp?.color,
             avatarIconIndex: lp?.icon,

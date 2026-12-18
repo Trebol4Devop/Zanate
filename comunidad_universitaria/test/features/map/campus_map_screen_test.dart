@@ -33,7 +33,7 @@ void main() {
       await tester.tap(find.byTooltip('Directorio por Sede'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Puntos de encuentro y edificios de la USAC'), findsOneWidget);
+      expect(find.text('Puntos de encuentro y edificios de la USAC'), findsNothing);
       expect(find.text('Campus Central'), findsOneWidget);
       expect(find.byTooltip('Cómo llegar'), findsWidgets);
     });
@@ -46,7 +46,7 @@ void main() {
       await tester.pumpWidget(buildTestScreen());
       await tester.pumpAndSettle();
 
-      expect(find.text('Puntos de encuentro y edificios de la USAC'), findsOneWidget);
+      expect(find.text('Puntos de encuentro y edificios de la USAC'), findsNothing);
       expect(find.text('Campus Central'), findsOneWidget);
       expect(find.byTooltip('Cómo llegar'), findsWidgets);
     });

@@ -197,9 +197,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
         backgroundColor: ZanateColors.bg(isDark),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: ZanateColors.border(isDark),
-          ),
         ),
         child: SizedBox(
           width: 500,
@@ -312,14 +309,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
         // Panel Lateral de Directorio y Puntos de Encuentro
         Container(
           width: 380,
-          decoration: BoxDecoration(
-            color: ZanateColors.bg(isDark),
-            border: Border(
-              left: BorderSide(
-                color: ZanateColors.border(isDark),
-              ),
-            ),
-          ),
+          color: ZanateColors.bg(isDark),
           child: _buildDirectoryContent(theme, isDark),
         ),
       ],
@@ -338,7 +328,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
   Widget _buildMobileMapHeader(bool isDark) {
     final textPrimary = ZanateColors.textPrimary(isDark);
     return ZanatePageHeader(
-      kicker: 'CAMPUS USAC',
       title: 'Mapa',
       safeAreaTop: false,
       leading: IconButton(
@@ -354,7 +343,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
           fixedSize: const Size(38, 38),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(11),
-            side: BorderSide(color: ZanateColors.border(isDark), width: 0.8),
           ),
         ),
       ),
@@ -375,7 +363,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
             fixedSize: const Size(38, 38),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(11),
-              side: BorderSide(color: ZanateColors.border(isDark), width: 0.8),
             ),
           ),
         ),
@@ -393,7 +380,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
             fixedSize: const Size(38, 38),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(11),
-              side: BorderSide(color: ZanateColors.border(isDark), width: 0.8),
             ),
           ),
         ),
@@ -510,18 +496,8 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
               color: ZanateColors.textPrimary(isDark),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
         ],
-        const ZanateAccentBar(),
-        SizedBox(height: compact ? 6 : 8),
-        Text(
-          'Puntos de encuentro y edificios de la USAC',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: compact ? 13 : null,
-            color: ZanateColors.textSecondary(isDark),
-          ),
-        ),
-        SizedBox(height: compact ? 8 : 16),
         Wrap(
           spacing: 8,
           runSpacing: compact ? 6 : 8,
@@ -551,11 +527,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                side: BorderSide(
-                  color: _selectedCampus == campus
-                      ? ZanateColors.focusBorder(isDark)
-                      : ZanateColors.border(isDark),
-                ),
+                side: BorderSide.none,
                 labelStyle: GoogleFonts.outfit(
                   fontSize: compact ? 12.5 : 13,
                   color: _selectedCampus == campus
@@ -616,13 +588,6 @@ class _LocationRow extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: ZanateColors.border(isDark),
-          ),
-        ),
-      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -632,9 +597,6 @@ class _LocationRow extends StatelessWidget {
             decoration: BoxDecoration(
               color: ZanateColors.surface(isDark),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: ZanateColors.border(isDark),
-              ),
             ),
             child: Center(
               child: PhosphorIcon(

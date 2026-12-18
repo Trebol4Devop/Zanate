@@ -140,7 +140,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         isAuthenticated &&
         !(VerificationGate.maybeOf(context)?.isMerchantVerified ?? false);
     final textPrimary = ZanateColors.textPrimary(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     final trailingCaret = Icon(
       PhosphorIconsBold.caretRight,
@@ -156,12 +155,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Container(
               height: 58,
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: ZanateColors.card(isDark),
-                border: Border(
-                  bottom: BorderSide(color: borderColor),
-                ),
-              ),
+              color: ZanateColors.card(isDark),
               child: Row(
                 children: [
                   IconButton(
@@ -203,8 +197,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _buildMenuItem(
                           isDark: isDark,
                           icon: PhosphorIconsRegular.userCircle,
-                          title: 'Mi Perfil y Preferencias',
-                          subtitle: 'Alias actual: $_currentAlias',
+                          title: 'Mi perfil',
                           trailing: trailingCaret,
                           onTap: () {
                             Navigator.of(context).push(
@@ -219,7 +212,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             );
                           },
                         ),
-                        Divider(height: 1, color: borderColor),
+                        const SizedBox(height: 6),
 
                         if (widget.onToggleTheme != null) ...[
                           _buildMenuItem(
@@ -228,7 +221,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ? PhosphorIconsRegular.sun
                                 : PhosphorIconsRegular.moon,
                             title: 'Tema oscuro',
-                            subtitle: isDark ? 'Activado' : 'Desactivado',
                             trailing: Switch.adaptive(
                               value: isDark,
                               activeTrackColor: ZanateColors.ctaBg(isDark),
@@ -237,13 +229,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                             onTap: () => widget.onToggleTheme?.call(),
                           ),
-                          Divider(height: 1, color: borderColor),
+                          const SizedBox(height: 6),
                         ],
 
                         _buildMenuItem(
                           isDark: isDark,
                           icon: PhosphorIconsRegular.shieldCheck,
-                          title: 'Normas Comunitarias y Descargo',
+                          title: 'Normas y descargo',
                           trailing: trailingCaret,
                           onTap: () {
                             Navigator.of(context).push(
@@ -255,13 +247,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
 
                         if (canRequestMerchant) ...[
-                          Divider(height: 1, color: borderColor),
+                          const SizedBox(height: 6),
                           _buildMenuItem(
                             isDark: isDark,
                             icon: PhosphorIconsRegular.storefront,
                             title: 'Quiero vender',
-                            subtitle:
-                                'Contacta con soporte para registrar tu negocio.',
                             trailing: trailingCaret,
                             onTap: () {
                               Navigator.of(context).push(

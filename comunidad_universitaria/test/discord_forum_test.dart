@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:comunidad_universitaria/core/services/forum_server_preferences_service.dart';
 import 'package:comunidad_universitaria/features/forum/models/discord_forum_models.dart';
 import 'package:comunidad_universitaria/features/forum/screens/forum_screen.dart';
+import 'package:comunidad_universitaria/features/forum/widgets/discord/forum_carrera_picker_dialog.dart';
 import 'package:comunidad_universitaria/features/forum/widgets/discord/forum_channel_sidebar.dart';
 import 'package:comunidad_universitaria/features/forum/widgets/discord/forum_server_rail.dart';
 
@@ -172,10 +173,23 @@ void main() {
 
       await tester.tap(find.byTooltip('Agregar servidor'));
       await tester.pumpAndSettle();
-      expect(find.descendant(of: find.byType(Dialog), matching: find.text('Agregar servidor')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(ForumCarreraPickerDialog),
+          matching: find.text('Agregar servidor'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ForumCarreraPickerDialog),
+          matching: find.byIcon(PhosphorIconsBold.caretLeft),
+        ),
+        findsOneWidget,
+      );
 
       final search = find.descendant(
-        of: find.byType(Dialog),
+        of: find.byType(ForumCarreraPickerDialog),
         matching: find.byType(TextField),
       );
       await tester.enterText(search, 'Médico y Cirujano');
@@ -183,13 +197,13 @@ void main() {
       await tester.tap(
         find
             .descendant(
-              of: find.byType(Dialog),
+              of: find.byType(ForumCarreraPickerDialog),
               matching: find.byType(ListTile),
             )
             .first,
       );
       await tester.pumpAndSettle();
-      expect(find.byType(Dialog), findsNothing);
+      expect(find.byType(ForumCarreraPickerDialog), findsNothing);
 
       final savedServers = await ForumServerPreferencesService.load();
       expect(savedServers, isEmpty);
@@ -275,7 +289,7 @@ void main() {
         await tester.tap(searchButtonFinder);
         await tester.pumpAndSettle();
 
-        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.text('Buscar en el foro'), findsOneWidget);
         await tester.enterText(
           find.widgetWithText(TextField, 'Buscar publicaciones...'),
           'parcial',
@@ -283,7 +297,7 @@ void main() {
         await tester.tap(find.text('Buscar'));
         await tester.pumpAndSettle();
 
-        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text('Buscar en el foro'), findsNothing);
       },
     );
 
@@ -314,7 +328,7 @@ void main() {
         await tester.tap(find.byTooltip('Agregar servidor'));
         await tester.pumpAndSettle();
         final search = find.descendant(
-          of: find.byType(Dialog),
+          of: find.byType(ForumCarreraPickerDialog),
           matching: find.byType(TextField),
         );
         await tester.enterText(search, 'Médico y Cirujano');
@@ -322,7 +336,7 @@ void main() {
         await tester.tap(
           find
               .descendant(
-                of: find.byType(Dialog),
+                of: find.byType(ForumCarreraPickerDialog),
                 matching: find.byType(ListTile),
               )
               .first,
@@ -352,6 +366,66 @@ void main() {
       expect(find.byTooltip('Grupos de Estudio'), findsNothing);
       expect(find.byTooltip('Agregar servidor'), findsOneWidget);
     });
+
+    testWidgets(
+      'Mantener presionado un servidor agregado muestra basurero, se cancela al tocar fuera y borra al tocar el basurero',
+      (tester) async {
+        const extraServer = ForumServer(
+          id: '99_extra',
+          name: 'Servidor Extra',
+          shortCode: 'EXT',
+          icon: Icons.computer,
+          facultadId: '99',
+          carreraId: 'extra',
+          description: 'Canal Extra',
+          color: Colors.amber,
+        );
+        ForumServer? removed;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Row(
+                children: [
+                  ForumServerRail(
+                    servers: [...ForumServer.defaultServers, extraServer],
+                    activeServer: ForumServer.defaultServers.first,
+                    onSelectServer: (_) {},
+                    onAddServer: (_) {},
+                    onRemoveServer: (server) => removed = server,
+                  ),
+                  const Expanded(child: SizedBox.expand()),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        final serverButton = find.byTooltip('Servidor Extra');
+        expect(serverButton, findsOneWidget);
+        expect(find.byIcon(PhosphorIconsFill.trash), findsNothing);
+
+        await tester.longPress(serverButton);
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(PhosphorIconsFill.trash), findsOneWidget);
+        expect(removed, isNull);
+
+        // Tocar fuera cancela sin borrar
+        await tester.tapAt(const Offset(300, 300));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(PhosphorIconsFill.trash), findsNothing);
+        expect(removed, isNull);
+
+        // Mantener presionado y tocar el basurero borra el servidor
+        await tester.longPress(serverButton);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(PhosphorIconsFill.trash));
+        await tester.pumpAndSettle();
+
+        expect(removed?.id, '99_extra');
+      },
+    );
   });
 }
 

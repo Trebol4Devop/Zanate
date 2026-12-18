@@ -364,6 +364,10 @@ class _ForumScreenState extends State<ForumScreen> {
       context,
       servers: _pickerServers,
       existingServerIds: _servers.map((s) => s.id).toSet(),
+      addedServers: _servers
+          .where((s) => s.id != 'general' && !s.isGroups && s.id != 'todas')
+          .toList(),
+      onServerRemoved: _onRemoveServer,
       onServerSelected: (server) {
         selectedServer = server;
         _onAddServer(server);
@@ -437,6 +441,33 @@ class _ForumScreenState extends State<ForumScreen> {
         newServer.id,
         sortOrder: _servers.length,
       );
+    }
+  }
+
+  void _onRemoveServer(ForumServer server) {
+    if (server.id == 'general' || server.isGroups || server.id == 'todas') {
+      return;
+    }
+    final remaining = _servers.where((s) => s.id != server.id).toList();
+    if (remaining.isEmpty) return;
+
+    final removedActive = _activeServer.id == server.id;
+    setState(() {
+      _servers.removeWhere((s) => s.id == server.id);
+      if (removedActive) {
+        _activeServer = _servers.first;
+        _searchQuery = '';
+        _searchController.clear();
+        _activeChannel = _channels.firstWhere(
+          (c) => c.id == 'todos',
+          orElse: () => _channels.first,
+        );
+      }
+    });
+    ForumServerPreferencesService.removeServer(server.id);
+    if (removedActive) {
+      widget.onServerChanged?.call(_activeServer);
+      _applyServerScope();
     }
   }
 
@@ -674,7 +705,6 @@ class _ForumScreenState extends State<ForumScreen> {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = ZanateColors.textPrimary(isDark);
-    final subtleColor = ZanateColors.textMuted(isDark);
 
     showModalBottomSheet<void>(
       context: context,
@@ -726,10 +756,6 @@ class _ForumScreenState extends State<ForumScreen> {
                     color: primaryColor,
                   ),
                 ),
-                subtitle: Text(
-                  'Comparte esta publicación en el foro al instante',
-                  style: TextStyle(fontSize: 12, color: subtleColor),
-                ),
                 onTap: () {
                   Navigator.of(ctx).pop();
                   _performDirectRepost(post);
@@ -762,10 +788,6 @@ class _ForumScreenState extends State<ForumScreen> {
                     fontSize: 15,
                     color: primaryColor,
                   ),
-                ),
-                subtitle: Text(
-                  'Agrega tu comentario o punto de vista',
-                  style: TextStyle(fontSize: 12, color: subtleColor),
                 ),
                 onTap: () {
                   Navigator.of(ctx).pop();
@@ -906,7 +928,7 @@ class _ForumScreenState extends State<ForumScreen> {
   }
 
   void _openPostDetail(Post post) async {
-    await Navigator.of(context).push(
+    await Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute(
         builder: (_) => PostDetailScreen(
           initialPost: post,
@@ -965,6 +987,7 @@ class _ForumScreenState extends State<ForumScreen> {
               _closeDrawerIfOpen();
             },
             onAddServer: _onAddServer,
+            onRemoveServer: _onRemoveServer,
             showAddButton: false,
           ),
           Expanded(
@@ -1025,6 +1048,7 @@ class _ForumScreenState extends State<ForumScreen> {
               activeServer: _activeServer,
               onSelectServer: _onSelectServer,
               onAddServer: _onAddServer,
+              onRemoveServer: _onRemoveServer,
               showAddButton: false,
             ),
 
@@ -1109,12 +1133,7 @@ class _ForumScreenState extends State<ForumScreen> {
     return Container(
       height: 54,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          bottom: BorderSide(color: ZanateColors.border(isDark), width: 1.0),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: Row(
         children: [
           IconButton(
@@ -1235,12 +1254,7 @@ class _ForumScreenState extends State<ForumScreen> {
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          bottom: BorderSide(color: ZanateColors.border(isDark), width: 1.0),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: Row(
         children: [
           IconButton(
@@ -1295,77 +1309,122 @@ class _ForumScreenState extends State<ForumScreen> {
       TextPosition(offset: _searchController.text.length),
     );
 
-    await showDialog<void>(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    await showModalBottomSheet<void>(
       context: context,
-      builder: (dialogCtx) {
-        final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
+      isScrollControlled: true,
+      backgroundColor: ZanateColors.bg(isDark),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        final sheetIsDark = Theme.of(sheetCtx).brightness == Brightness.dark;
+        final surfaceFill = ZanateColors.surface(sheetIsDark);
         return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            return AlertDialog(
-              scrollable: true,
-              backgroundColor: ZanateColors.card(isDark),
-              title: Text(
-                'Buscar en el foro',
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 17,
-                  color: ZanateColors.textPrimary(isDark),
-                ),
-              ),
-              content: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 340),
-                child: TextField(
-                  controller: _searchController,
-                  autofocus: true,
-                  textInputAction: TextInputAction.search,
-                  onChanged: (_) => setDialogState(() {}),
-                  onSubmitted: (val) {
-                    _submitSearch(val);
-                    Navigator.of(dialogCtx).pop();
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Buscar publicaciones...',
-                    prefixIcon: const PhosphorIcon(
-                      PhosphorIconsRegular.magnifyingGlass,
-                      size: 18,
+          builder: (ctx, setSheetState) {
+            final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        decoration: BoxDecoration(
+                          color: ZanateColors.border(sheetIsDark),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
                     ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            tooltip: 'Limpiar búsqueda',
-                            icon: const PhosphorIcon(
-                              PhosphorIconsRegular.x,
-                              size: 16,
-                            ),
+                    Text(
+                      'Buscar en el foro',
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                        color: ZanateColors.textPrimary(sheetIsDark),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _searchController,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (_) => setSheetState(() {}),
+                      onSubmitted: (val) {
+                        _submitSearch(val);
+                        Navigator.of(sheetCtx).pop();
+                      },
+                      decoration: InputDecoration(
+                        hintText: 'Buscar publicaciones...',
+                        filled: true,
+                        fillColor: surfaceFill,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        prefixIcon: const PhosphorIcon(
+                          PhosphorIconsRegular.magnifyingGlass,
+                          size: 18,
+                        ),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Limpiar búsqueda',
+                                icon: const PhosphorIcon(
+                                  PhosphorIconsRegular.x,
+                                  size: 16,
+                                ),
+                                onPressed: () {
+                                  _clearSearch();
+                                  setSheetState(() {});
+                                },
+                              )
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (_searchQuery.isNotEmpty)
+                          TextButton(
                             onPressed: () {
                               _clearSearch();
-                              setDialogState(() {});
+                              Navigator.of(sheetCtx).pop();
                             },
-                          )
-                        : null,
-                  ),
+                            child: const Text('Limpiar'),
+                          ),
+                        TextButton(
+                          onPressed: () => Navigator.of(sheetCtx).pop(),
+                          child: const Text('Cancelar'),
+                        ),
+                        FilledButton(
+                          onPressed: () {
+                            _submitSearch(_searchController.text);
+                            Navigator.of(sheetCtx).pop();
+                          },
+                          child: const Text('Buscar'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              actions: [
-                if (_searchQuery.isNotEmpty)
-                  TextButton(
-                    onPressed: () {
-                      _clearSearch();
-                      Navigator.of(dialogCtx).pop();
-                    },
-                    child: const Text('Limpiar'),
-                  ),
-                TextButton(
-                  onPressed: () => Navigator.of(dialogCtx).pop(),
-                  child: const Text('Cancelar'),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    _submitSearch(_searchController.text);
-                    Navigator.of(dialogCtx).pop();
-                  },
-                  child: const Text('Buscar'),
-                ),
-              ],
             );
           },
         );
@@ -1411,15 +1470,11 @@ class _ForumScreenState extends State<ForumScreen> {
     const activeBg = ZanateColors.zanateEyeYellow;
     final inactiveBg = ZanateColors.pill(isDark);
     final inactiveText = ZanateColors.textMuted(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(14, isMobile ? 8 : 10, 14, 10),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(bottom: BorderSide(color: borderColor, width: 1.0)),
-      ),
+      color: ZanateColors.card(isDark),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
@@ -1442,9 +1497,6 @@ class _ForumScreenState extends State<ForumScreen> {
                 decoration: BoxDecoration(
                   color: isHot ? activeBg : inactiveBg,
                   borderRadius: BorderRadius.circular(12),
-                  border: isHot
-                      ? null
-                      : Border.all(color: borderColor, width: 1.0),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1487,9 +1539,6 @@ class _ForumScreenState extends State<ForumScreen> {
                 decoration: BoxDecoration(
                   color: isRecent ? activeBg : inactiveBg,
                   borderRadius: BorderRadius.circular(12),
-                  border: isRecent
-                      ? null
-                      : Border.all(color: borderColor, width: 1.0),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1553,11 +1602,11 @@ class _ForumScreenState extends State<ForumScreen> {
                 ? PhosphorIconsRegular.bookmarkSimple
                 : null,
             title: _activeChannel.isSpecial
-                ? 'No tienes publicaciones guardadas'
-                : 'No hay mensajes en ${_activeChannel.name}',
+                ? 'Sin guardados'
+                : 'Sin publicaciones',
             description: _activeChannel.isSpecial
-                ? 'Guarda consultas importantes del foro tocando el icono de marcador.'
-                : 'Sé el primero en formular una consulta o compartir información en este canal.',
+                ? 'Guarda consultas del foro con el marcador.'
+                : 'Sé el primero en publicar en este canal.',
           ),
         ],
       );
@@ -1565,66 +1614,63 @@ class _ForumScreenState extends State<ForumScreen> {
 
     final isDesktop = Responsive.isDesktop(context);
 
-    return Scrollbar(
+    return ListView.builder(
       controller: _feedScrollController,
-      child: ListView.builder(
-        controller: _feedScrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        itemCount: _posts.length,
-        itemBuilder: (ctx, index) {
-          final post = _posts[index];
-          final card = PostCard(
-            key: ValueKey(post.id),
-            post: post,
-            isModerator: _currentUserProfile?.isModerator == true,
-            categoryLabels: {
-              for (final ch in _channels) ch.categoryId: ch.label,
-            },
-            onTap: () => _openPostDetail(post),
-            onLike: () => _handleToggleLike(post),
-            onBookmark: () => _handleToggleBookmark(post),
-            onRepost: () => _handleQuotePost(post),
-            onShare: () => _sharePost(post),
-            onVotePoll: (pollId, optionId) => _handleVotePoll(pollId, optionId),
-            onDelete: post.isMine
-                ? () async {
-                    final ok = await ProfileService.deletePost(post.id);
-                    if (!mounted) return;
-                    if (ok) {
-                      setState(() {
-                        _posts.removeWhere((p) => p.id == post.id);
-                      });
-                      _loadPosts(showLoadingIndicator: false, forceRefresh: true);
-                    }
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      itemCount: _posts.length,
+      itemBuilder: (ctx, index) {
+        final post = _posts[index];
+        final card = PostCard(
+          key: ValueKey(post.id),
+          post: post,
+          isModerator: _currentUserProfile?.isModerator == true,
+          categoryLabels: {
+            for (final ch in _channels) ch.categoryId: ch.label,
+          },
+          onTap: () => _openPostDetail(post),
+          onLike: () => _handleToggleLike(post),
+          onBookmark: () => _handleToggleBookmark(post),
+          onRepost: () => _handleQuotePost(post),
+          onShare: () => _sharePost(post),
+          onVotePoll: (pollId, optionId) => _handleVotePoll(pollId, optionId),
+          onDelete: post.isMine
+              ? () async {
+                  final ok = await ProfileService.deletePost(post.id);
+                  if (!mounted) return;
+                  if (ok) {
+                    setState(() {
+                      _posts.removeWhere((p) => p.id == post.id);
+                    });
+                    _loadPosts(showLoadingIndicator: false, forceRefresh: true);
                   }
-                : null,
-            onReport: (reason) async {
-              final success = await ForumService.reportPost(
-                postId: post.id,
-                reason: reason,
-              );
-              if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    success
-                        ? 'Gracias por tu reporte. Se ha enviado al equipo de moderación.'
-                        : 'No se pudo enviar el reporte. Inténtalo de nuevo.',
-                  ),
+                }
+              : null,
+          onReport: (reason) async {
+            final success = await ForumService.reportPost(
+              postId: post.id,
+              reason: reason,
+            );
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  success
+                      ? 'Gracias por tu reporte. Se ha enviado al equipo de moderación.'
+                      : 'No se pudo enviar el reporte. Inténtalo de nuevo.',
                 ),
-              );
-            },
-          );
-          if (!isDesktop) return card;
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: card,
-            ),
-          );
-        },
-      ),
+              ),
+            );
+          },
+        );
+        if (!isDesktop) return card;
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: card,
+          ),
+        );
+      },
     );
   }
 
@@ -1632,16 +1678,11 @@ class _ForumScreenState extends State<ForumScreen> {
     final isDesktop = !Responsive.isMobile(context);
 
     if (isDesktop) {
-      final borderColor = ZanateColors.border(isDark);
-
       return Container(
         constraints: const BoxConstraints(minHeight: 56),
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: ZanateColors.card(isDark),
-          border: Border(bottom: BorderSide(color: borderColor, width: 1.0)),
-        ),
+        color: ZanateColors.card(isDark),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [

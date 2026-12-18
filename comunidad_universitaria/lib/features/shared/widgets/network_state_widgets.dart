@@ -26,7 +26,6 @@ class SkeletonCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: baseColor,
         borderRadius: borderRadius,
-        border: Border.all(color: highlightColor.withValues(alpha: 0.3)),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -108,15 +107,7 @@ class OfflineBanner extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7),
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? const Color(0xFFD97706) : const Color(0xFFF59E0B),
-            width: 1,
-          ),
-        ),
-      ),
+      color: isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7),
       child: Row(
         children: [
           Icon(

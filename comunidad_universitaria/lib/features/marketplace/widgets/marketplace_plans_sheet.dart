@@ -253,7 +253,6 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
     final isMobile = Responsive.isMobile(context);
     final scaffoldBg = ZanateColors.bg(isDark);
     final primaryText = ZanateColors.textPrimary(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     Widget body;
     if (_isLoading) {
@@ -360,10 +359,6 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
                   decoration: BoxDecoration(
                     color: ZanateColors.surface(isDark),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: borderColor,
-                      width: 0.8,
-                    ),
                   ),
                   child: Row(
                     children: [
@@ -456,10 +451,6 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
               fontWeight: FontWeight.w700,
               color: primaryText,
             ),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Divider(height: 1, color: borderColor),
           ),
         ),
         body: SafeArea(child: body),
@@ -559,12 +550,6 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
     final isRecommended = plan.id == 'pro_student';
     final isFreePlan = plan.priceMonthly <= 0 || plan.id == 'free';
 
-    final borderColor = isCurrentPlan
-        ? const Color(0xFF10B981)
-        : (isRecommended
-            ? ZanateColors.zanateEyeYellow
-            : ZanateColors.border(isDark));
-
     final bool disableAction =
         isCurrentPlan ||
         _isSubmittingBilling ||
@@ -574,10 +559,6 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: borderColor,
-          width: isCurrentPlan || isRecommended ? 1.5 : 1.0,
-        ),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(

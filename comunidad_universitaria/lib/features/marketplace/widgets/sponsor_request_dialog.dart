@@ -132,7 +132,6 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
     required String labelText,
     String? hintText,
   }) {
-    final borderColor = ZanateColors.border(isDark);
     final focusColor = ZanateColors.focusBorder(isDark);
     return InputDecoration(
       labelText: labelText,
@@ -142,15 +141,127 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: focusColor, width: 1.6),
+      ),
+    );
+  }
+
+  Widget _buildSelectorField({
+    required bool isDark,
+    required String labelText,
+    required String? value,
+    required List<({String value, String label})> options,
+    required ValueChanged<String> onChanged,
+  }) {
+    final primaryText = ZanateColors.textPrimary(isDark);
+    final secondaryText = ZanateColors.textMuted(isDark);
+    final selected = options.firstWhere(
+      (o) => o.value == value,
+      orElse: () => options.first,
+    );
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () async {
+        final picked = await showModalBottomSheet<String>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          backgroundColor: ZanateColors.card(isDark),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          builder: (sheetContext) {
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.65,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+                    child: Text(
+                      labelText,
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: primaryText,
+                      ),
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: options.length,
+                      itemBuilder: (ctx, idx) {
+                        final opt = options[idx];
+                        final isSelected = opt.value == selected.value;
+                        return ListTile(
+                          title: Text(
+                            opt.label,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: primaryText,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? Icon(
+                                  PhosphorIconsBold.check,
+                                  size: 18,
+                                  color: ZanateColors.focusBorder(isDark),
+                                )
+                              : null,
+                          onTap: () =>
+                              Navigator.of(sheetContext).pop(opt.value),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+        if (picked != null && mounted) {
+          onChanged(picked);
+        }
+      },
+      child: InputDecorator(
+        decoration: _zanateInput(isDark, labelText: labelText),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                selected.label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: primaryText,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(
+              PhosphorIconsRegular.caretDown,
+              size: 16,
+              color: secondaryText,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -161,7 +272,6 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
     final isDark = theme.brightness == Brightness.dark;
     final isMobile = Responsive.isMobile(context);
     final scaffoldBg = ZanateColors.bg(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final primaryText = ZanateColors.textPrimary(isDark);
     final secondaryText = ZanateColors.textMuted(isDark);
 
@@ -294,73 +404,47 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
 
                 // Plan Deseado Selector (leído de la BD)
                 if (!_isLoadingPlans && _plans.isNotEmpty) ...[
-                  DropdownButtonFormField<String>(
-                    key: ValueKey(_selectedPlanId),
-                    initialValue: _selectedPlanId,
-                    isExpanded: true,
-                    itemHeight: null,
-                    dropdownColor: ZanateColors.card(isDark),
-                    style: TextStyle(color: primaryText, fontSize: 14),
-                    decoration: _zanateInput(
-                      isDark,
-                      labelText: 'Plan Deseado',
-                    ),
-                    items: [
-                      const DropdownMenuItem<String>(
+                  _buildSelectorField(
+                    isDark: isDark,
+                    labelText: 'Plan Deseado',
+                    value: _selectedPlanId,
+                    options: [
+                      (
                         value: 'none',
-                        child: Text(
-                          'Solo patrocinio (sin plan mensual)',
-                        ),
+                        label: 'Solo patrocinio (sin plan mensual)',
                       ),
                       ..._plans.map(
-                        (p) => DropdownMenuItem<String>(
+                        (p) => (
                           value: p.id,
-                          child: Text(
-                            '${p.name} (${p.formattedPrice}${p.priceMonthly > 0 ? "/mes" : ""})',
-                          ),
+                          label:
+                              '${p.name} (${p.formattedPrice}${p.priceMonthly > 0 ? "/mes" : ""})',
                         ),
                       ),
                     ],
-                    onChanged: (val) {
-                      setState(() => _selectedPlanId = val);
-                    },
+                    onChanged: (val) => setState(() => _selectedPlanId = val),
                   ),
                   const SizedBox(height: 12),
                 ],
 
-                DropdownButtonFormField<String>(
-                  initialValue: _placement,
-                  isExpanded: true,
-                  itemHeight: null,
-                  dropdownColor: ZanateColors.card(isDark),
-                  style: TextStyle(color: primaryText, fontSize: 14),
-                  decoration: _zanateInput(
-                    isDark,
-                    labelText: 'Espacio Deseado',
-                  ),
-                  items: const [
-                    DropdownMenuItem(
+                _buildSelectorField(
+                  isDark: isDark,
+                  labelText: 'Espacio Deseado',
+                  value: _placement,
+                  options: const [
+                    (
                       value: 'Primera Plana - Marketplace',
-                      child: Text(
-                        'Primera Plana — Marketplace con Video y Fotos',
-                      ),
+                      label: 'Primera Plana — Marketplace con Video y Fotos',
                     ),
-                    DropdownMenuItem(
+                    (
                       value: 'Banner en Foro Universitario',
-                      child: Text(
-                        'Banner Destacado en Foro Universitario',
-                      ),
+                      label: 'Banner Destacado en Foro Universitario',
                     ),
-                    DropdownMenuItem(
+                    (
                       value: 'Todos los Espacios',
-                      child: Text(
-                        'Presencia Integral (Marketplace + Foro)',
-                      ),
+                      label: 'Presencia Integral (Marketplace + Foro)',
                     ),
                   ],
-                  onChanged: (val) {
-                    if (val != null) setState(() => _placement = val);
-                  },
+                  onChanged: (val) => setState(() => _placement = val),
                 ),
 
                 const SizedBox(height: 12),
@@ -394,9 +478,6 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
                   decoration: BoxDecoration(
                     color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.45),
-                    ),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -521,10 +602,6 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
               fontWeight: FontWeight.w700,
               color: primaryText,
             ),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Divider(height: 1, color: borderColor),
           ),
         ),
         body: SafeArea(child: content),

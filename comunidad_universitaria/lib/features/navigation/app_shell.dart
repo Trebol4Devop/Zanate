@@ -188,9 +188,6 @@ class _AppShellState extends State<AppShell> {
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: BorderSide(
-              color: ZanateColors.border(isDark),
-            ),
           ),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,12 +339,6 @@ class _AppShellState extends State<AppShell> {
               toolbarHeight: 58,
               elevation: 0,
               backgroundColor: ZanateColors.card(widget.isDarkMode),
-              shape: Border(
-                bottom: BorderSide(
-                  color: ZanateColors.border(widget.isDarkMode),
-                  width: 0.8,
-                ),
-              ),
               titleSpacing: 16,
               title: Row(
                 children: [
@@ -510,15 +501,7 @@ class _AppShellState extends State<AppShell> {
           : ValueListenableBuilder<bool>(
               valueListenable: _showMobileTopBar,
               child: Container(
-                decoration: BoxDecoration(
-                  color: ZanateColors.card(widget.isDarkMode),
-                  border: Border(
-                    top: BorderSide(
-                      color: ZanateColors.border(widget.isDarkMode),
-                      width: 0.8,
-                    ),
-                  ),
-                ),
+                color: ZanateColors.card(widget.isDarkMode),
                 child: SafeArea(
                   top: false,
                   child: SizedBox(
@@ -629,15 +612,7 @@ class _AppShellState extends State<AppShell> {
     return Container(
       height: 60,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          bottom: BorderSide(
-            color: ZanateColors.border(isDark),
-            width: 0.8,
-          ),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: InkWell(
         onTap: _showDisclaimerModal,
         child: Row(

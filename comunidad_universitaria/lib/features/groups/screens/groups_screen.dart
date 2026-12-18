@@ -370,13 +370,22 @@ class GroupsScreenState extends State<GroupsScreen> {
 
   bool get _hasActivePreferences => _selectedFacultad != 'todas';
 
+  String _shortFacultadLabel(String raw) {
+    final cleaned = raw
+        .replaceFirst(RegExp(r'^Facultad de\s+', caseSensitive: false), '')
+        .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
+        .trim();
+    if (cleaned.toLowerCase() == 'todas las facultades') return 'Todas';
+    return cleaned.isEmpty ? raw : cleaned;
+  }
+
   String _getActivePreferencesLabel() {
     if (_selectedFacultad != 'todas') {
       final fac = USACConstants.facultades.firstWhere(
         (f) => f['id'].toString() == _selectedFacultad,
         orElse: () => {'nombre': 'Facultad'},
       );
-      return fac['nombre']?.toString() ?? 'Facultad';
+      return _shortFacultadLabel(fac['nombre']?.toString() ?? 'Facultad');
     }
     return 'Facultad';
   }
@@ -391,9 +400,8 @@ class GroupsScreenState extends State<GroupsScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: ZanateColors.bg(isDark),
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        side: BorderSide(color: borderColor, width: 1),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) {
         return StatefulBuilder(
@@ -457,25 +465,11 @@ class GroupsScreenState extends State<GroupsScreen> {
                       ],
                     ),
                     const SizedBox(height: 14),
-
-                    Text(
-                      'Selecciona tu facultad o unidad académica',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
                         color: ZanateColors.surface(isDark),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: borderColor,
-                          width: 1.2,
-                        ),
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
@@ -494,7 +488,9 @@ class GroupsScreenState extends State<GroupsScreen> {
                                 (f) => DropdownMenuItem<String>(
                                   value: f['id'].toString(),
                                   child: Text(
-                                    f['nombre'].toString(),
+                                    _shortFacultadLabel(
+                                      f['nombre'].toString(),
+                                    ),
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: textPrimary,
@@ -557,12 +553,7 @@ class GroupsScreenState extends State<GroupsScreen> {
       constraints: const BoxConstraints(minHeight: 58),
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          bottom: BorderSide(color: ZanateColors.border(isDark)),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: Row(
         children: [
           // Left: Settings Button (Configuración y Perfil)
@@ -584,31 +575,16 @@ class GroupsScreenState extends State<GroupsScreen> {
 
           // Center: Clean, simple, centered title
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  'DIRECTORIO ESTUDIANTIL',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: ZanateColors.textMuted(isDark),
-                  ),
+            child: Center(
+              child: Text(
+                titleText,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  titleText,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
 
@@ -631,7 +607,6 @@ class GroupsScreenState extends State<GroupsScreen> {
   Widget _buildSearchInput(bool isDark) {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     return Container(
       height: 40,
@@ -639,10 +614,6 @@ class GroupsScreenState extends State<GroupsScreen> {
       decoration: BoxDecoration(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: borderColor,
-          width: 1.2,
-        ),
       ),
       child: Row(
         children: [
@@ -702,16 +673,10 @@ class GroupsScreenState extends State<GroupsScreen> {
   // 2. Zanate Search & Preferences Bar (móvil / tableta)
   Widget _buildSquaredSearchBar(bool isDark) {
     final textPrimary = ZanateColors.textPrimary(isDark);
-    final borderColor = ZanateColors.border(isDark);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          bottom: BorderSide(color: borderColor),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: Row(
         children: [
           Expanded(child: _buildSearchInput(isDark)),
@@ -733,9 +698,6 @@ class GroupsScreenState extends State<GroupsScreen> {
                         ? ZanateColors.zanateEyeYellow
                         : ZanateColors.pill(isDark),
                     borderRadius: BorderRadius.circular(12),
-                    border: _hasActivePreferences
-                        ? null
-                        : Border.all(color: borderColor, width: 1),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -901,41 +863,21 @@ class GroupsScreenState extends State<GroupsScreen> {
       constraints: const BoxConstraints(minHeight: 58),
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          bottom: BorderSide(color: ZanateColors.border(isDark)),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: Row(
         children: [
           const SizedBox(width: 48),
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(
-                  'DIRECTORIO ESTUDIANTIL',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: ZanateColors.textMuted(isDark),
-                  ),
+            child: Center(
+              child: Text(
+                titleText,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.outfit(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
                 ),
-                const SizedBox(height: 1),
-                Text(
-                  titleText,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.outfit(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           IconButton(
@@ -961,12 +903,7 @@ class GroupsScreenState extends State<GroupsScreen> {
     if (_isDesktopSidebarCollapsed) {
       return Container(
         width: 56,
-        decoration: BoxDecoration(
-          color: ZanateColors.card(isDark),
-          border: Border(
-            right: BorderSide(color: borderColor, width: 1),
-          ),
-        ),
+        color: ZanateColors.card(isDark),
         child: Column(
           children: [
             const SizedBox(height: 10),
@@ -1013,10 +950,7 @@ class GroupsScreenState extends State<GroupsScreen> {
             ),
             const Spacer(),
             Container(
-              decoration: BoxDecoration(
-                color: ZanateColors.bg(isDark),
-                border: Border(top: BorderSide(color: borderColor, width: 0.8)),
-              ),
+              color: ZanateColors.bg(isDark),
               padding: const EdgeInsets.symmetric(vertical: 8),
               width: double.infinity,
               child: IconButton(
@@ -1042,12 +976,7 @@ class GroupsScreenState extends State<GroupsScreen> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       width: 272,
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          right: BorderSide(color: borderColor, width: 1),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1226,7 +1155,9 @@ class GroupsScreenState extends State<GroupsScreen> {
                             itemBuilder: (ctx, i) {
                               final fac = USACConstants.facultades[i];
                               final facId = fac['id'].toString();
-                              final facName = fac['nombre'].toString();
+                              final facName = _shortFacultadLabel(
+                                fac['nombre'].toString(),
+                              );
                               final isSelected = _selectedFacultad == facId;
                               final activeBg = isDark
                                   ? ZanateColors.zanateEyeYellow
@@ -1293,10 +1224,7 @@ class GroupsScreenState extends State<GroupsScreen> {
             ),
           ),
           Container(
-            decoration: BoxDecoration(
-              color: ZanateColors.bg(isDark),
-              border: Border(top: BorderSide(color: borderColor, width: 0.8)),
-            ),
+            color: ZanateColors.bg(isDark),
             padding: const EdgeInsets.all(10),
             child: Tooltip(
               message: 'Configuración y Perfil',
@@ -1314,10 +1242,6 @@ class GroupsScreenState extends State<GroupsScreen> {
                   child: Container(
                     height: 40,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: borderColor, width: 0.9),
-                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [

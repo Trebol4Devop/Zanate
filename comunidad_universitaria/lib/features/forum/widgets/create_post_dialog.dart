@@ -17,6 +17,7 @@ import '../../legal/widgets/terms_consent_modal.dart';
 import '../../../core/services/profile_service.dart';
 import '../../shared/widgets/auth_modal.dart';
 import '../../shared/widgets/gif_picker_modal.dart';
+import '../../shared/widgets/zanate_ui.dart';
 import '../models/discord_forum_models.dart';
 
 class CreatePostDialog extends StatefulWidget {
@@ -64,7 +65,7 @@ class CreatePostDialog extends StatefulWidget {
     List<ForumChannel>? availableChannels,
     List<ForumFaculty>? availableFaculties,
   }) {
-    return Navigator.of(context).push<void>(
+    return Navigator.of(context, rootNavigator: true).push<void>(
       MaterialPageRoute(
         builder: (ctx) => CreatePostDialog(
           activeAlias: activeAlias,
@@ -453,6 +454,117 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
     }
   }
 
+  Widget _buildChannelSelector(
+    bool isDark,
+    Color primaryTextColor,
+    Color secondaryTextColor,
+  ) {
+    final channels = _selectableChannels;
+    final selectedId = channels.any((c) => c.categoryId == _selectedCategory)
+        ? _selectedCategory
+        : channels.first.categoryId;
+    final selectedChannel = channels.firstWhere(
+      (c) => c.categoryId == selectedId,
+      orElse: () => channels.first,
+    );
+    final selectedLabel = selectedChannel.label.replaceFirst(RegExp(r'^#+'), '').trim();
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () async {
+        final picked = await showModalBottomSheet<String>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          backgroundColor: ZanateColors.card(isDark),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          builder: (sheetContext) {
+            return ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.65,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+                    child: Text(
+                      'Canal',
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: primaryTextColor,
+                      ),
+                    ),
+                  ),
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: channels.length,
+                      itemBuilder: (ctx, idx) {
+                        final ch = channels[idx];
+                        final cleanLabel = ch.label.replaceFirst(RegExp(r'^#+'), '').trim();
+                        final isSelected = ch.categoryId == selectedId;
+                        return ListTile(
+                          title: Text(
+                            cleanLabel,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                              color: primaryTextColor,
+                            ),
+                          ),
+                          trailing: isSelected
+                              ? Icon(
+                                  PhosphorIconsBold.check,
+                                  size: 18,
+                                  color: ZanateColors.focusBorder(isDark),
+                                )
+                              : null,
+                          onTap: () => Navigator.of(sheetContext).pop(ch.categoryId),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+        if (picked != null && mounted) {
+          setState(() => _selectedCategory = picked);
+        }
+      },
+      child: InputDecorator(
+        decoration: _zanateInput(isDark, labelText: 'Canal'),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                selectedLabel,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: primaryTextColor,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(
+              PhosphorIconsRegular.caretDown,
+              size: 16,
+              color: secondaryTextColor,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   InputDecoration _zanateInput(
     bool isDark, {
     required String labelText,
@@ -461,7 +573,6 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
     bool isDense = false,
     Color? fillColor,
   }) {
-    final borderColor = ZanateColors.border(isDark);
     final focusColor = ZanateColors.focusBorder(isDark);
     final labelColor = ZanateColors.textMuted(isDark);
     return InputDecoration(
@@ -482,11 +593,11 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -510,7 +621,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
 
     final pageTitle = widget.quotedPost != null
         ? 'Citar Publicación'
-        : 'Nueva Consulta en el Foro';
+        : 'Nueva Consulta';
 
     Widget content = Form(
       key: _formKey,
@@ -535,7 +646,6 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   decoration: BoxDecoration(
                     color: bgFill,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: borderColor),
                   ),
                   child: Row(
                     children: [
@@ -575,62 +685,10 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
 
               // Canal y Servidor
               if (_canSelectChannel) ...[
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  itemHeight: null,
-                  initialValue: _selectableChannels.any(
-                          (c) => c.categoryId == _selectedCategory,
-                        )
-                      ? _selectedCategory
-                      : _selectableChannels.first.categoryId,
-                  dropdownColor: ZanateColors.card(isDark),
-                  decoration: InputDecoration(
-                    labelText: 'Canal de publicación',
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: PhosphorIcon(
-                        PhosphorIconsRegular.hash,
-                        size: 20,
-                        color: focusColor,
-                      ),
-                    ),
-                    helperText:
-                        'Publica tu consulta en el canal correspondiente dentro de $_serverLabel.',
-                    filled: true,
-                    fillColor: bgFill,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: borderColor, width: 1.2),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: borderColor, width: 1.2),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: focusColor,
-                        width: 1.6,
-                      ),
-                    ),
-                  ),
-                  items: _selectableChannels
-                      .map(
-                        (ch) => DropdownMenuItem<String>(
-                          value: ch.categoryId,
-                          child: Text('#${ch.name} · ${ch.label}'),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (val) {
-                    if (val != null) {
-                      setState(() => _selectedCategory = val);
-                    }
-                  },
+                _buildChannelSelector(
+                  isDark,
+                  primaryTextColor,
+                  secondaryTextColor,
                 ),
               ] else ...[
                 Container(
@@ -641,16 +699,9 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   decoration: BoxDecoration(
                     color: bgFill,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: borderColor),
                   ),
                   child: Row(
                     children: [
-                      PhosphorIcon(
-                        PhosphorIconsBold.hash,
-                        size: 20,
-                        color: focusColor,
-                      ),
-                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -661,7 +712,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                               runSpacing: 4,
                               children: [
                                 Text(
-                                  _channelLabel,
+                                  _channelLabel.replaceFirst(RegExp(r'^#+'), '').trim(),
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 13,
@@ -713,55 +764,20 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
               // Selector de carrera si aplica
               if (_canSelectCarrera && _availableCareers.isNotEmpty) ...[
                 const SizedBox(height: 14),
-                DropdownButtonFormField<String>(
-                  isExpanded: true,
-                  itemHeight: null,
-                  initialValue: _selectedCarrera,
-                  dropdownColor: ZanateColors.card(isDark),
-                  decoration: InputDecoration(
-                    labelText: 'Carrera o Especialidad',
-                    prefixIcon: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: PhosphorIcon(
-                        PhosphorIconsRegular.graduationCap,
-                        size: 20,
-                        color: focusColor,
-                      ),
-                    ),
-                    helperText:
-                        'Selecciona la carrera correspondiente dentro de $_serverLabel.',
-                    filled: true,
-                    fillColor: bgFill,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: borderColor, width: 1.2),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: borderColor, width: 1.2),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: focusColor,
-                        width: 1.6,
-                      ),
-                    ),
-                  ),
-                  items: _availableCareers.map((c) {
-                    return DropdownMenuItem<String>(
-                      value: c.id,
-                      child: Text(c.name),
-                    );
-                  }).toList(),
+                ZanateSelectorField<String>(
+                  labelText: 'Carrera',
+                  prefixIcon: PhosphorIconsRegular.graduationCap,
+                  value: _selectedCarrera,
+                  options: _availableCareers
+                      .map(
+                        (c) => ZanateSelectorOption<String>(
+                          value: c.id,
+                          label: c.name,
+                        ),
+                      )
+                      .toList(),
                   onChanged: (val) {
-                    if (val != null) {
-                      setState(() => _selectedCarrera = val);
-                    }
+                    setState(() => _selectedCarrera = val);
                   },
                 ),
               ],
@@ -778,8 +794,8 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                 ),
                 decoration: _zanateInput(
                   isDark,
-                  labelText: 'Título de la consulta o aporte',
-                  hintText: 'Ej. ¿Qué catedrático recomiendan para Física 1?',
+                  labelText: 'Título',
+                  hintText: 'Ej. ¿Qué catedrático recomiendan?',
                 ),
                 validator: (val) {
                   if (val == null || val.trim().length < 3) {
@@ -802,9 +818,8 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                 ),
                 decoration: _zanateInput(
                   isDark,
-                  labelText: 'Detalle o descripción',
-                  hintText:
-                      'Explica tu duda o comparte el material de estudio con la comunidad...',
+                  labelText: 'Descripción',
+                  hintText: 'Escribe tu consulta o aporte...',
                 ),
                 validator: (val) {
                   if (val == null || val.trim().length < 10) {
@@ -825,7 +840,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: primaryTextColor,
-                      side: BorderSide(color: borderColor),
+                      side: BorderSide.none,
                       backgroundColor: bgFill,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -851,7 +866,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: primaryTextColor,
-                      side: BorderSide(color: borderColor),
+                      side: BorderSide.none,
                       backgroundColor: bgFill,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -877,7 +892,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: primaryTextColor,
-                      side: BorderSide(color: borderColor),
+                      side: BorderSide.none,
                       backgroundColor: bgFill,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -916,11 +931,9 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                       foregroundColor: _showPollForm
                           ? ZanateColors.zanateBlack
                           : primaryTextColor,
-                      side: BorderSide(
-                        color: _showPollForm
-                            ? ZanateColors.zanateEyeYellow
-                            : borderColor,
-                      ),
+                      side: _showPollForm
+                          ? const BorderSide(color: ZanateColors.zanateEyeYellow)
+                          : BorderSide.none,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -965,7 +978,6 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   decoration: BoxDecoration(
                     color: bgFill,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: borderColor, width: 1.1),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -993,7 +1005,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Crear Encuesta Estudiantil',
+                                  'Crear encuesta',
                                   style: GoogleFonts.outfit(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 14,
@@ -1033,8 +1045,8 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                         ),
                         decoration: _zanateInput(
                           isDark,
-                          labelText: 'Pregunta de la encuesta',
-                          hintText: 'Opcional, por defecto usará el título',
+                          labelText: 'Pregunta',
+                          hintText: 'Opcional',
                           isDense: true,
                           fillColor: ZanateColors.bg(isDark),
                         ),
@@ -1246,30 +1258,23 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                 color: bgFill,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  side: BorderSide(
-                    color: _isEphemeral
-                        ? ZanateColors.zanateEyeYellow
-                        : borderColor,
-                    width: _isEphemeral ? 1.4 : 1.0,
-                  ),
+                  side: _isEphemeral
+                      ? const BorderSide(
+                          color: ZanateColors.zanateEyeYellow,
+                          width: 1.4,
+                        )
+                      : BorderSide.none,
                 ),
                 child: SwitchListTile.adaptive(
                   value: _isEphemeral,
                   activeTrackColor: ZanateColors.ctaBg(isDark),
                   onChanged: (val) => setState(() => _isEphemeral = val),
                   title: Text(
-                    'Desaparece en 24h',
+                    'Desaparece en 24 horas',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: primaryTextColor,
-                    ),
-                  ),
-                  subtitle: Text(
-                    'La Pizarra Nocturna: el post se ocultará al amanecer.',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: secondaryTextColor,
                     ),
                   ),
                   secondary: Container(
@@ -1298,50 +1303,6 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   ),
                 ),
               ),
-
-              if (_isEphemeral) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? ZanateColors.zanateEyeYellow.withValues(alpha: 0.16)
-                          : const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: isDark
-                            ? ZanateColors.zanateEyeYellow.withValues(alpha: 0.45)
-                            : const Color(0xFFFDE68A),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          PhosphorIconsRegular.timer,
-                          size: 14,
-                          color: isDark
-                              ? ZanateColors.zanateEyeYellow
-                              : const Color(0xFFD97706),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Expira en 24 h',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: isDark
-                                ? const Color(0xFFFDE68A)
-                                : const Color(0xFFD97706),
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
 
               const SizedBox(height: 22),
 
@@ -1430,6 +1391,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
         backgroundColor: scaffoldBg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        centerTitle: true,
         leading: IconButton(
           icon: PhosphorIcon(
             PhosphorIconsBold.caretLeft,
@@ -1445,10 +1407,6 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
             fontWeight: FontWeight.w700,
             color: primaryTextColor,
           ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: borderColor),
         ),
       ),
       body: SafeArea(child: content),
@@ -1550,7 +1508,6 @@ class _PendingVideoPreviewState extends State<_PendingVideoPreview> {
       decoration: BoxDecoration(
         color: Colors.black,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: widget.borderColor),
       ),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(

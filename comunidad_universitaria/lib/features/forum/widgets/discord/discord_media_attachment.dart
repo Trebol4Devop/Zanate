@@ -3,6 +3,7 @@ import '../../../shared/widgets/zanate_images.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../../core/constants/zanate_colors.dart';
 import '../../../shared/widgets/image_viewer_dialog.dart';
+import '../../../shared/widgets/skeleton_widgets.dart';
 
 /// Un componente de medios con estilo Discord para adjuntos de imagen y GIF.
 /// Ocupa el 100% del ancho disponible (salvo que se indique `maxWidth`),
@@ -28,8 +29,8 @@ class DiscordMediaAttachment extends StatelessWidget {
     this.maxHeight = 560,
     this.minHeight = 120,
     this.borderRadius,
-    this.showBorder = true,
-    this.showZoomBadge = true,
+    this.showBorder = false,
+    this.showZoomBadge = false,
     this.onTap,
   });
 
@@ -39,9 +40,10 @@ class DiscordMediaAttachment extends StatelessWidget {
 
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final radius = borderRadius ?? BorderRadius.circular(14);
+    final radius = borderRadius ?? BorderRadius.zero;
+    final minAllowedHeight = maxHeight < 200.0 ? maxHeight : 200.0;
     final effectiveMaxHeight = (MediaQuery.sizeOf(context).height * 0.56).clamp(
-      200.0,
+      minAllowedHeight,
       maxHeight,
     );
 
@@ -61,7 +63,7 @@ class DiscordMediaAttachment extends StatelessWidget {
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
-            color: containerBg,
+            color: showBorder ? containerBg : Colors.transparent,
             borderRadius: radius,
             border: showBorder ? Border.all(color: borderColor, width: 1) : null,
           ),
@@ -89,22 +91,11 @@ class DiscordMediaAttachment extends StatelessWidget {
                         maxPhysicalExtent: isGif ? 480 : 1200,
                         loadingBuilder: (context, child, loadingProgress) {
                       if (loadingProgress == null) return child;
-                      return Container(
-                        width: double.infinity,
-                        height: minHeight,
-                        color: containerBg,
-                        alignment: Alignment.center,
-                        child: SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            value: loadingProgress.expectedTotalBytes != null
-                                ? loadingProgress.cumulativeBytesLoaded /
-                                      loadingProgress.expectedTotalBytes!
-                                : null,
-                            color: theme.colorScheme.primary,
-                          ),
+                      return ZanateShimmer(
+                        child: SkeletonBox(
+                          width: double.infinity,
+                          height: minHeight,
+                          borderRadius: radius,
                         ),
                       );
                     },
@@ -144,8 +135,8 @@ class DiscordMediaAttachment extends StatelessWidget {
                   ),
                   ),
 
-                  // Badge GIF or Zoom Pill
-                  if (isGif || showZoomBadge)
+                  // Zoom Pill
+                  if (!isGif && showZoomBadge)
                     Positioned(
                       bottom: 8,
                       right: 8,
@@ -158,35 +149,23 @@ class DiscordMediaAttachment extends StatelessWidget {
                           color: Colors.black.withValues(alpha: 0.72),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Row(
+                        child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (isGif) ...[
-                              const Text(
-                                'GIF',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ] else ...[
-                              const Icon(
-                                PhosphorIconsRegular.magnifyingGlassPlus,
+                            Icon(
+                              PhosphorIconsRegular.magnifyingGlassPlus,
+                              color: Colors.white,
+                              size: 13,
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              'Ampliar',
+                              style: TextStyle(
                                 color: Colors.white,
-                                size: 13,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
                               ),
-                              const SizedBox(width: 4),
-                              const Text(
-                                'Ampliar',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+                            ),
                           ],
                         ),
                       ),

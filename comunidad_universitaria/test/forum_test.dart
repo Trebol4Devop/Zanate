@@ -206,7 +206,7 @@ void main() {
       await tester.pump();
       expect(tester.widget<IconButton>(sendButton).onPressed, isNull);
 
-      final likeCount = find.text('5 votos útiles');
+      final likeCount = find.text('5');
       await tester.ensureVisible(likeCount);
       await tester.tap(likeCount);
       await tester.pumpAndSettle();
@@ -215,7 +215,7 @@ void main() {
         find.text('No se pudo registrar el me gusta. Inténtalo de nuevo.'),
         findsOneWidget,
       );
-      expect(find.text('5 votos útiles'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
     },
   );
 

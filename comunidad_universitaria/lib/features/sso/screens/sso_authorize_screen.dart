@@ -365,10 +365,6 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.red.shade400.withValues(alpha: isDark ? 0.55 : 0.7),
-          width: 1.5,
-        ),
         boxShadow: isDark
             ? null
             : [
@@ -424,7 +420,6 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
             decoration: BoxDecoration(
               color: ZanateColors.surface(isDark),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: ZanateColors.border(isDark)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -483,14 +478,12 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
     final textMuted = ZanateColors.textMuted(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
         boxShadow: isDark
             ? null
             : [
@@ -515,9 +508,6 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
                 decoration: BoxDecoration(
                   color: ZanateColors.zanateBlack,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isDark ? ZanateColors.zanateEyeYellow : borderColor,
-                  ),
                 ),
                 child: const Icon(
                   PhosphorIconsBold.bird,
@@ -586,23 +576,10 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
             decoration: BoxDecoration(
               color: ZanateColors.surface(isDark),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: borderColor),
             ),
             child: Row(
               children: [
-                Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: isDark
-                        ? Border.all(
-                            color: ZanateColors.zanateEyeYellow.withValues(
-                              alpha: 0.45,
-                            ),
-                            width: 1.2,
-                          )
-                        : null,
-                  ),
-                  child: CircleAvatar(
+                CircleAvatar(
                     radius: 19,
                     backgroundColor: ZanateColors.zanateBlack,
                     child: Text(
@@ -616,7 +593,6 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
                       ),
                     ),
                   ),
-                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -664,7 +640,6 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
             decoration: BoxDecoration(
               color: ZanateColors.surface(isDark),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: borderColor),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -809,14 +784,12 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
     final textMuted = ZanateColors.textMuted(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     return Container(
       padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
         boxShadow: isDark
             ? null
             : [
@@ -994,7 +967,6 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ZanateColors.border(isDark)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

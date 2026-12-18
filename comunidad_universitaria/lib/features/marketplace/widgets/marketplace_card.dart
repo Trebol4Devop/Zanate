@@ -136,10 +136,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: ZanateColors.border(isDark),
-          width: 1.0,
-        ),
       ),
       clipBehavior: Clip.hardEdge,
       child: Column(
@@ -215,9 +211,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: isDark ? Colors.white54 : Colors.black54,
-                        ),
                       ),
                       child: Text(
                         'VENDIDO',
@@ -320,10 +313,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                   decoration: BoxDecoration(
                     color: ZanateColors.card(isDark).withValues(alpha: 0.94),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: ZanateColors.border(isDark),
-                      width: 0.8,
-                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -572,7 +561,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                           decoration: BoxDecoration(
                             color: theme.colorScheme.surface,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: theme.dividerColor),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -613,7 +601,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                       decoration: BoxDecoration(
                         color: theme.colorScheme.surface,
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: theme.dividerColor),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -680,10 +667,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                       decoration: BoxDecoration(
                         color: ZanateColors.surface(isDark),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: ZanateColors.border(isDark),
-                          width: 0.8,
-                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -766,12 +749,12 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                                   .withValues(alpha: isDark ? 0.22 : 0.30)
                               : ZanateColors.surface(isDark),
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: item.isUpvotedByMe
-                                ? ZanateColors.focusBorder(isDark)
-                                : ZanateColors.border(isDark),
-                            width: item.isUpvotedByMe ? 1.2 : 0.8,
-                          ),
+                          border: item.isUpvotedByMe
+                              ? Border.all(
+                                  color: ZanateColors.focusBorder(isDark),
+                                  width: 1.2,
+                                )
+                              : null,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -815,10 +798,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                           decoration: BoxDecoration(
                             color: ZanateColors.surface(isDark),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: ZanateColors.border(isDark),
-                              width: 0.8,
-                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -1047,10 +1026,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                         elevation: 3,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
-                          side: BorderSide(
-                            color: ZanateColors.border(isDark),
-                            width: 0.8,
-                          ),
                         ),
                         icon: Icon(
                           PhosphorIconsRegular.dotsThreeVertical,

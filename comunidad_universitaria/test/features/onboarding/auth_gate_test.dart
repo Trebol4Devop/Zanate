@@ -274,7 +274,7 @@ void main() {
         // Simular que el usuario navegó: WelcomeScreen -> Crear cuenta -> No cuentas con correo institucional
         await tester.tap(find.text('Crear cuenta'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('¿No cuentas con correo institucional?'));
+        await tester.tap(find.text('¿Sin correo institucional?'));
         await tester.pumpAndSettle();
         expect(find.byType(NoInstitutionalEmailScreen), findsOneWidget);
 

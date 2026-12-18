@@ -116,7 +116,7 @@ void main() {
       expect(find.text('OP'), findsOneWidget);
     });
 
-    testWidgets('Renderizar con isMine: true y onDelete muestra badge Tú e ícono de eliminación', (tester) async {
+    testWidgets('Renderizar con isMine: true y onDelete no muestra "Tú" y sí ícono de eliminación', (tester) async {
       var deleteCalled = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -132,7 +132,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Tú'), findsOneWidget);
+      expect(find.text('Tú'), findsNothing);
       expect(find.byIcon(PhosphorIconsRegular.trash), findsOneWidget);
 
       await tester.tap(find.byIcon(PhosphorIconsRegular.trash));
@@ -157,7 +157,7 @@ void main() {
       expect(hashTexts, findsNothing);
     });
 
-    testWidgets('Con authorHash sí se muestra el chip que empieza con #', (tester) async {
+    testWidgets('Con authorHash no se muestra ningún chip que empiece con #', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
@@ -169,7 +169,7 @@ void main() {
         ),
       );
 
-      expect(find.text('#a4f9b2'), findsOneWidget);
+      expect(find.textContaining('#'), findsNothing);
     });
   });
 

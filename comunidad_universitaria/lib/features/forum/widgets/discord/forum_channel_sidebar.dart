@@ -62,11 +62,6 @@ class ForumChannelSidebar extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             alignment: Alignment.centerLeft,
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(color: borderColor, width: 0.8),
-              ),
-            ),
             child: Row(
               children: [
                 if (activeServer.resolvedLogoAsset != null) ...[
@@ -78,10 +73,6 @@ class ForumChannelSidebar extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: ZanateColors.surface(isDark),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: ZanateColors.border(isDark),
-                        width: 1,
-                      ),
                     ),
                     child: Image.asset(
                       activeServer.resolvedLogoAsset!,
@@ -96,33 +87,16 @@ class ForumChannelSidebar extends StatelessWidget {
                   ),
                 ],
                 Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        activeServer.name
-                            .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
-                            .trim(),
-                        style: GoogleFonts.outfit(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
-                          color: isDark ? Colors.white : ZanateColors.zanateBlack,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        activeServer.isGroups
-                            ? 'Grupos de estudio'
-                            : 'Comunidad universitaria',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: ZanateColors.textMuted(isDark),
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    activeServer.name
+                        .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
+                        .trim(),
+                    style: GoogleFonts.outfit(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                      color: isDark ? Colors.white : ZanateColors.zanateBlack,
+                    ),
                   ),
                 ),
               ],
@@ -194,10 +168,7 @@ class ForumChannelSidebar extends StatelessWidget {
     final muted = ZanateColors.textMuted(isDark);
 
     return Container(
-      decoration: BoxDecoration(
-        color: ZanateColors.bg(isDark),
-        border: Border(top: BorderSide(color: borderColor, width: 0.8)),
-      ),
+      color: ZanateColors.bg(isDark),
       child: SafeArea(
         top: false,
         child: Padding(

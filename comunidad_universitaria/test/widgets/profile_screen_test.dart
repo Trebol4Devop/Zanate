@@ -88,11 +88,11 @@ void main() {
       expect(find.text('Editar seudónimo'), findsOneWidget);
 
       // Secciones académicas y de contacto
-      expect(find.text('Información Académica (Opcional)'), findsOneWidget);
-      expect(find.text('Canales de Contacto (Opcional)'), findsOneWidget);
+      expect(find.text('Información Académica'), findsOneWidget);
+      expect(find.text('Canales de Contacto'), findsOneWidget);
 
       // Botón de guardar cambios
-      expect(find.text('Guardar Cambios de Perfil'), findsOneWidget);
+      expect(find.text('Guardar cambios'), findsOneWidget);
 
       // Pestañas de actividad
       expect(find.byType(TabBar), findsOneWidget);
@@ -108,11 +108,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Secciones académicas y de contacto
-      expect(find.text('Información Académica (Opcional)'), findsWidgets);
-      expect(find.text('Canales de Contacto (Opcional)'), findsWidgets);
+      expect(find.text('Información Académica'), findsWidgets);
+      expect(find.text('Canales de Contacto'), findsWidgets);
 
       // Campos de contacto
-      expect(find.widgetWithText(TextField, 'WhatsApp Predeterminado'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'WhatsApp'), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Telegram'), findsOneWidget);
       expect(find.widgetWithText(TextField, 'Instagram'), findsOneWidget);
     });
@@ -165,14 +165,14 @@ void main() {
       await tester.tap(find.text('Editar seudónimo'));
       await tester.pumpAndSettle();
 
-      final aliasField = find.widgetWithText(TextField, 'Seudónimo visible en la comunidad');
+      final aliasField = find.widgetWithText(TextField, 'Seudónimo');
       await tester.enterText(aliasField, 'Ingeniero Actualizado #777');
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Listo'));
       await tester.pumpAndSettle();
 
-      final saveButton = find.text('Guardar Cambios de Perfil');
+      final saveButton = find.text('Guardar cambios');
       expect(saveButton, findsOneWidget);
 
       await tester.ensureVisible(saveButton);
@@ -196,7 +196,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tab inicial: Mis Posts vacío
-      expect(find.text('Sin publicaciones en el foro'), findsOneWidget);
+      expect(find.text('Sin publicaciones'), findsOneWidget);
 
       // Scroll para que TabBar esté bien visible
       await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -350));
@@ -208,7 +208,7 @@ void main() {
       await tester.tap(groupsTab);
       await tester.pumpAndSettle();
 
-      expect(find.text('Sin grupos de estudio compartidos'), findsOneWidget);
+      expect(find.text('Sin grupos'), findsOneWidget);
 
       // Cambiar a pestaña Mis Anuncios (índice 2)
       final adsTab = find.byType(Tab).at(2);
@@ -216,7 +216,7 @@ void main() {
       await tester.tap(adsTab);
       await tester.pumpAndSettle();
 
-      expect(find.text('Sin anuncios en el Marketplace'), findsOneWidget);
+      expect(find.text('Sin anuncios'), findsOneWidget);
     });
   });
 }

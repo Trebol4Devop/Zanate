@@ -85,7 +85,7 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
     );
 
     try {
-      await ProfileService.saveProfile(updated);
+      await ProfileService.saveProfile(updated, claimAlias: false);
       if (!mounted) return;
 
       widget.onProfileUpdated(updated);

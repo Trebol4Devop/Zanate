@@ -216,7 +216,6 @@ class _MarketplaceLocationPickerDialogState
       borderRadius: BorderRadius.circular(14),
       child: Container(
         decoration: BoxDecoration(
-          border: Border.all(color: borderColor),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Stack(
@@ -247,7 +246,6 @@ class _MarketplaceLocationPickerDialogState
                 decoration: BoxDecoration(
                   color: ZanateColors.card(isDark).withValues(alpha: 0.94),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: borderColor),
                 ),
                 child: Row(
                   children: [

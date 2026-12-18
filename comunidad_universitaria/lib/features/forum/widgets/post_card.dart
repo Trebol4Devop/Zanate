@@ -110,7 +110,7 @@ class PostCard extends StatelessWidget {
     final cardBg = ZanateColors.bg(isDark);
     final cardBorder = showModBanner
         ? modColor
-        : ZanateColors.border(isDark);
+        : ZanateColors.border(isDark).withValues(alpha: 0.35);
 
     return Container(
       decoration: BoxDecoration(
@@ -118,7 +118,7 @@ class PostCard extends StatelessWidget {
         border: Border(
           bottom: BorderSide(
             color: cardBorder,
-            width: showModBanner ? 2.0 : 0.8,
+            width: showModBanner ? 2.0 : 0.5,
           ),
         ),
       ),
@@ -250,7 +250,6 @@ class PostCard extends StatelessWidget {
                     elevation: 3,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
-                      side: BorderSide(color: ZanateColors.border(isDark)),
                     ),
                     icon: Icon(
                       PhosphorIconsRegular.dotsThreeVertical,
@@ -467,9 +466,6 @@ class PostCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: ZanateColors.surface(isDark),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: ZanateColors.border(isDark),
-                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -526,6 +522,34 @@ class PostCard extends StatelessWidget {
                           fontSize: 12,
                         ),
                       ),
+                      if (post.quotedPost!.gifUrl != null &&
+                          post.quotedPost!.gifUrl!.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        DiscordMediaAttachment(
+                          imageUrl: post.quotedPost!.gifUrl!,
+                          title: post.quotedPost!.title,
+                          isGif: true,
+                          maxHeight: 280,
+                          borderRadius: BorderRadius.circular(10),
+                          showBorder: false,
+                          showZoomBadge: false,
+                          onTap: onTap,
+                        ),
+                      ],
+                      if (post.quotedPost!.imageUrl != null &&
+                          post.quotedPost!.imageUrl!.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        DiscordMediaAttachment(
+                          imageUrl: post.quotedPost!.imageUrl!,
+                          title: post.quotedPost!.title,
+                          isGif: false,
+                          maxHeight: 320,
+                          borderRadius: BorderRadius.circular(10),
+                          showBorder: false,
+                          showZoomBadge: false,
+                          onTap: onTap,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -556,9 +580,6 @@ class PostCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: ZanateColors.border(isDark),
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -605,13 +626,14 @@ class PostCard extends StatelessWidget {
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 36),
                   decoration: BoxDecoration(
+                    color: ZanateColors.card(isDark),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: isMyVote
-                          ? ZanateColors.focusBorder(isDark)
-                          : ZanateColors.border(isDark),
-                      width: isMyVote ? 1.5 : 1.0,
-                    ),
+                    border: isMyVote
+                        ? Border.all(
+                            color: ZanateColors.focusBorder(isDark),
+                            width: 1.5,
+                          )
+                        : null,
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(7),

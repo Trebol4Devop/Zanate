@@ -358,10 +358,6 @@ class _MySalesScreenState extends State<MySalesScreen> {
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: ZanateColors.border(isDark),
-          width: 1.0,
-        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -448,16 +444,11 @@ class _MySalesScreenState extends State<MySalesScreen> {
 
   Widget _buildPresenceCard(bool isDark, ThemeData theme) {
     final textPrimary = ZanateColors.textPrimary(isDark);
-    final borderColor = ZanateColors.border(isDark);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: borderColor,
-          width: 1.0,
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -507,7 +498,6 @@ class _MySalesScreenState extends State<MySalesScreen> {
                     decoration: BoxDecoration(
                       color: ZanateColors.surface(isDark),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: borderColor),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
@@ -574,16 +564,11 @@ class _MySalesScreenState extends State<MySalesScreen> {
 
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textMuted = ZanateColors.textMuted(isDark);
-    final borderColor = ZanateColors.border(isDark);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: borderColor,
-          width: 1.0,
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -624,7 +609,6 @@ class _MySalesScreenState extends State<MySalesScreen> {
                 decoration: BoxDecoration(
                   color: ZanateColors.pill(isDark),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: borderColor),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<int>(
@@ -718,7 +702,6 @@ class _MySalesScreenState extends State<MySalesScreen> {
               decoration: BoxDecoration(
                 color: ZanateColors.surface(isDark),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: borderColor, width: 1.0),
               ),
               child: Row(
                 children: [
@@ -846,10 +829,6 @@ class _MySalesScreenState extends State<MySalesScreen> {
       decoration: BoxDecoration(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: ZanateColors.border(isDark),
-          width: 1.0,
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -907,10 +886,6 @@ class _MySalesScreenState extends State<MySalesScreen> {
       decoration: BoxDecoration(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: ZanateColors.border(isDark),
-          width: 0.9,
-        ),
       ),
       child: Row(
         children: [
@@ -959,10 +934,6 @@ class _MySalesScreenState extends State<MySalesScreen> {
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: ZanateColors.border(isDark),
-          width: 1.0,
-        ),
       ),
       child: Row(
         children: [

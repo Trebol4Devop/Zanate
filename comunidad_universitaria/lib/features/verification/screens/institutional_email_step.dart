@@ -9,6 +9,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/constants/zanate_colors.dart';
+import '../../shared/widgets/zanate_ui.dart';
 import '../../../core/services/supabase_service.dart';
 import '../services/ocr_service.dart';
 import '../services/verification_service.dart';
@@ -379,7 +380,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
     if (!VerificationValidators.isInstitutionalEmail(email)) {
       setState(() {
         _inlineError =
-            'El dominio "$email" no es reconocido como institucional USAC (@usac.edu.gt, etc.). Puedes contactar con soporte.';
+            'El correo "$email" no es institucional USAC. Puedes contactar con soporte.';
       });
       return;
     }
@@ -402,11 +403,11 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
               'Hemos enviado un código a $email. Si no lo recibes, revisa spam o inicia con Google.';
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _inlineError =
-              'No se pudo enviar el código al correo ($e). Te recomendamos usar el botón de Google.';
+              'No se pudo enviar el código. Usa el botón de Google.';
         });
       }
     } finally {
@@ -546,7 +547,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'La validación local del carné solo aplica en móvil. Aquí puedes usar tu correo institucional.',
+                    'En web usa tu correo institucional.',
                     style: TextStyle(fontSize: 12, color: infoNoticeColor),
                   ),
                 ),
@@ -607,10 +608,6 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
-        border: Border.all(
-          color: ZanateColors.border(isDark),
-          width: 1.2,
-        ),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -661,24 +658,20 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                 ),
               ),
             ),
-            if (fileName != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  fileName,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: ZanateColors.textMuted(isDark),
-                  ),
-                ),
-              ),
           ],
           const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: TextButton.icon(
                   key: cameraKey,
+                  style: TextButton.styleFrom(
+                    foregroundColor: ZanateColors.textPrimary(isDark),
+                    backgroundColor: ZanateColors.surface(isDark),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                   onPressed: isScanning ? null : onCamera,
                   icon: const Icon(PhosphorIconsRegular.camera, size: 18),
                   label: const Text('Tomar foto'),
@@ -686,8 +679,15 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
+                child: TextButton.icon(
                   key: galleryKey,
+                  style: TextButton.styleFrom(
+                    foregroundColor: ZanateColors.textPrimary(isDark),
+                    backgroundColor: ZanateColors.surface(isDark),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
                   onPressed: isScanning ? null : onGallery,
                   icon: const Icon(PhosphorIconsRegular.images, size: 18),
                   label: const Text('Galería'),
@@ -722,96 +722,89 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
             Text(
               notice,
               style: TextStyle(
-                fontSize: 11.5,
-                color: isDark
-                    ? const Color(0xFFFBBF24)
-                    : const Color(0xFFB45309),
+                fontSize: 12.5,
+                height: 1.35,
+                color: ZanateColors.textSecondary(isDark),
               ),
             ),
           ],
           if (validation != null) ...[
             const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: validation.passed
+            Builder(
+              builder: (context) {
+                final errorItems = validation.items
+                    .where((item) => item.level == CarnetCheckLevel.error)
+                    .toList();
+                final visibleItems = validation.passed
+                    ? const <CarnetCheckItem>[]
+                    : (errorItems.isNotEmpty
+                        ? errorItems
+                        : validation.items
+                            .where(
+                              (item) => item.level != CarnetCheckLevel.ok,
+                            )
+                            .toList());
+                final titleColor = validation.passed
                     ? (isDark
-                        ? const Color(0xFF14301F)
-                        : const Color(0xFFECFDF5))
+                        ? const Color(0xFF4ADE80)
+                        : const Color(0xFF15803D))
                     : (isDark
-                        ? const Color(0xFF3F1616)
-                        : const Color(0xFFFEF2F2)),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: validation.passed
-                      ? const Color(0xFF10B981)
-                      : (isDark
-                          ? const Color(0xFF991B1B)
-                          : const Color(0xFFEF4444)),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    validation.passed
-                        ? 'Verificación local aprobada'
-                        : 'Revisa la foto de tu carné',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12.5,
-                      color: validation.passed
-                          ? (isDark
-                              ? const Color(0xFF34D399)
-                              : const Color(0xFF059669))
-                          : (isDark
-                              ? const Color(0xFFFCA5A5)
-                              : const Color(0xFFB91C1C)),
-                    ),
+                        ? const Color(0xFFFCA5A5)
+                        : const Color(0xFFB91C1C));
+
+                return Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: ZanateColors.surface(isDark),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  const SizedBox(height: 6),
-                  ...validation.items.map((item) {
-                    final color = item.level == CarnetCheckLevel.ok
-                        ? (isDark
-                            ? const Color(0xFF34D399)
-                            : const Color(0xFF059669))
-                        : item.level == CarnetCheckLevel.warning
-                            ? (isDark
-                                ? const Color(0xFFFBBF24)
-                                : const Color(0xFFB45309))
-                            : (isDark
-                                ? const Color(0xFFFCA5A5)
-                                : const Color(0xFFB91C1C));
-                    final icon = item.level == CarnetCheckLevel.ok
-                        ? PhosphorIconsRegular.checkCircle
-                        : item.level == CarnetCheckLevel.warning
-                            ? PhosphorIconsRegular.warning
-                            : PhosphorIconsRegular.warningCircle;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Icon(icon, size: 15, color: color),
-                          const SizedBox(width: 6),
+                          Icon(
+                            validation.passed
+                                ? PhosphorIconsRegular.checkCircle
+                                : PhosphorIconsRegular.warningCircle,
+                            size: 17,
+                            color: titleColor,
+                          ),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              item.detail == null
-                                  ? item.label
-                                  : '${item.label}: ${item.detail}',
+                              validation.passed
+                                  ? 'Verificación local aprobada'
+                                  : 'Revisa la foto de tu carné',
                               style: TextStyle(
-                                fontSize: 11.5,
-                                color: color,
-                                height: 1.3,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                color: titleColor,
                               ),
                             ),
                           ),
                         ],
                       ),
-                    );
-                  }),
-                ],
-              ),
+                      if (visibleItems.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        ...visibleItems.map((item) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              item.detail ?? item.label,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: ZanateColors.textPrimary(isDark),
+                                height: 1.35,
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    ],
+                  ),
+                );
+              },
             ),
           ],
         ],
@@ -825,22 +818,14 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
     final textMuted = ZanateColors.textMuted(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final focusColor = ZanateColors.focusBorder(isDark);
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: borderColor, width: 1.2),
-    );
-    final focusedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: focusColor, width: 1.6),
+      borderSide: BorderSide.none,
     );
     final errorBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(
-        color: isDark ? const Color(0xFFF87171) : const Color(0xFFEF4444),
-        width: 1.2,
-      ),
+      borderSide: BorderSide.none,
     );
     InputDecoration zanateInput({
       required String labelText,
@@ -875,7 +860,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
         ),
         border: inputBorder,
         enabledBorder: inputBorder,
-        focusedBorder: focusedBorder,
+        focusedBorder: inputBorder,
         errorBorder: errorBorder,
         focusedErrorBorder: errorBorder,
       );
@@ -911,15 +896,6 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              Text(
-                'Valida tu correo institucional y tu carné USAC.',
-                style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.4,
-                  color: textSecondary,
-                ),
-              ),
               const SizedBox(height: 18),
 
               // Campo Carné
@@ -930,7 +906,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                 maxLength: 9,
                 style: TextStyle(color: textPrimary),
                 decoration: zanateInput(
-                  labelText: 'Número de Carné USAC (9 dígitos)',
+                  labelText: 'Carné USAC',
                   hintText: 'Ej. 201901234',
                   prefixIcon: Icon(
                     PhosphorIconsRegular.identificationCard,
@@ -952,29 +928,18 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                   ),
                 )
               else
-                DropdownButtonFormField<String>(
-                  initialValue: _selectedCarreraId,
-                  isExpanded: true,
-                  itemHeight: null,
-                  dropdownColor: ZanateColors.card(isDark),
-                  borderRadius: BorderRadius.circular(14),
-                  style: TextStyle(color: textPrimary, fontSize: 13.5),
-                  decoration: zanateInput(
-                    labelText: 'Carrera Universitaria',
-                    prefixIcon: Icon(
-                      PhosphorIconsRegular.graduationCap,
-                      color: textSecondary,
-                    ),
-                  ),
-                  items: _carreras.map((c) {
-                    return DropdownMenuItem<String>(
-                      value: c['id'],
-                      child: Text(
-                        c['nombre'] ?? '',
-                        style: TextStyle(fontSize: 13, color: textPrimary),
-                      ),
-                    );
-                  }).toList(),
+                ZanateSelectorField<String>(
+                  labelText: 'Carrera Universitaria',
+                  prefixIcon: PhosphorIconsRegular.graduationCap,
+                  value: _selectedCarreraId,
+                  options: _carreras
+                      .map(
+                        (c) => ZanateSelectorOption<String>(
+                          value: c['id'] ?? '',
+                          label: c['nombre'] ?? '',
+                        ),
+                      )
+                      .toList(),
                   onChanged: (val) {
                     setState(() => _selectedCarreraId = val);
                     _invalidateCarnePhotoCheck();
@@ -1000,28 +965,21 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                     (_isBusy || !_canRequestEmail) ? null : _handleGoogleSignIn,
                 icon: const Icon(PhosphorIconsBold.signIn, size: 20),
                 label: const Text(
-                  'Continuar con Google Institucional',
+                  'Google Institucional',
                   style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800),
                 ),
               ),
             const SizedBox(height: 16),
 
             // Separador
-            Row(
-              children: [
-                Expanded(child: Divider(color: borderColor)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'o mediante código',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: textMuted,
-                    ),
-                  ),
+            Center(
+              child: Text(
+                'o con código',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: textMuted,
                 ),
-                Expanded(child: Divider(color: borderColor)),
-              ],
+              ),
             ),
             const SizedBox(height: 16),
 
@@ -1049,7 +1007,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Tu sesión actual es anónima. Al verificar tu correo, se migrará a tu cuenta real.',
+                        'Al verificar, tu sesión se migrará a tu cuenta.',
                         style: TextStyle(
                           fontSize: 12,
                           color: isDark
@@ -1088,7 +1046,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                 style: OutlinedButton.styleFrom(
                   foregroundColor: textPrimary,
                   backgroundColor: ZanateColors.surface(isDark),
-                  side: BorderSide(color: borderColor, width: 1.3),
+                  side: BorderSide.none,
                   minimumSize: const Size.fromHeight(50),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
@@ -1173,11 +1131,6 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                       ? const Color(0xFF3F1616)
                       : const Color(0xFFFEF2F2),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isDark
-                        ? const Color(0xFF991B1B)
-                        : const Color(0xFFFCA5A5),
-                  ),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

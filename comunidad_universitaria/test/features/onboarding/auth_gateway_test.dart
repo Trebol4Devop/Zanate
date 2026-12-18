@@ -129,7 +129,7 @@ void main() {
 
       expect(fakeApi.signInWithGoogleCalled, isTrue);
       expect(
-        find.text('Completa el acceso en Google y regresa a la app'),
+        find.text('Completa el acceso en Google'),
         findsOneWidget,
       );
     });
@@ -140,7 +140,7 @@ void main() {
       await tester.pumpWidget(buildTestGateway(authApi: fakeApi));
       await tester.pumpAndSettle();
 
-      final link = find.text('¿No cuentas con correo institucional?');
+      final link = find.text('¿Sin correo institucional?');
       expect(link, findsOneWidget);
 
       await tester.tap(link);
@@ -152,14 +152,14 @@ void main() {
       // Tarjeta Estudiante
       expect(find.text('Estudiante USAC'), findsOneWidget);
       expect(
-        find.text('No tengo correo institucional o la verificación automática falló'),
+        find.text('Sin correo institucional'),
         findsOneWidget,
       );
 
       // Tarjeta Comerciante
-      expect(find.text('Comerciante del Campus'), findsOneWidget);
+      expect(find.text('Comerciante'), findsOneWidget);
       expect(
-        find.text('Quiero registrar mi negocio en el campus'),
+        find.text('Negocio en el campus'),
         findsOneWidget,
       );
     });
@@ -193,7 +193,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Completa el acceso en Google y regresa a la app'),
+        find.text('Completa el acceso en Google'),
         findsOneWidget,
       );
     });
@@ -232,7 +232,7 @@ void main() {
 
       // Se abrió VerificationFlowScreen en verificación automática
       expect(find.byType(VerificationFlowScreen), findsOneWidget);
-      expect(find.text('Verificación automática'), findsOneWidget);
+      expect(find.text('Verificación'), findsOneWidget);
     });
 
     testWidgets(
@@ -249,7 +249,7 @@ void main() {
         await tester.pump();
 
         expect(
-          find.text('Completa el acceso en Google y regresa a la app'),
+          find.text('Completa el acceso en Google'),
           findsOneWidget,
         );
 
@@ -258,7 +258,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Completa el acceso en Google y regresa a la app'),
+          find.text('Completa el acceso en Google'),
           findsNothing,
         );
         expect(tester.widget<OutlinedButton>(googleButton).onPressed, isNotNull);

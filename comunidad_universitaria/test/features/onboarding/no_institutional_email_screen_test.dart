@@ -151,7 +151,7 @@ void main() {
 
         expect(
           find.text(
-            'Completa el acceso en Google y regresa a la app para continuar.',
+            'Completa el acceso en Google',
           ),
           findsOneWidget,
         );
@@ -163,7 +163,7 @@ void main() {
 
         expect(
           find.text(
-            'Completa el acceso en Google y regresa a la app para continuar.',
+            'Completa el acceso en Google',
           ),
           findsNothing,
         );

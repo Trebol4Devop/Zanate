@@ -3,6 +3,7 @@ import 'zanate_images.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
+import 'skeleton_widgets.dart';
 
 class GifItem {
   final String title;
@@ -260,26 +261,9 @@ class _GifPickerModalState extends State<GifPickerModal> {
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: ZanateColors.zanateEyeYellow.withValues(
-                          alpha: 0.22,
-                        ),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        PhosphorIconsRegular.gif,
-                        color: isDark
-                            ? ZanateColors.zanateEyeYellow
-                            : ZanateColors.zanateBlack,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Insertar GIF o Sticker',
+                        'Insertar GIF',
                         style: GoogleFonts.outfit(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -336,11 +320,11 @@ class _GifPickerModalState extends State<GifPickerModal> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: borderColor, width: 1.2),
+                      borderSide: BorderSide.none,
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: borderColor, width: 1.2),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -379,10 +363,7 @@ class _GifPickerModalState extends State<GifPickerModal> {
                   selected: isSelected,
                   backgroundColor: ZanateColors.surface(isDark),
                   selectedColor: ZanateColors.zanateEyeYellow,
-                  side: BorderSide(
-                    color: isSelected ? ZanateColors.zanateBlack : borderColor,
-                    width: isSelected ? 1.2 : 1.0,
-                  ),
+                  side: BorderSide.none,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -393,7 +374,7 @@ class _GifPickerModalState extends State<GifPickerModal> {
               },
             ),
           ),
-          Divider(height: 16, color: borderColor),
+          const SizedBox(height: 8),
 
           // GIFs Grid
           Expanded(
@@ -445,59 +426,31 @@ class _GifPickerModalState extends State<GifPickerModal> {
                         borderRadius: BorderRadius.circular(10),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(10),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              ZanateNetworkImage(
-                                giphyPreviewUrl(gif.url),
-                                fit: BoxFit.cover,
-                                maxPhysicalExtent: 480,
-                                loadingBuilder: (ctx, child, progress) {
-                                  if (progress == null) return child;
-                                  return Container(
-                                    color: isDark
-                                        ? ZanateColors.darkSurfaceSubtle
-                                        : Colors.grey.shade200,
-                                    child: const Center(
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    ),
-                                  );
-                                },
-                                errorBuilder: (ctx, err, stack) => Container(
-                                  color: isDark
-                                      ? ZanateColors.darkSurface
-                                      : Colors.grey.shade300,
-                                  child: Center(
-                                    child: Icon(
-                                      PhosphorIconsRegular.imageBroken,
-                                      color: ZanateColors.textMuted(isDark),
-                                    ),
-                                  ),
+                          child: ZanateNetworkImage(
+                            giphyPreviewUrl(gif.url),
+                            fit: BoxFit.cover,
+                            maxPhysicalExtent: 480,
+                            loadingBuilder: (ctx, child, progress) {
+                              if (progress == null) return child;
+                              return ZanateShimmer(
+                                child: SkeletonBox(
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              );
+                            },
+                            errorBuilder: (ctx, err, stack) => Container(
+                              color: isDark
+                                  ? ZanateColors.darkSurface
+                                  : Colors.grey.shade300,
+                              child: Center(
+                                child: Icon(
+                                  PhosphorIconsRegular.imageBroken,
+                                  color: ZanateColors.textMuted(isDark),
                                 ),
                               ),
-                              Positioned(
-                                bottom: 0,
-                                left: 0,
-                                right: 0,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 4,
-                                  ),
-                                  color: Colors.black54,
-                                  child: Text(
-                                    gif.title,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       );

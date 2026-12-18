@@ -15,7 +15,6 @@ class RulesScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final surfaceColor = ZanateColors.surface(isDark);
 
     return Scaffold(
@@ -27,12 +26,7 @@ class RulesScreen extends StatelessWidget {
             Container(
               height: 58,
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: ZanateColors.card(isDark),
-                border: Border(
-                  bottom: BorderSide(color: borderColor),
-                ),
-              ),
+              color: ZanateColors.card(isDark),
               child: Row(
                 children: [
                   if (canPop)
@@ -168,16 +162,8 @@ class RulesScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF2B2108)
-                              : const Color(0xFFFFFBEB),
+                          color: surfaceColor,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isDark
-                                ? const Color(0xFF78350F)
-                                : const Color(0xFFFDE68A),
-                            width: 1.2,
-                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,9 +172,7 @@ class RulesScreen extends StatelessWidget {
                               children: [
                                 Icon(
                                   PhosphorIconsRegular.info,
-                                  color: isDark
-                                      ? ZanateColors.zanateEyeYellow
-                                      : const Color(0xFFB45309),
+                                  color: textSecondary,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 8),
@@ -197,9 +181,7 @@ class RulesScreen extends StatelessWidget {
                                     'Descargo de Responsabilidad Legal e Independencia',
                                     style: GoogleFonts.outfit(
                                       fontWeight: FontWeight.w700,
-                                      color: isDark
-                                          ? const Color(0xFFFDE68A)
-                                          : const Color(0xFF92400E),
+                                      color: textPrimary,
                                       fontSize: 14.5,
                                     ),
                                   ),
@@ -210,9 +192,7 @@ class RulesScreen extends StatelessWidget {
                             Text(
                               'Zanate es una plataforma y directorio estudiantil independiente y sin fines de lucro. No representa, no forma parte ni actúa en nombre de las autoridades de la Universidad de San Carlos de Guatemala. Los datos de pensums, materias y facultades se basan en publicaciones de libre acceso con carácter exclusivamente informativo.\n\nLos administradores de la plataforma no se hacen responsables de los acuerdos particulares, compras, ventas o contenidos intercambiados en enlaces de terceros.',
                               style: TextStyle(
-                                color: isDark
-                                    ? const Color(0xFFFDE68A)
-                                    : const Color(0xFF92400E),
+                                color: textSecondary,
                                 fontSize: 12.5,
                                 height: 1.45,
                               ),
@@ -229,10 +209,6 @@ class RulesScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: surfaceColor,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: borderColor,
-                            width: 1.2,
-                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,7 +217,7 @@ class RulesScreen extends StatelessWidget {
                               children: [
                                 Icon(
                                   PhosphorIconsRegular.scales,
-                                  color: ZanateColors.focusBorder(isDark),
+                                  color: textSecondary,
                                   size: 20,
                                 ),
                                 const SizedBox(width: 8),
@@ -313,9 +289,7 @@ class RulesScreen extends StatelessWidget {
                             .map(
                               (f) => ActionChip(
                                 backgroundColor: surfaceColor,
-                                side: BorderSide(
-                                  color: borderColor,
-                                ),
+                                side: BorderSide.none,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -367,7 +341,6 @@ class RulesScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ZanateColors.border(isDark), width: 1.2),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -436,7 +409,7 @@ class RulesScreen extends StatelessWidget {
             width: 5,
             height: 5,
             decoration: BoxDecoration(
-              color: ZanateColors.focusBorder(isDark),
+              color: textSecondary,
               shape: BoxShape.circle,
             ),
           ),
