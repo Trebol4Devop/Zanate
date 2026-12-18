@@ -4,7 +4,6 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/supabase_service.dart';
-import '../../onboarding/screens/merchant_support_screen.dart';
 import '../../onboarding/state/session_controller.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../rules/screens/rules_screen.dart';
@@ -136,9 +135,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isAuthenticated = SupabaseService.isAuthenticated;
-    final canRequestMerchant =
-        isAuthenticated &&
-        !(VerificationGate.maybeOf(context)?.isMerchantVerified ?? false);
     final textPrimary = ZanateColors.textPrimary(isDark);
 
     final trailingCaret = Icon(
@@ -245,23 +241,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             );
                           },
                         ),
-
-                        if (canRequestMerchant) ...[
-                          const SizedBox(height: 6),
-                          _buildMenuItem(
-                            isDark: isDark,
-                            icon: PhosphorIconsRegular.storefront,
-                            title: 'Quiero vender',
-                            trailing: trailingCaret,
-                            onTap: () {
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const MerchantSupportScreen(),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
 
                         const SizedBox(height: 24),
 

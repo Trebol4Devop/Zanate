@@ -4,9 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../forum/screens/forum_screen.dart';
 import '../groups/screens/groups_screen.dart';
-import '../map/screens/campus_map_screen.dart';
-import '../marketplace/marketplace_theme.dart';
-import '../marketplace/screens/marketplace_screen.dart';
 import '../onboarding/screens/welcome_screen.dart';
 import '../onboarding/state/session_controller.dart';
 import '../onboarding/widgets/auth_gate.dart';
@@ -29,15 +26,11 @@ abstract final class AppRoutes {
   static const List<String> shellOrder = [
     foro,
     grupos,
-    mapa,
-    marketplace,
   ];
 
   static const Set<String> shellPaths = {
     foro,
     grupos,
-    mapa,
-    marketplace,
   };
 
   /// Normaliza un destino solicitado y devuelve una ruta de pestaña válida.
@@ -277,39 +270,6 @@ GoRouter createAppRouter({
                     onToggleTheme: scope.onToggleTheme,
                     showFloatingActionButton: false,
                     floatingActionButtonHeroTag: 'shell_groups_screen_fab',
-                  );
-                },
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.mapa,
-                builder: (context, state) {
-                  final scope = AppShellScope.of(context);
-                  return CampusMapScreen(
-                    activeAlias: scope.activeAlias,
-                    onAliasChanged: scope.onAliasChanged,
-                    onToggleTheme: scope.onToggleTheme,
-                  );
-                },
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: AppRoutes.marketplace,
-                builder: (context, state) {
-                  final scope = AppShellScope.of(context);
-                  return MarketplaceTheme.wrap(
-                    context,
-                    MarketplaceScreen(
-                      activeAlias: scope.activeAlias,
-                      onAliasChanged: scope.onAliasChanged,
-                      onToggleTheme: scope.onToggleTheme,
-                    ),
                   );
                 },
               ),
