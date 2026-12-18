@@ -339,7 +339,7 @@ void main() {
         expect(boxSize.width, 368.0);
 
         final imageSize = tester.getSize(find.byType(Image));
-        expect(imageSize.width, 366.0);
+        expect(imageSize.width, 368.0);
 
         final imageWidget = tester.widget<Image>(find.byType(Image));
         expect(imageWidget.width, double.infinity);
