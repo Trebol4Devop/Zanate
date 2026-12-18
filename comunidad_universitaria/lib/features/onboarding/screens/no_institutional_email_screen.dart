@@ -373,23 +373,6 @@ class _NoInstitutionalEmailScreenState
           buttonKey: const Key('student_support_button'),
           onTap: () => _handleSelection(isStudent: true),
         ),
-
-        const SizedBox(height: 14),
-
-        // Tarjeta 2: Comerciante
-        _VerificationOptionCard(
-          title: 'Comerciante',
-          subtitle: 'Negocio en el campus',
-          icon: PhosphorIconsRegular.storefront,
-          buttonBg: isDark
-              ? ZanateColors.darkSurfaceSubtle
-              : ZanateColors.zanateBlack,
-          buttonFg: isDark ? ZanateColors.darkTextPrimary : Colors.white,
-          isBusy: _isBusy,
-          buttonLabel: 'Contactar soporte',
-          buttonKey: const Key('merchant_support_button'),
-          onTap: () => _handleSelection(isStudent: false),
-        ),
       ],
     );
   }
