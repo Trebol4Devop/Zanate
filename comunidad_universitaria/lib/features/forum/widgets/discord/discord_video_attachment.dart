@@ -30,6 +30,16 @@ class _DiscordVideoAttachmentState extends State<DiscordVideoAttachment> {
   bool _isInitialized = false;
   bool _hasError = false;
   bool _isMuted = false;
+  bool _isPlaying = false;
+
+  void _onControllerChanged() {
+    final c = _controller;
+    if (c == null || !mounted) return;
+    final playing = c.value.isPlaying;
+    if (playing != _isPlaying) {
+      setState(() => _isPlaying = playing);
+    }
+  }
 
   @override
   void initState() {
@@ -71,7 +81,11 @@ class _DiscordVideoAttachmentState extends State<DiscordVideoAttachment> {
       await controller.initialize();
       await controller.setLooping(true);
       if (!mounted || _controller != controller) return;
-      setState(() => _isInitialized = true);
+      controller.addListener(_onControllerChanged);
+      setState(() {
+        _isInitialized = true;
+        _isPlaying = controller.value.isPlaying;
+      });
     } catch (_) {
       if (!mounted || _controller != controller) return;
       setState(() => _hasError = true);
@@ -79,8 +93,10 @@ class _DiscordVideoAttachmentState extends State<DiscordVideoAttachment> {
   }
 
   void _disposeController() {
+    _controller?.removeListener(_onControllerChanged);
     _controller?.dispose();
     _controller = null;
+    _isPlaying = false;
   }
 
   @override
@@ -89,16 +105,17 @@ class _DiscordVideoAttachmentState extends State<DiscordVideoAttachment> {
     super.dispose();
   }
 
-  void _togglePlayPause() {
+  Future<void> _togglePlayPause() async {
     final c = _controller;
     if (c == null || !_isInitialized) return;
-    setState(() {
-      if (c.value.isPlaying) {
-        c.pause();
-      } else {
-        c.play();
-      }
-    });
+    if (c.value.isPlaying) {
+      await c.pause();
+    } else {
+      await c.play();
+    }
+    if (mounted) {
+      setState(() => _isPlaying = c.value.isPlaying);
+    }
   }
 
   Future<void> _toggleMute() async {
@@ -208,43 +225,71 @@ class _DiscordVideoAttachmentState extends State<DiscordVideoAttachment> {
                         ? videoSize.height
                         : availableWidth / ar;
 
-                    return GestureDetector(
-                      onTap: _togglePlayPause,
-                      child: SizedBox(
-                        width: availableWidth,
-                        height: targetHeight,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned.fill(
-                              child: ClipRect(
-                                child: FittedBox(
-                                  fit: BoxFit.contain,
-                                  child: SizedBox(
-                                    width: childWidth,
-                                    height: childHeight,
-                                    child: VideoPlayer(_controller!),
-                                  ),
+                    return SizedBox(
+                      width: availableWidth,
+                      height: targetHeight,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned.fill(
+                            child: ClipRect(
+                              child: FittedBox(
+                                fit: BoxFit.contain,
+                                child: SizedBox(
+                                  width: childWidth,
+                                  height: childHeight,
+                                  child: VideoPlayer(_controller!),
                                 ),
                               ),
                             ),
-                      if (!_controller!.value.isPlaying)
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.6),
-                            shape: BoxShape.circle,
                           ),
-                          child: const Icon(
-                            PhosphorIconsFill.play,
-                            color: Colors.white,
-                            size: 26,
+                          Positioned.fill(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _togglePlayPause,
+                            ),
                           ),
-                        ),
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: InkWell(
+                          if (!_isPlaying)
+                            IgnorePointer(
+                              child: Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.6),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  PhosphorIconsFill.play,
+                                  color: Colors.white,
+                                  size: 26,
+                                ),
+                              ),
+                            ),
+                          Positioned(
+                            top: 8,
+                            left: 8,
+                            child: InkWell(
+                              onTap: _togglePlayPause,
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.65),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  _isPlaying
+                                      ? PhosphorIconsFill.pause
+                                      : PhosphorIconsFill.play,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: InkWell(
                           onTap: _toggleMute,
                           borderRadius: BorderRadius.circular(20),
                           child: Container(
@@ -283,8 +328,7 @@ class _DiscordVideoAttachmentState extends State<DiscordVideoAttachment> {
                       ),
                     ],
                   ),
-                ),
-              );
+                );
                   },
                 ),
         ),

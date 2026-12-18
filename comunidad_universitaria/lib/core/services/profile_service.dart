@@ -39,12 +39,12 @@ class ProfileService {
       'id, title, description, price, is_free, category, facultad, sede, building_code, location_detail, contact_whatsapp, contact_telegram, contact_instagram, contact_messenger, social_links, image_urls, video_url, is_sponsored, sponsor_badge_text, author_alias, upvotes, reported_count, shares_count, status, moderation_status, moderation_label, moderation_confidence, moderation_reason, moderated_at, moderated_by, created_at, updated_at, expires_at, deleted_at, is_legal_hold, seller_public_id, seller_business_name, seller_plan_id, seller_plan_name, seller_badge_text, seller_is_verified, seller_is_on_campus, seller_building_code, is_mine, is_upvoted_by_me, is_bookmarked_by_me';
 
   static Future<UserProfile> loadProfile() async {
-    final local = await LocalStorageService.getUserProfile();
     String? remoteAlias;
     try {
       remoteAlias = await fetchAccountAlias();
     } catch (_) {}
 
+    final local = await LocalStorageService.getUserProfile();
     var result = remoteAlias != null
         ? local.copyWith(alias: remoteAlias)
         : local;

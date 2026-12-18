@@ -705,7 +705,6 @@ class _ForumScreenState extends State<ForumScreen> {
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = ZanateColors.textPrimary(isDark);
-    final subtleColor = ZanateColors.textMuted(isDark);
 
     showModalBottomSheet<void>(
       context: context,
@@ -757,10 +756,6 @@ class _ForumScreenState extends State<ForumScreen> {
                     color: primaryColor,
                   ),
                 ),
-                subtitle: Text(
-                  'Comparte esta publicación en el foro al instante',
-                  style: TextStyle(fontSize: 12, color: subtleColor),
-                ),
                 onTap: () {
                   Navigator.of(ctx).pop();
                   _performDirectRepost(post);
@@ -793,10 +788,6 @@ class _ForumScreenState extends State<ForumScreen> {
                     fontSize: 15,
                     color: primaryColor,
                   ),
-                ),
-                subtitle: Text(
-                  'Agrega tu comentario o punto de vista',
-                  style: TextStyle(fontSize: 12, color: subtleColor),
                 ),
                 onTap: () {
                   Navigator.of(ctx).pop();
@@ -1318,77 +1309,122 @@ class _ForumScreenState extends State<ForumScreen> {
       TextPosition(offset: _searchController.text.length),
     );
 
-    await showDialog<void>(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    await showModalBottomSheet<void>(
       context: context,
-      builder: (dialogCtx) {
-        final isDark = Theme.of(dialogCtx).brightness == Brightness.dark;
+      isScrollControlled: true,
+      backgroundColor: ZanateColors.bg(isDark),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) {
+        final sheetIsDark = Theme.of(sheetCtx).brightness == Brightness.dark;
+        final surfaceFill = ZanateColors.surface(sheetIsDark);
         return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            return AlertDialog(
-              scrollable: true,
-              backgroundColor: ZanateColors.card(isDark),
-              title: Text(
-                'Buscar en el foro',
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 17,
-                  color: ZanateColors.textPrimary(isDark),
-                ),
-              ),
-              content: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 340),
-                child: TextField(
-                  controller: _searchController,
-                  autofocus: true,
-                  textInputAction: TextInputAction.search,
-                  onChanged: (_) => setDialogState(() {}),
-                  onSubmitted: (val) {
-                    _submitSearch(val);
-                    Navigator.of(dialogCtx).pop();
-                  },
-                  decoration: InputDecoration(
-                    hintText: 'Buscar publicaciones...',
-                    prefixIcon: const PhosphorIcon(
-                      PhosphorIconsRegular.magnifyingGlass,
-                      size: 18,
+          builder: (ctx, setSheetState) {
+            final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+            return SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 16 + bottomInset),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 14),
+                        decoration: BoxDecoration(
+                          color: ZanateColors.border(sheetIsDark),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
                     ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            tooltip: 'Limpiar búsqueda',
-                            icon: const PhosphorIcon(
-                              PhosphorIconsRegular.x,
-                              size: 16,
-                            ),
+                    Text(
+                      'Buscar en el foro',
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                        color: ZanateColors.textPrimary(sheetIsDark),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _searchController,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onChanged: (_) => setSheetState(() {}),
+                      onSubmitted: (val) {
+                        _submitSearch(val);
+                        Navigator.of(sheetCtx).pop();
+                      },
+                      decoration: InputDecoration(
+                        hintText: 'Buscar publicaciones...',
+                        filled: true,
+                        fillColor: surfaceFill,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide.none,
+                        ),
+                        prefixIcon: const PhosphorIcon(
+                          PhosphorIconsRegular.magnifyingGlass,
+                          size: 18,
+                        ),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Limpiar búsqueda',
+                                icon: const PhosphorIcon(
+                                  PhosphorIconsRegular.x,
+                                  size: 16,
+                                ),
+                                onPressed: () {
+                                  _clearSearch();
+                                  setSheetState(() {});
+                                },
+                              )
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (_searchQuery.isNotEmpty)
+                          TextButton(
                             onPressed: () {
                               _clearSearch();
-                              setDialogState(() {});
+                              Navigator.of(sheetCtx).pop();
                             },
-                          )
-                        : null,
-                  ),
+                            child: const Text('Limpiar'),
+                          ),
+                        TextButton(
+                          onPressed: () => Navigator.of(sheetCtx).pop(),
+                          child: const Text('Cancelar'),
+                        ),
+                        FilledButton(
+                          onPressed: () {
+                            _submitSearch(_searchController.text);
+                            Navigator.of(sheetCtx).pop();
+                          },
+                          child: const Text('Buscar'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-              actions: [
-                if (_searchQuery.isNotEmpty)
-                  TextButton(
-                    onPressed: () {
-                      _clearSearch();
-                      Navigator.of(dialogCtx).pop();
-                    },
-                    child: const Text('Limpiar'),
-                  ),
-                TextButton(
-                  onPressed: () => Navigator.of(dialogCtx).pop(),
-                  child: const Text('Cancelar'),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    _submitSearch(_searchController.text);
-                    Navigator.of(dialogCtx).pop();
-                  },
-                  child: const Text('Buscar'),
-                ),
-              ],
             );
           },
         );

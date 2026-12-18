@@ -269,7 +269,7 @@ void main() {
     );
 
     testWidgets(
-      'Switch de post efímero (La Pizarra Nocturna) muestra aviso de expira en 24h al activarse',
+      'Switch de post efímero muestra solo Desaparece en 24 horas sin subtítulo ni badge',
       (tester) async {
         tester.view.physicalSize = const Size(600, 900);
         tester.view.devicePixelRatio = 1.0;
@@ -278,27 +278,26 @@ void main() {
         await tester.pumpWidget(buildTestDialog());
         await tester.pumpAndSettle();
 
-        // Inicialmente el switch existe y el aviso "Expira en 24 h" no está visible
-        expect(find.text('Desaparece en 24h'), findsOneWidget);
+        expect(find.text('Desaparece en 24 horas'), findsOneWidget);
         expect(
           find.text('Se ocultará automáticamente en 24 horas.'),
-          findsOneWidget,
+          findsNothing,
         );
         expect(find.text('Expira en 24 h'), findsNothing);
 
-        // Activamos el switch efímero
         final switchFinder = find.byType(SwitchListTile);
         expect(switchFinder, findsOneWidget);
+        expect(tester.widget<SwitchListTile>(switchFinder).value, isFalse);
+
         await tester.tap(switchFinder);
         await tester.pumpAndSettle();
 
-        // Debe reflejar el aviso "Expira en 24 h"
-        expect(find.text('Expira en 24 h'), findsOneWidget);
-
-        // Si lo desactivamos, el aviso desaparece
-        await tester.tap(switchFinder);
-        await tester.pumpAndSettle();
+        expect(tester.widget<SwitchListTile>(switchFinder).value, isTrue);
         expect(find.text('Expira en 24 h'), findsNothing);
+
+        await tester.tap(switchFinder);
+        await tester.pumpAndSettle();
+        expect(tester.widget<SwitchListTile>(switchFinder).value, isFalse);
       },
     );
   });

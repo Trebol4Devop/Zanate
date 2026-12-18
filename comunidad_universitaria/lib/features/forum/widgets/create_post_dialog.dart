@@ -1270,18 +1270,11 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   activeTrackColor: ZanateColors.ctaBg(isDark),
                   onChanged: (val) => setState(() => _isEphemeral = val),
                   title: Text(
-                    'Desaparece en 24h',
+                    'Desaparece en 24 horas',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: primaryTextColor,
-                    ),
-                  ),
-                  subtitle: Text(
-                    'Se ocultará automáticamente en 24 horas.',
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: secondaryTextColor,
                     ),
                   ),
                   secondary: Container(
@@ -1310,50 +1303,6 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   ),
                 ),
               ),
-
-              if (_isEphemeral) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? ZanateColors.zanateEyeYellow.withValues(alpha: 0.16)
-                          : const Color(0xFFFEF3C7),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: isDark
-                            ? ZanateColors.zanateEyeYellow.withValues(alpha: 0.45)
-                            : const Color(0xFFFDE68A),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          PhosphorIconsRegular.timer,
-                          size: 14,
-                          color: isDark
-                              ? ZanateColors.zanateEyeYellow
-                              : const Color(0xFFD97706),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Expira en 24 h',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: isDark
-                                ? const Color(0xFFFDE68A)
-                                : const Color(0xFFD97706),
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
 
               const SizedBox(height: 22),
 
