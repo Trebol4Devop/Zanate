@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../../core/config/supabase_config.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/constants/zanate_colors.dart';
@@ -344,8 +345,7 @@ class GroupsScreenState extends State<GroupsScreen> {
       AuthModal.show(
         context,
         title: 'Inicia Sesión para Compartir',
-        subtitle:
-            'Para compartir enlaces de grupos estudiantiles, debes iniciar sesión.',
+        subtitle: 'Para compartir enlaces de grupos estudiantiles, debes iniciar sesión.',
         onAuthenticated: () {
           _showCreateGroupDialog();
         },
@@ -488,9 +488,7 @@ class GroupsScreenState extends State<GroupsScreen> {
                                 (f) => DropdownMenuItem<String>(
                                   value: f['id'].toString(),
                                   child: Text(
-                                    _shortFacultadLabel(
-                                      f['nombre'].toString(),
-                                    ),
+                                    _shortFacultadLabel(f['nombre'].toString()),
                                     style: TextStyle(
                                       fontSize: 13,
                                       color: textPrimary,
@@ -565,11 +563,7 @@ class GroupsScreenState extends State<GroupsScreen> {
               onAliasChanged: widget.onAliasChanged,
               onToggleTheme: widget.onToggleTheme,
             ),
-            icon: Icon(
-              PhosphorIconsRegular.gear,
-              size: 22,
-              color: textPrimary,
-            ),
+            icon: Icon(PhosphorIconsRegular.gear, size: 22, color: textPrimary),
             splashRadius: 22,
           ),
 
@@ -592,11 +586,7 @@ class GroupsScreenState extends State<GroupsScreen> {
           IconButton(
             tooltip: 'Compartir Grupo',
             onPressed: _openCreateGroupDialog,
-            icon: Icon(
-              PhosphorIconsBold.plus,
-              size: 22,
-              color: textPrimary,
-            ),
+            icon: Icon(PhosphorIconsBold.plus, size: 22, color: textPrimary),
             splashRadius: 22,
           ),
         ],
@@ -643,10 +633,7 @@ class GroupsScreenState extends State<GroupsScreen> {
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
               ),
-              style: TextStyle(
-                fontSize: 13.5,
-                color: textPrimary,
-              ),
+              style: TextStyle(fontSize: 13.5, color: textPrimary),
             ),
           ),
           if (_searchQuery.isNotEmpty)
@@ -692,7 +679,10 @@ class GroupsScreenState extends State<GroupsScreen> {
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: _hasActivePreferences
                         ? ZanateColors.zanateEyeYellow
@@ -757,19 +747,15 @@ class GroupsScreenState extends State<GroupsScreen> {
 
   Widget _buildLoadError() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final errorColor =
-        isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+    final errorColor = isDark
+        ? const Color(0xFFF87171)
+        : const Color(0xFFDC2626);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFEF4444).withValues(alpha: 0.1),
-        border: Border(
-          bottom: BorderSide(
-            color: errorColor,
-            width: 0.8,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: errorColor, width: 0.8)),
       ),
       child: Row(
         children: [
@@ -815,17 +801,19 @@ class GroupsScreenState extends State<GroupsScreen> {
     }
 
     final isDesktop = Responsive.isDesktop(context);
+    final bottomPadding =
+        MediaQuery.paddingOf(context).bottom +
+        (Responsive.isMobile(context) ? 80.0 : 24.0);
 
     if (_groups.isEmpty) {
       final empty = const EmptyStateWidget(
         icon: PhosphorIconsRegular.usersThree,
         title: 'No se encontraron grupos para este filtro',
-        description:
-            'Prueba ajustando tus preferencias o usa el botón + superior para compartir un enlace con tus compañeros.',
+        description: 'Prueba ajustando tus preferencias o usa el botón + superior para compartir un enlace con tus compañeros.',
       );
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 24),
+        padding: EdgeInsets.fromLTRB(12, 24, 12, bottomPadding),
         children: [
           if (isDesktop)
             Center(
@@ -842,7 +830,7 @@ class GroupsScreenState extends State<GroupsScreen> {
 
     return ListView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
+
       itemCount: _groups.length,
       itemBuilder: (ctx, i) {
         final card = _buildGroupCard(_groups[i]);
@@ -883,11 +871,7 @@ class GroupsScreenState extends State<GroupsScreen> {
           IconButton(
             tooltip: 'Compartir Grupo',
             onPressed: _openCreateGroupDialog,
-            icon: Icon(
-              PhosphorIconsBold.plus,
-              size: 22,
-              color: textPrimary,
-            ),
+            icon: Icon(PhosphorIconsBold.plus, size: 22, color: textPrimary),
             splashRadius: 22,
           ),
         ],
@@ -1026,7 +1010,10 @@ class GroupsScreenState extends State<GroupsScreen> {
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 40),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: _hasActivePreferences
                           ? ZanateColors.zanateEyeYellow
@@ -1160,10 +1147,12 @@ class GroupsScreenState extends State<GroupsScreen> {
                               );
                               final isSelected = _selectedFacultad == facId;
                               final activeBg = isDark
-                                  ? ZanateColors.zanateEyeYellow
-                                      .withValues(alpha: 0.20)
-                                  : ZanateColors.zanateEyeYellow
-                                      .withValues(alpha: 0.28);
+                                  ? ZanateColors.zanateEyeYellow.withValues(
+                                      alpha: 0.20,
+                                    )
+                                  : ZanateColors.zanateEyeYellow.withValues(
+                                      alpha: 0.28,
+                                    );
 
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 3),
@@ -1220,7 +1209,9 @@ class GroupsScreenState extends State<GroupsScreen> {
                         ),
                       ],
                     )
-                  : const SizedBox.shrink(key: ValueKey('desktop_filter_empty')),
+                  : const SizedBox.shrink(
+                      key: ValueKey('desktop_filter_empty'),
+                    ),
             ),
           ),
           Container(
@@ -1320,9 +1311,7 @@ class GroupsScreenState extends State<GroupsScreen> {
           // 2. Zanate Search & Preference Bar
           _buildSquaredSearchBar(isDark),
 
-          if (_loadError != null && _groups.isNotEmpty) ...[
-            _buildLoadError(),
-          ],
+          if (_loadError != null && _groups.isNotEmpty) ...[_buildLoadError()],
 
           // 3. Feed
           Expanded(

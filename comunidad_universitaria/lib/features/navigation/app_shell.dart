@@ -2,11 +2,14 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../shared/widgets/zanate_images.dart';
+
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+
 import '../../core/constants/zanate_colors.dart';
 import '../../core/utils/responsive.dart';
 import '../forum/screens/forum_screen.dart';
@@ -123,10 +126,7 @@ class _AppShellState extends State<AppShell> {
     _closeMobileDrawer();
     final shell = widget.navigationShell;
     if (shell != null) {
-      shell.goBranch(
-        navIndex,
-        initialLocation: navIndex == shell.currentIndex,
-      );
+      shell.goBranch(navIndex, initialLocation: navIndex == shell.currentIndex);
       return;
     }
 
@@ -168,9 +168,8 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _navigateToRules() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const RulesScreen()));
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const RulesScreen()));
   }
 
   void _showDisclaimerModal() {
@@ -198,7 +197,9 @@ class _AppShellState extends State<AppShell> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.2),
+                      color: ZanateColors.zanateEyeYellow.withValues(
+                        alpha: 0.2,
+                      ),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
@@ -291,10 +292,7 @@ class _AppShellState extends State<AppShell> {
     final isMobile = Responsive.isMobile(context);
 
     final brandTitle = Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 4,
-        vertical: 2,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -317,7 +315,7 @@ class _AppShellState extends State<AppShell> {
 
     return Scaffold(
       key: _scaffoldKey,
-      extendBody: isMobile,
+      extendBody: false,
       drawer: isMobile && _mobileDrawerBuilder != null
           ? ValueListenableBuilder<int>(
               valueListenable: _drawerTick,
@@ -373,16 +371,14 @@ class _AppShellState extends State<AppShell> {
                                   index: 1,
                                   label: 'Grupos',
                                   activeIcon: PhosphorIconsFill.usersThree,
-                                  inactiveIcon:
-                                      PhosphorIconsRegular.usersThree,
+                                  inactiveIcon: PhosphorIconsRegular.usersThree,
                                 ),
                                 const SizedBox(width: 6),
                                 _buildNavTab(
                                   index: 2,
                                   label: 'Mapa',
                                   activeIcon: PhosphorIconsFill.mapTrifold,
-                                  inactiveIcon:
-                                      PhosphorIconsRegular.mapTrifold,
+                                  inactiveIcon: PhosphorIconsRegular.mapTrifold,
                                 ),
                                 const SizedBox(width: 6),
                                 _buildNavTab(
@@ -410,82 +406,72 @@ class _AppShellState extends State<AppShell> {
         child: NotificationListener<ScrollNotification>(
           onNotification: (notification) {
             if (!isMobile || _isMobileDrawerOpen) return false;
-          if (notification.metrics.axis != Axis.vertical) return false;
+            if (notification.metrics.axis != Axis.vertical) return false;
 
-          if (notification is ScrollUpdateNotification) {
-            final dy = notification.scrollDelta ?? 0;
-            if (dy > 2 && notification.metrics.pixels > 20) {
-              if (_showMobileTopBar.value) {
-                _showMobileTopBar.value = false;
+            if (notification is ScrollUpdateNotification) {
+              final dy = notification.scrollDelta ?? 0;
+              if (dy > 2 && notification.metrics.pixels > 20) {
+                if (_showMobileTopBar.value) {
+                  _showMobileTopBar.value = false;
+                }
+              } else if (dy < -2) {
+                if (!_showMobileTopBar.value) {
+                  _showMobileTopBar.value = true;
+                }
               }
-            } else if (dy < -2) {
-              if (!_showMobileTopBar.value) {
+              if (notification.metrics.pixels <= 10 &&
+                  !_showMobileTopBar.value) {
+                _showMobileTopBar.value = true;
+              }
+            } else if (notification is UserScrollNotification) {
+              if (notification.direction == ScrollDirection.reverse &&
+                  _showMobileTopBar.value &&
+                  notification.metrics.pixels > 20) {
+                _showMobileTopBar.value = false;
+              } else if (notification.direction == ScrollDirection.forward &&
+                  !_showMobileTopBar.value) {
                 _showMobileTopBar.value = true;
               }
             }
-            if (notification.metrics.pixels <= 10 && !_showMobileTopBar.value) {
-              _showMobileTopBar.value = true;
-            }
-          } else if (notification is UserScrollNotification) {
-            if (notification.direction == ScrollDirection.reverse &&
-                _showMobileTopBar.value &&
-                notification.metrics.pixels > 20) {
-              _showMobileTopBar.value = false;
-            } else if (notification.direction == ScrollDirection.forward &&
-                !_showMobileTopBar.value) {
-              _showMobileTopBar.value = true;
-            }
-          }
-          return false;
-        },
-        child: isMobile
-            ? Column(
-                children: [
-                  ColoredBox(
-                    color: ZanateColors.card(widget.isDarkMode),
-                    child: SafeArea(
-                      bottom: false,
-                      child: ValueListenableBuilder<bool>(
-                        valueListenable: _showMobileTopBar,
-                        child: _buildMobileHeader(theme),
-                        builder: (context, showBars, child) {
-                          return _MobileCollapsibleBar(
-                            visible: showBars,
-                            hiddenOffset: const Offset(0, -1),
-                            collapseLayoutHeight: true,
-                            child: child!,
-                          );
-                        },
+            return false;
+          },
+          child: isMobile
+              ? Column(
+                  children: [
+                    ColoredBox(
+                      color: ZanateColors.card(widget.isDarkMode),
+                      child: SafeArea(
+                        bottom: false,
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: _showMobileTopBar,
+                          child: _buildMobileHeader(theme),
+                          builder: (context, showBars, child) {
+                            return _MobileCollapsibleBar(
+                              visible: showBars,
+                              hiddenOffset: const Offset(0, -1),
+                              collapseLayoutHeight: true,
+                              child: child!,
+                            );
+                          },
+                        ),
                       ),
                     ),
-                  ),
-                  Expanded(
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: _showMobileTopBar,
-                      child: RepaintBoundary(
-                        child: widget.navigationShell ?? _buildIndexedStack(isMobile),
+                    Expanded(
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        child: RepaintBoundary(
+                          child:
+                              widget.navigationShell ??
+                              _buildIndexedStack(isMobile),
+                        ),
                       ),
-                      builder: (context, showBars, child) {
-                        final mq = MediaQuery.of(context).removePadding(
-                          removeTop: true,
-                        );
-                        return MediaQuery(
-                          data: mq.copyWith(
-                            padding: mq.padding.copyWith(
-                              bottom:
-                                  mq.padding.bottom + (showBars ? 60.0 : 0.0),
-                            ),
-                          ),
-                          child: child!,
-                        );
-                      },
                     ),
-                  ),
-                ],
-              )
-            : RepaintBoundary(
-                child: widget.navigationShell ?? _buildIndexedStack(isMobile),
-              ),
+                  ],
+                )
+              : RepaintBoundary(
+                  child: widget.navigationShell ?? _buildIndexedStack(isMobile),
+                ),
         ),
       ),
       floatingActionButton: mobileFab == null
@@ -498,12 +484,13 @@ class _AppShellState extends State<AppShell> {
             ),
       bottomNavigationBar: !isMobile
           ? null
-          : ValueListenableBuilder<bool>(
-              valueListenable: _showMobileTopBar,
-              child: Container(
-                color: ZanateColors.card(widget.isDarkMode),
-                child: SafeArea(
-                  top: false,
+          : ColoredBox(
+              color: ZanateColors.card(widget.isDarkMode),
+              child: SafeArea(
+                top: false,
+
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _showMobileTopBar,
                   child: SizedBox(
                     height: 60,
                     child: Row(
@@ -536,16 +523,16 @@ class _AppShellState extends State<AppShell> {
                       ],
                     ),
                   ),
+                  builder: (context, showBars, child) {
+                    return _MobileCollapsibleBar(
+                      visible: showBars,
+                      hiddenOffset: const Offset(0, 1),
+                      collapseLayoutHeight: true,
+                      child: child!,
+                    );
+                  },
                 ),
               ),
-              builder: (context, showBars, child) {
-                return _MobileCollapsibleBar(
-                  visible: showBars,
-                  hiddenOffset: const Offset(0, 1),
-                  collapseLayoutHeight: false,
-                  child: child!,
-                );
-              },
             ),
     );
   }
@@ -578,8 +565,8 @@ class _AppShellState extends State<AppShell> {
           decoration: BoxDecoration(
             color: isSelected
                 ? (isDark
-                    ? ZanateColors.zanateEyeYellow.withValues(alpha: 0.22)
-                    : ZanateColors.zanateEyeYellow.withValues(alpha: 0.28))
+                      ? ZanateColors.zanateEyeYellow.withValues(alpha: 0.22)
+                      : ZanateColors.zanateEyeYellow.withValues(alpha: 0.28))
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(20),
           ),
@@ -813,10 +800,7 @@ class _MobileCollapsibleBarState extends State<_MobileCollapsibleBar>
       duration: const Duration(milliseconds: 200),
       value: widget.visible ? 1.0 : 0.0,
     );
-    _curved = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeInOut,
-    );
+    _curved = CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
     _slide = Tween<Offset>(
       begin: widget.hiddenOffset,
       end: Offset.zero,
@@ -846,10 +830,7 @@ class _MobileCollapsibleBarState extends State<_MobileCollapsibleBar>
   Widget build(BuildContext context) {
     return AnimatedBuilder(
       animation: _controller,
-      child: SlideTransition(
-        position: _slide,
-        child: widget.child,
-      ),
+      child: SlideTransition(position: _slide, child: widget.child),
       builder: (context, child) {
         final hidden = _controller.isDismissed;
         final content = widget.collapseLayoutHeight
@@ -864,10 +845,7 @@ class _MobileCollapsibleBarState extends State<_MobileCollapsibleBar>
 
         return Offstage(
           offstage: hidden,
-          child: IgnorePointer(
-            ignoring: !widget.visible,
-            child: content,
-          ),
+          child: IgnorePointer(ignoring: !widget.visible, child: content),
         );
       },
     );

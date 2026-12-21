@@ -1668,11 +1668,15 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       ];
     }
 
+    final bottomPadding =
+        MediaQuery.paddingOf(context).bottom +
+        (Responsive.isMobile(context) ? 80.0 : 24.0);
+
     final sorted = _sortedListings;
     if (sorted.isEmpty) {
       return [
         SliverPadding(
-          padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+          padding: EdgeInsets.fromLTRB(horizontalPad, 0, horizontalPad, bottomPadding),
           sliver: const SliverToBoxAdapter(
             child: EmptyStateWidget(
               icon: PhosphorIconsRegular.storefront,
@@ -1692,7 +1696,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
             horizontalPad + 12,
             12,
             horizontalPad + 12,
-            24,
+            bottomPadding,
           ),
           sliver: SliverList.separated(
             itemCount: sorted.length,
@@ -1711,7 +1715,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           horizontalPad + 16,
           16,
           horizontalPad + 16,
-          24,
+          bottomPadding,
         ),
         sliver: SliverList.separated(
           itemCount: rowCount,

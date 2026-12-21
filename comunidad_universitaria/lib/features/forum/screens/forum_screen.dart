@@ -1,9 +1,11 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../../../core/config/supabase_config.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/models/post.dart';
@@ -75,8 +77,7 @@ class _ForumScreenState extends State<ForumScreen> {
   late ForumChannel _groupsActiveChannel;
   List<ForumChannel> _channels = List.from(ForumChannel.defaultChannels);
   List<ForumFaculty> _faculties = List.from(ForumFaculty.defaultFaculties);
-  List<ForumServer> _groupsSubservers =
-      List.from(ForumServer.groupsSubservers);
+  List<ForumServer> _groupsSubservers = List.from(ForumServer.groupsSubservers);
   List<ForumServer> _pickerServers = List<ForumServer>.from(
     ForumServer.defaultServers,
   ).where((server) => !server.isGroups).toList();
@@ -213,9 +214,10 @@ class _ForumScreenState extends State<ForumScreen> {
             if (server.isGroups || server.id == 'todas') continue;
             if (catalog.rail.any((rail) => rail.id == server.id)) continue;
             // Verificar que el servidor exista activo en el catálogo de DB
-            final activeMatch = catalog.picker
-                .cast<ForumServer?>()
-                .firstWhere((p) => p?.id == server.id, orElse: () => null);
+            final activeMatch = catalog.picker.cast<ForumServer?>().firstWhere(
+              (p) => p?.id == server.id,
+              orElse: () => null,
+            );
             if (activeMatch == null) continue;
             if (!validExtras.any((e) => e.id == activeMatch.id)) {
               validExtras.add(activeMatch);
@@ -414,7 +416,8 @@ class _ForumScreenState extends State<ForumScreen> {
 
   /// Selecciona el subservidor indicado (o ninguno para mostrar el servidor padre).
   Future<void> _applyServerScope({ForumServer? subserver}) async {
-    final children = _subserversByParent[_activeServer.id] ?? const <ForumServer>[];
+    final children =
+        _subserversByParent[_activeServer.id] ?? const <ForumServer>[];
     setState(() {
       _subservers = List<ForumServer>.from(children);
       _activeSubserver = subserver;
@@ -499,8 +502,7 @@ class _ForumScreenState extends State<ForumScreen> {
       AuthModal.show(
         context,
         title: 'Inicia Sesión para Votar',
-        subtitle:
-            'Para valorar publicaciones útiles en la comunidad, debes iniciar sesión.',
+        subtitle: 'Para valorar publicaciones útiles en la comunidad, debes iniciar sesión.',
         onAuthenticated: () => _handleToggleLike(post),
       );
       return;
@@ -562,8 +564,7 @@ class _ForumScreenState extends State<ForumScreen> {
       AuthModal.show(
         context,
         title: 'Inicia Sesión para Guardar',
-        subtitle:
-            'Para guardar publicaciones importantes en tus marcadores, debes iniciar sesión.',
+        subtitle: 'Para guardar publicaciones importantes en tus marcadores, debes iniciar sesión.',
         onAuthenticated: () => _handleToggleBookmark(post),
       );
       return;
@@ -609,8 +610,7 @@ class _ForumScreenState extends State<ForumScreen> {
       AuthModal.show(
         context,
         title: 'Inicia Sesión para Votar en la Encuesta',
-        subtitle:
-            'Para participar en las votaciones comunitarias, debes iniciar sesión.',
+        subtitle: 'Para participar en las votaciones comunitarias, debes iniciar sesión.',
         onAuthenticated: () => _handleVotePoll(pollId, optionId),
       );
       return;
@@ -696,8 +696,7 @@ class _ForumScreenState extends State<ForumScreen> {
       AuthModal.show(
         context,
         title: 'Inicia Sesión para Repostear',
-        subtitle:
-            'Para repostear o citar esta consulta en el foro, debes iniciar sesión.',
+        subtitle: 'Para repostear o citar esta consulta en el foro, debes iniciar sesión.',
         onAuthenticated: () => _handleQuotePost(post),
       );
       return;
@@ -887,8 +886,7 @@ class _ForumScreenState extends State<ForumScreen> {
       AuthModal.show(
         context,
         title: 'Inicia Sesión para Publicar',
-        subtitle:
-            'Para participar y crear consultas en el foro estudiantil, debes iniciar sesión.',
+        subtitle: 'Para participar y crear consultas en el foro estudiantil, debes iniciar sesión.',
         onAuthenticated: () {
           _showCreateDialog();
         },
@@ -933,9 +931,7 @@ class _ForumScreenState extends State<ForumScreen> {
         builder: (_) => PostDetailScreen(
           initialPost: post,
           activeAlias: widget.activeAlias,
-          categoryLabels: {
-            for (final ch in _channels) ch.categoryId: ch.label,
-          },
+          categoryLabels: {for (final ch in _channels) ch.categoryId: ch.label},
           activeServer: _scopeServer,
           activeChannel: _activeChannel,
           availableChannels: _channels,
@@ -949,7 +945,9 @@ class _ForumScreenState extends State<ForumScreen> {
   void _openDrawer() {
     final shellDrawer = AppShellDrawerScope.maybeOf(context);
     if (shellDrawer != null) {
-      shellDrawer.openDrawer((drawerContext) => _buildMobileDrawer(drawerContext));
+      shellDrawer.openDrawer(
+        (drawerContext) => _buildMobileDrawer(drawerContext),
+      );
       return;
     }
     _scaffoldKey.currentState?.openDrawer();
@@ -1101,6 +1099,7 @@ class _ForumScreenState extends State<ForumScreen> {
       drawer: shellDrawer != null ? null : _buildMobileDrawer(context),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Column(
           children: [
             if (isGroups)
@@ -1591,11 +1590,15 @@ class _ForumScreenState extends State<ForumScreen> {
       );
     }
 
+    final bottomPadding =
+        MediaQuery.paddingOf(context).bottom +
+        (Responsive.isMobile(context) ? 80.0 : 24.0);
+
     if (_posts.isEmpty) {
       return ListView(
         controller: _feedScrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: EdgeInsets.fromLTRB(16, 14, 16, bottomPadding),
         children: [
           EmptyStateWidget(
             icon: _activeChannel.isSpecial
@@ -1617,7 +1620,7 @@ class _ForumScreenState extends State<ForumScreen> {
     return ListView.builder(
       controller: _feedScrollController,
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
+
       itemCount: _posts.length,
       itemBuilder: (ctx, index) {
         final post = _posts[index];
@@ -1625,9 +1628,7 @@ class _ForumScreenState extends State<ForumScreen> {
           key: ValueKey(post.id),
           post: post,
           isModerator: _currentUserProfile?.isModerator == true,
-          categoryLabels: {
-            for (final ch in _channels) ch.categoryId: ch.label,
-          },
+          categoryLabels: {for (final ch in _channels) ch.categoryId: ch.label},
           onTap: () => _openPostDetail(post),
           onLike: () => _handleToggleLike(post),
           onBookmark: () => _handleToggleBookmark(post),
