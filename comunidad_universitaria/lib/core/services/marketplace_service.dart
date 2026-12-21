@@ -226,7 +226,7 @@ class MarketplaceService {
       var query = SupabaseService.client
           .from('marketplace_items')
           .select(_marketColumns)
-          .lt('moderation_status', 2);
+          .neq('moderation_status', 2);
 
       if (category != 'todos' && category.trim().isNotEmpty) {
         query = query.eq('category', category.trim());
@@ -444,7 +444,7 @@ class MarketplaceService {
           .from('marketplace_items')
           .select(_marketColumns)
           .eq('is_sponsored', true)
-          .lt('moderation_status', 2);
+          .neq('moderation_status', 2);
 
       if (sede != null && sede != 'todas' && sede.trim().isNotEmpty) {
         query = query.eq('sede', sede.trim());

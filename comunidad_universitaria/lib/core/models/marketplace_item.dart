@@ -79,7 +79,7 @@ class MarketplaceItem {
   final String authorAlias;
   final String? userId;
   final DateTime createdAt;
-  final int moderationStatus; // 0: Activo, 1: En revisión, 2: Oculto/Bloqueado
+  final int moderationStatus; // 0: Pendiente automático, 1: Aprobado, 2: Oculto/Rechazado, 3: Revisión humana
   final int reportedCount;
   final int upvotes;
   final int sharesCount;
@@ -164,8 +164,8 @@ class MarketplaceItem {
     return name == null || name.isEmpty ? null : name;
   }
 
-  bool get isHidden => isHiddenFromFeed || moderationStatus >= 2;
-  bool get isUnderReview => moderationStatus == 1;
+  bool get isHidden => isHiddenFromFeed || moderationStatus == 2;
+  bool get isUnderReview => moderationStatus == 3;
 
   int? get venceEnDias {
     if (expiresAt == null) return null;
@@ -348,7 +348,7 @@ class MarketplaceItem {
         ? rawScore.toDouble()
         : double.tryParse(rawScore?.toString() ?? '0') ?? 0.0;
 
-    final isHiddenFeed = map['is_hidden'] == true || modStatus >= 2;
+    final isHiddenFeed = map['is_hidden'] == true || modStatus == 2;
 
     return MarketplaceItem(
       id: map['id']?.toString() ?? '',
