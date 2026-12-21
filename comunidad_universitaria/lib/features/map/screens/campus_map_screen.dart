@@ -1,9 +1,11 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart' hide NavigationMode;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart' hide DistanceCalculator;
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:usac_campus_map/usac_campus_map.dart';
+
 import '../../../core/constants/categories.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/services/connectivity_service.dart';
@@ -14,7 +16,6 @@ import '../../shared/widgets/network_state_widgets.dart';
 import '../../shared/widgets/zanate_ui.dart';
 import '../services/map_sync_service.dart';
 import '../services/supabase_campus_community_repository.dart';
-import '../widgets/building_3d_viewer.dart';
 
 class CampusMapScreen extends StatefulWidget {
   final String? activeAlias;
@@ -47,9 +48,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
     super.initState();
     _rebuildCachedLocations();
     _communityRepo = SupabaseCampusCommunityRepository();
-    _controller = UsacCampusMapController(
-      communityRepository: _communityRepo,
-    );
+    _controller = UsacCampusMapController(communityRepository: _communityRepo);
     _initConnectivity();
     _initMapData();
   }
@@ -57,17 +56,18 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
   void _initConnectivity() async {
     _isOnline = await ConnectivityService.instance.isConnected;
     if (mounted) setState(() {});
-    _connectivitySub = ConnectivityService.instance.onConnectivityChanged.listen((isOnline) {
-      if (mounted) {
-        final wasOffline = !_isOnline;
-        setState(() {
-          _isOnline = isOnline;
+    _connectivitySub = ConnectivityService.instance.onConnectivityChanged
+        .listen((isOnline) {
+          if (mounted) {
+            final wasOffline = !_isOnline;
+            setState(() {
+              _isOnline = isOnline;
+            });
+            if (wasOffline && isOnline) {
+              MapSyncService.syncMapAssetsIfNeeded();
+            }
+          }
         });
-        if (wasOffline && isOnline) {
-          MapSyncService.syncMapAssetsIfNeeded();
-        }
-      }
-    });
   }
 
   Future<void> _initMapData() async {
@@ -91,16 +91,18 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
   void _rebuildCachedLocations() {
     final seenCoordinates = <String>{};
     final campusId = _campusIdFor(_selectedCampus);
-    _cachedLocations = USACConstants.campusBuildings.where((location) {
-      final latitude = location['latitude'];
-      final longitude = location['longitude'];
-      if (latitude is! num || longitude is! num) return false;
-      if (_selectedCampus != 'Todas' && location['sede_id'] != campusId) {
-        return false;
-      }
-      final coordinates = '$latitude,$longitude';
-      return seenCoordinates.add(coordinates);
-    }).toList(growable: false);
+    _cachedLocations = USACConstants.campusBuildings
+        .where((location) {
+          final latitude = location['latitude'];
+          final longitude = location['longitude'];
+          if (latitude is! num || longitude is! num) return false;
+          if (_selectedCampus != 'Todas' && location['sede_id'] != campusId) {
+            return false;
+          }
+          final coordinates = '$latitude,$longitude';
+          return seenCoordinates.add(coordinates);
+        })
+        .toList(growable: false);
   }
 
   String? _campusIdFor(String campus) => switch (campus) {
@@ -112,7 +114,10 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
   void _focusBuilding(CampusBuilding building) {
     _controller.selectBuilding(building.id);
     _controller.mapController.move(building.center, 17.5);
-    _communityRepo.syncFromSupabase(building.id, targetCategory: building.category);
+    _communityRepo.syncFromSupabase(
+      building.id,
+      targetCategory: building.category,
+    );
 
     PoiDetailSheet.show(
       context: context,
@@ -122,7 +127,8 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
       theme: _getMapTheme(Theme.of(context).brightness == Brightness.dark),
       communityRepository: _communityRepo,
       onNavigate: (mode) {
-        final origin = _controller.userLocation ?? const LatLng(14.5868, -90.5518);
+        final origin =
+            _controller.userLocation ?? const LatLng(14.5868, -90.5518);
         _controller.findRoute(
           origin: origin,
           destinationId: building.id,
@@ -152,11 +158,12 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
       } catch (_) {
         // Fallback por proximidad
         match = _controller.buildings.cast<CampusBuilding?>().firstWhere(
-              (b) =>
-                  b != null &&
-                  DistanceCalculator.haversineDistance(b.center, destLatLng) <= 60.0,
-              orElse: () => null,
-            );
+          (b) =>
+              b != null &&
+              DistanceCalculator.haversineDistance(b.center, destLatLng) <=
+                  60.0,
+          orElse: () => null,
+        );
       }
 
       if (match != null) {
@@ -177,81 +184,10 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
     await UrlUtils.openUrl(context, url.toString());
   }
 
-  void _open3DViewerForSelected() {
-    final building = _controller.selectedBuilding;
-    if (building == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Selecciona un edificio en el mapa para ver su modelo 3D.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-      return;
-    }
-
-    final model = UsacBuilding3DModel.fromBuilding(building);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: ZanateColors.bg(isDark),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: SizedBox(
-          width: 500,
-          height: 460,
-          child: Column(
-            children: [
-              AppBar(
-                title: Text(
-                  'Modelo 3D · ${building.name}',
-                  style: GoogleFonts.outfit(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: ZanateColors.textPrimary(isDark),
-                  ),
-                ),
-                leading: IconButton(
-                  icon: PhosphorIcon(
-                    PhosphorIconsRegular.x,
-                    size: 20,
-                    color: ZanateColors.textPrimary(isDark),
-                  ),
-                  onPressed: () => Navigator.of(ctx).pop(),
-                ),
-                elevation: 0,
-                backgroundColor: Colors.transparent,
-              ),
-              Expanded(
-                child: UsacBuilding3DViewer(
-                  model: model,
-                  theme: _getMapTheme(isDark),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Text(
-                  'Arrastra para rotar · Pellizca para zoom · ${building.floorsCount} niveles',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: ZanateColors.textMuted(isDark),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   UsacMapTheme _getMapTheme(bool isDark) {
     if (isDark) {
       return UsacMapPalette.zanateDark.toTheme(
-        tileUrlTemplate:
-            'https://cartodb-basemaps-a.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png',
+        tileUrlTemplate: 'https://cartodb-basemaps-a.global.ssl.fastly.net/dark_all/{z}/{x}/{y}.png',
       );
     }
     return UsacMapPalette.zanateLight.toTheme(
@@ -366,23 +302,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        IconButton(
-          tooltip: 'Ver Modelo 3D',
-          onPressed: _open3DViewerForSelected,
-          icon: PhosphorIcon(
-            PhosphorIconsRegular.cube,
-            size: 20,
-            color: textPrimary,
-          ),
-          style: IconButton.styleFrom(
-            backgroundColor: ZanateColors.pill(isDark),
-            fixedSize: const Size(38, 38),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(11),
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -433,9 +352,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
     return Column(
       children: [
         _buildMobileMapHeader(isDark),
-        Expanded(
-          child: RepaintBoundary(child: _buildMapCanvas(mapTheme)),
-        ),
+        Expanded(child: RepaintBoundary(child: _buildMapCanvas(mapTheme))),
       ],
     );
   }
@@ -451,17 +368,11 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
         onToggleDarkMode: widget.onToggleTheme,
         onBuildingSelected: (b) {
           if (b != null) {
-            _communityRepo.syncFromSupabase(
-              b.id,
-              targetCategory: b.category,
-            );
+            _communityRepo.syncFromSupabase(b.id, targetCategory: b.category);
           }
         },
         onPoiTapped: (p) {
-          _communityRepo.syncFromSupabase(
-            p.id,
-            targetCategory: p.category,
-          );
+          _communityRepo.syncFromSupabase(p.id, targetCategory: p.category);
         },
         onUserLocationTap: (latlng) {
           _controller.mapController.move(latlng, 17.5);
@@ -502,11 +413,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
           spacing: 8,
           runSpacing: compact ? 6 : 8,
           children: [
-            for (final campus in const [
-              'Todas',
-              'Campus Central',
-              'CUM',
-            ])
+            for (final campus in const ['Todas', 'Campus Central', 'CUM'])
               ChoiceChip(
                 label: Text(campus),
                 selected: _selectedCampus == campus,
