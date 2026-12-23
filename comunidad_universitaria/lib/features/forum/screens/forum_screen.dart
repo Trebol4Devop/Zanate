@@ -94,7 +94,6 @@ class _ForumScreenState extends State<ForumScreen> {
   int _loadRequestId = 0;
   UserProfile? _currentUserProfile;
   String _searchQuery = '';
-  FeedMode _feedMode = FeedMode.hot;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _feedScrollController = ScrollController();
   Timer? _searchDebounce;
@@ -333,7 +332,7 @@ class _ForumScreenState extends State<ForumScreen> {
             : null,
         searchQuery: _searchQuery,
         showOnlyBookmarks: isBookmarks,
-        feedMode: _feedMode,
+        feedMode: FeedMode.organic,
         forceRefresh: forceRefresh,
         faculties: _faculties,
       );
@@ -498,9 +497,8 @@ class _ForumScreenState extends State<ForumScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Votar',
-        subtitle:
-            'Para valorar publicaciones útiles en la comunidad, debes iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleToggleLike(post),
       );
       return;
@@ -561,9 +559,8 @@ class _ForumScreenState extends State<ForumScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Guardar',
-        subtitle:
-            'Para guardar publicaciones importantes en tus marcadores, debes iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleToggleBookmark(post),
       );
       return;
@@ -608,9 +605,8 @@ class _ForumScreenState extends State<ForumScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Votar en la Encuesta',
-        subtitle:
-            'Para participar en las votaciones comunitarias, debes iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleVotePoll(pollId, optionId),
       );
       return;
@@ -681,9 +677,7 @@ class _ForumScreenState extends State<ForumScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Publicación compartida ($newCount veces). El texto se copió.',
-          ),
+          content: const Text('Enlace copiado'),
           backgroundColor: ZanateColors.zanateBlack,
         ),
       );
@@ -695,9 +689,8 @@ class _ForumScreenState extends State<ForumScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Repostear',
-        subtitle:
-            'Para repostear o citar esta consulta en el foro, debes iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleQuotePost(post),
       );
       return;
@@ -886,9 +879,8 @@ class _ForumScreenState extends State<ForumScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Publicar',
-        subtitle:
-            'Para participar y crear consultas en el foro estudiantil, debes iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () {
           _showCreateDialog();
         },
@@ -1438,9 +1430,6 @@ class _ForumScreenState extends State<ForumScreen> {
         // Barra superior fija para todos los canales con bienvenida, buscador y botón de publicar
         _buildDiscordWelcomeHero(theme, isDark),
 
-        // Filtro de muro (En Llamas / Recientes)
-        _buildFeedFilterBar(theme, isDark),
-
         if (_isOffline)
           OfflineBanner(
             message: 'No se pudo actualizar el feed. Comprueba tu conexión.',
@@ -1458,116 +1447,6 @@ class _ForumScreenState extends State<ForumScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildFeedFilterBar(ThemeData theme, bool isDark) {
-    if (_activeChannel.isSpecial) return const SizedBox.shrink();
-
-    final isMobile = Responsive.isMobile(context);
-    final isHot = _feedMode == FeedMode.hot;
-    final isRecent = _feedMode == FeedMode.recent;
-    const activeBg = ZanateColors.zanateEyeYellow;
-    final inactiveBg = ZanateColors.pill(isDark);
-    final inactiveText = ZanateColors.textMuted(isDark);
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(14, isMobile ? 8 : 10, 14, 10),
-      color: ZanateColors.card(isDark),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            // Chip "En Llamas"
-            GestureDetector(
-              onTap: () {
-                if (!isHot) {
-                  setState(() => _feedMode = FeedMode.hot);
-                  _loadPosts(forceRefresh: true);
-                }
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: isHot ? activeBg : inactiveBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PhosphorIcon(
-                      PhosphorIconsFill.flame,
-                      size: 16,
-                      color: isHot ? ZanateColors.zanateBlack : inactiveText,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'En Llamas',
-                      style: GoogleFonts.outfit(
-                        fontSize: 13,
-                        fontWeight: isHot ? FontWeight.w700 : FontWeight.w600,
-                        color: isHot ? ZanateColors.zanateBlack : inactiveText,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-
-            // Chip "Recientes"
-            GestureDetector(
-              onTap: () {
-                if (!isRecent) {
-                  setState(() => _feedMode = FeedMode.recent);
-                  _loadPosts(forceRefresh: true);
-                }
-              },
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: isRecent ? activeBg : inactiveBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PhosphorIcon(
-                      PhosphorIconsFill.clock,
-                      size: 16,
-                      color: isRecent ? ZanateColors.zanateBlack : inactiveText,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Recientes',
-                      style: GoogleFonts.outfit(
-                        fontSize: 13,
-                        fontWeight: isRecent
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                        color: isRecent
-                            ? ZanateColors.zanateBlack
-                            : inactiveText,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 

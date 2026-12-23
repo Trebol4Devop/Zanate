@@ -33,7 +33,7 @@ void main() {
       expect(find.byIcon(PhosphorIconsRegular.user), findsOneWidget);
       expect(find.text('Autor: '), findsOneWidget);
       expect(find.text('Estudiante Rebelde #404'), findsOneWidget);
-      expect(find.text('Perfil Estudiantil'), findsOneWidget);
+      expect(find.text('Perfil Estudiantil'), findsNothing);
       expect(find.text('Cambiar'), findsOneWidget);
 
       await tester.tap(find.text('Cambiar'));
@@ -91,7 +91,10 @@ void main() {
       expect(find.byIcon(PhosphorIconsFill.sealCheck), findsOneWidget);
       expect(find.text('Carlos Mario Gómez'), findsOneWidget);
       expect(find.text('Verificado'), findsOneWidget);
-      expect(find.text('Identidad validada con carné institucional USAC'), findsOneWidget);
+      expect(
+        find.text('Identidad validada con carné institucional USAC'),
+        findsNothing,
+      );
     });
   });
 }

@@ -182,7 +182,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     final aliasText = _aliasController.text.trim();
     if (aliasText.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('El seudónimo no puede estar vacío.')),
+        const SnackBar(content: Text('El alias no puede estar vacío.')),
       );
       return;
     }
@@ -243,7 +243,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Perfil guardado exitosamente.'),
+            content: Text('Perfil guardado'),
             backgroundColor: ZanateColors.zanateBlack,
           ),
         );
@@ -260,9 +260,8 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Future<void> _deletePost(Post post) async {
     final confirm = await _showConfirmDialog(
-      title: 'Eliminar Publicación',
-      message:
-          '¿Estás seguro de que deseas eliminar este tema del foro? Esta acción no se puede deshacer.',
+      title: 'Eliminar publicación',
+      message: 'Esta acción no se puede deshacer.',
     );
     if (confirm != true) return;
 
@@ -279,9 +278,8 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Future<void> _deleteGroup(WhatsAppGroup group) async {
     final confirm = await _showConfirmDialog(
-      title: 'Eliminar Grupo',
-      message:
-          '¿Estás seguro de que deseas retirar este grupo de estudio compartido?',
+      title: 'Eliminar grupo',
+      message: 'Se retirará este grupo.',
     );
     if (confirm != true) return;
 
@@ -298,9 +296,8 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Future<void> _deleteMarketplaceItem(MarketplaceItem item) async {
     final confirm = await _showConfirmDialog(
-      title: 'Eliminar Anuncio',
-      message:
-          '¿Estás seguro de que deseas retirar este artículo o servicio del Marketplace?',
+      title: 'Eliminar anuncio',
+      message: 'Se retirará este anuncio.',
     );
     if (confirm != true) return;
 
@@ -524,7 +521,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     final avatarIcon = _avatarIcons[_selectedAvatarIcon];
     final cardColor = ZanateColors.card(isDark);
     final textPrimary = ZanateColors.textPrimary(isDark);
-    final textSecondary = ZanateColors.textSecondary(isDark);
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -592,40 +588,32 @@ class _ProfileScreenState extends State<ProfileScreen>
                     _buildRoleBadge(theme),
                   ],
                 ),
-                const SizedBox(height: 4),
-
-                // Auth State Badge (sin correo)
-                Row(
-                  children: [
-                    Icon(
-                      isAuthenticated
-                          ? PhosphorIconsRegular.cloudCheck
-                          : PhosphorIconsRegular.user,
-                      size: 14,
-                      color: isAuthenticated
-                          ? const Color(0xFF059669)
-                          : textSecondary,
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        isAuthenticated
-                            ? 'Cuenta Verificada'
-                            : 'Perfil Estudiantil',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isAuthenticated
-                              ? const Color(0xFF059669)
-                              : textSecondary,
-                          fontWeight: FontWeight.w500,
+                if (isAuthenticated) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      const Icon(
+                        PhosphorIconsRegular.cloudCheck,
+                        size: 14,
+                        color: Color(0xFF059669),
+                      ),
+                      const SizedBox(width: 4),
+                      const Expanded(
+                        child: Text(
+                          'Cuenta verificada',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF059669),
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 10),
 
-                // Edit pseudonym button
+                // Edit alias button
                 InkWell(
                   onTap: _showAliasEditorModal,
                   borderRadius: BorderRadius.circular(10),
@@ -649,7 +637,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            'Editar seudónimo',
+                            'Editar alias',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -1162,7 +1150,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
           ),
           subtitle: Text(
-            '${group.curso} (${group.section}) • ${group.upvotes} votos',
+            '${group.curso} · ${group.section} · ${group.upvotes} votos',
             style: TextStyle(fontSize: 11, color: ZanateColors.textMuted(isDark)),
           ),
           trailing: IconButton(
@@ -1266,7 +1254,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       ),
                     ),
                     Text(
-                      'Editar Seudónimo',
+                      'Alias',
                       style: GoogleFonts.outfit(
                         fontWeight: FontWeight.w700,
                         fontSize: 17,
@@ -1276,25 +1264,19 @@ class _ProfileScreenState extends State<ProfileScreen>
                     const SizedBox(height: 14),
                     TextField(
                       controller: _aliasController,
-                      maxLength: 35,
+                      maxLength: 32,
                       autofocus: true,
                       style: TextStyle(color: textPrimary),
                       decoration: _borderlessInput(
                         isDark: isDark,
-                        labelText: 'Seudónimo',
-                        hintText: 'Ej. Estudiante USAC #402',
-                        prefixIcon: Icon(
-                          PhosphorIconsRegular.identificationBadge,
-                          size: 18,
-                          color: ZanateColors.textMuted(isDark),
-                        ),
+                        hintText: 'Tu alias',
                         suffixIcon: IconButton(
                           icon: Icon(
                             PhosphorIconsRegular.diceFive,
                             size: 19,
                             color: textPrimary,
                           ),
-                          tooltip: 'Generar seudónimo aleatorio',
+                          tooltip: 'Sugerir alias',
                           onPressed: () {
                             _generateRandomAlias();
                             setModalState(() {});
@@ -1368,7 +1350,7 @@ class _ProfileScreenState extends State<ProfileScreen>
                       ),
                     ),
                     Text(
-                      'Personaliza tu Avatar Estudiantil',
+                      'Avatar',
                       style: GoogleFonts.outfit(
                         fontWeight: FontWeight.w700,
                         fontSize: 17,
@@ -1379,7 +1361,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
                     // Color Picker
                     Text(
-                      'Color de Fondo',
+                      'Color',
                       style: GoogleFonts.outfit(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
@@ -1421,7 +1403,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
                     // Icon Picker
                     Text(
-                      'Icono Representativo',
+                      'Ícono',
                       style: GoogleFonts.outfit(
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
@@ -1497,7 +1479,7 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   InputDecoration _borderlessInput({
     required bool isDark,
-    required String labelText,
+    String? labelText,
     String? hintText,
     Widget? prefixIcon,
     Widget? suffixIcon,

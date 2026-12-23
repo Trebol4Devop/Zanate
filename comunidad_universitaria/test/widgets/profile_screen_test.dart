@@ -82,10 +82,9 @@ void main() {
       await tester.pumpWidget(buildTestProfile());
       await tester.pumpAndSettle();
 
-      // Alias y acceso al editor de seudónimo Zanate
+      // Alias y acceso al editor de alias
       expect(find.text('Estudiante Sancarlista #505'), findsWidgets);
-      expect(find.text('Perfil Estudiantil'), findsOneWidget);
-      expect(find.text('Editar seudónimo'), findsOneWidget);
+      expect(find.text('Editar alias'), findsOneWidget);
 
       // Secciones académicas y de contacto
       expect(find.text('Información Académica'), findsOneWidget);
@@ -126,12 +125,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Abrimos el modal de edición de seudónimo Zanate
-      await tester.tap(find.text('Editar seudónimo'));
+      await tester.tap(find.text('Editar alias'));
       await tester.pumpAndSettle();
-      expect(find.text('Editar Seudónimo'), findsOneWidget);
+      expect(find.text('Alias'), findsOneWidget);
 
-      // Botón de generar alias aleatorio (ícono dado)
-      final shuffleButton = find.byTooltip('Generar seudónimo aleatorio');
+      // Botón de sugerir alias (ícono dado)
+      final shuffleButton = find.byTooltip('Sugerir alias');
       expect(shuffleButton, findsOneWidget);
 
       await tester.tap(shuffleButton);
@@ -142,7 +141,7 @@ void main() {
 
       await tester.tap(find.text('Listo'));
       await tester.pumpAndSettle();
-      expect(find.text('Editar Seudónimo'), findsNothing);
+      expect(find.text('Alias'), findsNothing);
     });
 
     testWidgets('Guardar perfil dispara onAliasChanged y muestra SnackBar de confirmación', (tester) async {
@@ -162,10 +161,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Editar seudónimo'));
+      await tester.tap(find.text('Editar alias'));
       await tester.pumpAndSettle();
 
-      final aliasField = find.widgetWithText(TextField, 'Seudónimo');
+      final aliasField = find.widgetWithText(TextField, 'Tu alias');
       await tester.enterText(aliasField, 'Ingeniero Actualizado #777');
       await tester.pumpAndSettle();
 
@@ -184,7 +183,7 @@ void main() {
       expect(updatedAlias, 'Ingeniero Actualizado #777');
 
       // Debe mostrar SnackBar de éxito
-      expect(find.text('Perfil guardado exitosamente.'), findsOneWidget);
+      expect(find.text('Perfil guardado'), findsOneWidget);
     });
 
     testWidgets('Navegación entre pestañas de actividad muestra sus respectivos estados vacíos', (tester) async {

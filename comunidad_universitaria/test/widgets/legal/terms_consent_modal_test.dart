@@ -46,15 +46,12 @@ void main() {
       await tester.tap(find.text('Abrir Términos'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('Términos de Uso y Reglas de la Comunidad'),
-        findsOneWidget,
-      );
+      expect(find.text('Términos y reglas'), findsOneWidget);
       expect(find.textContaining('v1.0-2026'), findsOneWidget);
       expect(find.textContaining('Art. 3'), findsOneWidget);
-      expect(find.textContaining('Art. 12, 13, 14, 16'), findsOneWidget);
-      expect(find.textContaining('Art. 20, 21'), findsOneWidget);
-      expect(find.textContaining('HMAC'), findsWidgets);
+      expect(find.textContaining('Art. 12, 13, 14 y 16'), findsOneWidget);
+      expect(find.textContaining('Art. 20 y 21'), findsOneWidget);
+      expect(find.textContaining('Privacidad del carné'), findsOneWidget);
 
       expect(
         find.text(

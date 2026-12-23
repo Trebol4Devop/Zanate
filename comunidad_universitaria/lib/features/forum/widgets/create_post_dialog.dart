@@ -345,9 +345,8 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
         }
         AuthModal.show(
           context,
-          title: 'Inicia Sesión para Publicar',
-          subtitle:
-              'Para crear consultas o citar posts en el foro universitario, debes iniciar sesión.',
+          title: 'Iniciar sesión',
+          subtitle: 'Inicia sesión para continuar.',
           onAuthenticated: () => _submit(),
         );
         return;
@@ -494,7 +493,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
           Navigator.of(context).pop();
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Publicación creada exitosamente en el foro.'),
+              content: Text('Publicación creada'),
             ),
           );
         }

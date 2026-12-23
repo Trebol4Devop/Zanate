@@ -44,11 +44,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Tu Seudónimo Estudiantil'), findsOneWidget);
+      expect(find.text('Alias'), findsWidgets);
       expect(find.byType(TextField), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), '  Anonymus  ');
-      await tester.tap(find.text('Guardar Alias'));
+      await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
 
       expect(savedAlias, 'Anonymus');
@@ -61,7 +61,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), 'A');
-      await tester.tap(find.text('Guardar Alias'));
+      await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
 
       expect(
@@ -78,7 +78,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final diceBtn = find.byTooltip('Generar alias anónimo');
+        final diceBtn = find.byTooltip('Sugerir alias');
         expect(diceBtn, findsOneWidget);
 
         await tester.tap(diceBtn);
