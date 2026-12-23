@@ -61,7 +61,7 @@ void main() {
 
       // Encabezado limpio sin subtítulo DIRECTORIO ESTUDIANTIL
       expect(find.text('DIRECTORIO ESTUDIANTIL'), findsNothing);
-      expect(find.text('Grupos de Estudio'), findsOneWidget);
+      expect(find.text('Grupos'), findsOneWidget);
       final prefsButton = find.byWidgetPredicate(
         (w) =>
             w is Icon &&
@@ -73,10 +73,7 @@ void main() {
 
       // La búsqueda permanece visible y accesible aunque falle la carga.
       expect(find.byType(TextField), findsOneWidget);
-      expect(
-        find.text('Buscar cursos, secciones o palabras clave...'),
-        findsOneWidget,
-      );
+      expect(find.text('Buscar grupos...'), findsOneWidget);
 
       // Sin Supabase configurado, la carga falla: no debe mostrarse como lista vacía.
       expect(find.byType(EmptyStateWidget), findsNothing);
@@ -104,7 +101,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('DIRECTORIO ESTUDIANTIL'), findsNothing);
-        expect(find.text('Grupos de Estudio'), findsOneWidget);
+        expect(find.text('Grupos'), findsOneWidget);
 
         // Botón único '+' para compartir grupo en cabecera
         expect(find.byTooltip('Compartir Grupo'), findsOneWidget);
@@ -336,7 +333,7 @@ void main() {
 
       // Debe haberse abierto CreateGroupDialog
       expect(find.byType(CreateGroupDialog), findsOneWidget);
-      expect(find.text('Compartir Enlace de Grupo'), findsOneWidget);
+      expect(find.text('Compartir grupo'), findsOneWidget);
     });
   });
 }

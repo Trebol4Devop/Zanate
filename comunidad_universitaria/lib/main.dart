@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -57,19 +58,65 @@ class _ComunidadUSACAppState extends State<ComunidadUSACApp> {
   late final SessionController _sessionController;
   late final VerificationController _verificationController;
   late final GoRouter _router;
+  bool _checkingPendingSso = false;
 
   @override
   void initState() {
     super.initState();
     _activeAlias = widget.initialAlias;
     _themeMode = widget.initialIsDarkMode ? ThemeMode.dark : ThemeMode.light;
-    _sessionController = SessionController()..bootstrap();
+    _sessionController = SessionController();
+    _sessionController.addListener(_handleSessionChanged);
+    unawaited(
+      _sessionController.bootstrap().then((_) {
+        _resumePendingSsoIfNeeded();
+      }),
+    );
     _verificationController = VerificationController()..loadStatus();
     _router = createAppRouter(
       sessionController: _sessionController,
       verificationController: _verificationController,
     );
     _syncAccountAlias();
+  }
+
+  void _handleSessionChanged() {
+    if (_sessionController.isAuthenticated) {
+      unawaited(_resumePendingSsoIfNeeded());
+    }
+  }
+
+  Future<void> _resumePendingSsoIfNeeded() async {
+    if (_checkingPendingSso ||
+        !mounted ||
+        !_sessionController.isAuthenticated) {
+      return;
+    }
+    _checkingPendingSso = true;
+    try {
+      final currentPath =
+          _router.routerDelegate.currentConfiguration.uri.path;
+      if (currentPath == AppRoutes.ssoAuthorize) {
+        await LocalStorageService.clearPendingSsoRequest();
+        return;
+      }
+
+      final pending = await LocalStorageService.consumePendingSsoRequest();
+      if (pending == null || !mounted) return;
+
+      final target = Uri(
+        path: AppRoutes.ssoAuthorize,
+        queryParameters: {
+          'client_id': pending.clientId,
+          if (pending.redirectUri != null && pending.redirectUri!.isNotEmpty)
+            'redirect_uri': pending.redirectUri!,
+          'state': pending.state,
+        },
+      ).toString();
+      _router.go(target);
+    } finally {
+      _checkingPendingSso = false;
+    }
   }
 
   Future<void> _syncAccountAlias() async {
@@ -86,6 +133,7 @@ class _ComunidadUSACAppState extends State<ComunidadUSACApp> {
 
   @override
   void dispose() {
+    _sessionController.removeListener(_handleSessionChanged);
     _router.dispose();
     _sessionController.dispose();
     _verificationController.dispose();

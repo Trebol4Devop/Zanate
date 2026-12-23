@@ -41,24 +41,24 @@ void main() {
       await tester.pumpWidget(buildTestDialog());
       await tester.pumpAndSettle();
 
-      expect(find.text('Compartir Enlace de Grupo'), findsOneWidget);
+      expect(find.text('Compartir grupo'), findsOneWidget);
       expect(find.textContaining('Publicado por:'), findsNothing);
 
       // Selector de tipo y dropdowns
-      expect(find.text('Tipo de Grupo / Propósito'), findsOneWidget);
-      expect(find.text('Curso Académico'), findsOneWidget);
+      expect(find.text('Tipo'), findsOneWidget);
+      expect(find.text('Curso'), findsAtLeastNWidgets(1));
 
       // Campos específicos de curso (sin campo Sección ni barra de plataforma)
-      expect(find.widgetWithText(TextFormField, 'Nombre del Curso'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Curso'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, 'Sección'), findsNothing);
       expect(find.text('Seleccionar plataforma'), findsNothing);
 
       // Campo de enlace
-      expect(find.widgetWithText(TextFormField, 'Enlace de Invitación'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Enlace'), findsOneWidget);
 
       // Botones
       expect(find.text('Cancelar'), findsOneWidget);
-      expect(find.text('Compartir Grupo'), findsOneWidget);
+      expect(find.text('Publicar'), findsOneWidget);
     });
 
     testWidgets('Cambiar tipo de grupo a no-curso muestra campo de propósito general', (tester) async {
@@ -69,22 +69,22 @@ void main() {
       await tester.pumpWidget(buildTestDialog());
       await tester.pumpAndSettle();
 
-      // Inicialmente se ve Nombre del Curso
-      expect(find.widgetWithText(TextFormField, 'Nombre del Curso'), findsOneWidget);
+      // Inicialmente se ve Curso
+      expect(find.widgetWithText(TextFormField, 'Curso'), findsOneWidget);
 
       // Abrimos dropdown de tipo de grupo
-      final typeDropdown = find.text('Curso Académico');
+      final typeDropdown = find.text('Tipo');
       await tester.tap(typeDropdown);
       await tester.pumpAndSettle();
 
-      // Seleccionamos Objetos Perdidos
-      final lostOption = find.text('Objetos Perdidos & Hallazgos').last;
+      // Seleccionamos Objetos perdidos
+      final lostOption = find.text('Objetos perdidos').last;
       await tester.tap(lostOption);
       await tester.pumpAndSettle();
 
-      // Ahora debe desaparecer Nombre del Curso y aparecer título de objetos perdidos
-      expect(find.widgetWithText(TextFormField, 'Nombre del Curso'), findsNothing);
-      expect(find.widgetWithText(TextFormField, 'Título del Grupo de Objetos Perdidos'), findsOneWidget);
+      // Ahora debe desaparecer Curso y aparecer Nombre del grupo
+      expect(find.widgetWithText(TextFormField, 'Curso'), findsNothing);
+      expect(find.widgetWithText(TextFormField, 'Nombre del grupo'), findsOneWidget);
     });
 
     testWidgets('Valida campos requeridos y formato de enlace https://', (tester) async {
@@ -95,7 +95,7 @@ void main() {
       await tester.pumpWidget(buildTestDialog());
       await tester.pumpAndSettle();
 
-      final submitBtn = find.text('Compartir Grupo');
+      final submitBtn = find.text('Publicar');
       await tester.ensureVisible(submitBtn);
 
       // Tap compartir con campos vacíos
@@ -104,15 +104,15 @@ void main() {
 
       // Validaciones esperadas
       expect(find.text('Ingresa el nombre del curso'), findsOneWidget);
-      expect(find.text('Pega el enlace de invitación del grupo.'), findsOneWidget);
+      expect(find.text('Pega el enlace del grupo.'), findsOneWidget);
 
       // Llenamos el nombre del curso
-      final courseField = find.widgetWithText(TextFormField, 'Nombre del Curso');
+      final courseField = find.widgetWithText(TextFormField, 'Curso');
       await tester.ensureVisible(courseField);
       await tester.enterText(courseField, 'Química General 1');
 
       // Llenamos un enlace inválido sin https
-      final linkField = find.widgetWithText(TextFormField, 'Enlace de Invitación');
+      final linkField = find.widgetWithText(TextFormField, 'Enlace');
       await tester.ensureVisible(linkField);
       await tester.enterText(linkField, 'chat.whatsapp.com/invitacion123');
 

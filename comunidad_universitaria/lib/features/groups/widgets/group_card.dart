@@ -77,7 +77,7 @@ class GroupCard extends StatelessWidget {
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Enlace del grupo copiado al portapapeles'),
+            content: Text('Enlace copiado'),
             backgroundColor: ZanateColors.zanateBlack,
           ),
         );
@@ -87,7 +87,7 @@ class GroupCard extends StatelessWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Enlace del grupo copiado al portapapeles'),
+          content: Text('Enlace copiado'),
           backgroundColor: ZanateColors.zanateBlack,
         ),
       );
@@ -121,13 +121,13 @@ class GroupCard extends StatelessWidget {
         if (val == 'report' && onReport != null) {
           ReportDialog.show(
             context,
-            title: 'Reportar Grupo',
+            title: 'Reportar grupo',
             subtitle: group.title,
             reasonOptions: const [
-              'El enlace de invitación está expirado o revocado',
-              'El grupo es de otra sección o curso',
-              'Grupo lleno / límite de participantes',
-              'Spam, publicidad o cobros de dinero',
+              'Enlace expirado o revocado',
+              'Otro curso o sección',
+              'Grupo lleno',
+              'Spam o cobros',
               'Otro motivo',
             ],
             onSubmitted: onReport!,
@@ -495,11 +495,9 @@ class GroupCard extends StatelessWidget {
                   children: [
                     if (group.description.isNotEmpty) ...[
                       const SizedBox(height: 10),
-                      Text(
-                        group.description,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 12.5,
-                        ),
+                      _CollapsibleGroupDescription(
+                        text: group.description,
+                        isDark: isDark,
                       ),
                     ],
                     const SizedBox(height: 10),
@@ -641,6 +639,62 @@ class GroupCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CollapsibleGroupDescription extends StatefulWidget {
+  final String text;
+  final bool isDark;
+
+  const _CollapsibleGroupDescription({
+    required this.text,
+    required this.isDark,
+  });
+
+  @override
+  State<_CollapsibleGroupDescription> createState() =>
+      _CollapsibleGroupDescriptionState();
+}
+
+class _CollapsibleGroupDescriptionState
+    extends State<_CollapsibleGroupDescription> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(
+      fontSize: 12.5,
+      height: 1.35,
+    );
+    final isLong = widget.text.length > 100 || widget.text.contains('\n');
+    if (!isLong) {
+      return Text(widget.text, style: style);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          widget.text,
+          maxLines: _expanded ? null : 2,
+          overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+          style: style,
+        ),
+        const SizedBox(height: 2),
+        GestureDetector(
+          onTap: () => setState(() => _expanded = !_expanded),
+          child: Text(
+            _expanded ? 'Ver menos' : 'Ver más',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: ZanateColors.textMuted(widget.isDark),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,3 +1,26 @@
+/// Configuración declarativa de un cliente SSO autorizado.
+class SsoClientConfig {
+  final String clientId;
+  final String displayName;
+  final String description;
+  final List<String> allowedDomainSuffixes;
+  final String productionCallbackPath;
+  final String? defaultLocalRedirectUri;
+  final List<String> permissions;
+  final bool allowNetlifyDeployPreviews;
+
+  const SsoClientConfig({
+    required this.clientId,
+    required this.displayName,
+    required this.description,
+    required this.allowedDomainSuffixes,
+    this.productionCallbackPath = '/auth/callback',
+    this.defaultLocalRedirectUri,
+    required this.permissions,
+    this.allowNetlifyDeployPreviews = false,
+  });
+}
+
 class SsoSecurityValidator {
   /// Allowed hosts for local development
   static const Set<String> allowedLocalhostHosts = {'localhost', '127.0.0.1'};
@@ -21,6 +44,36 @@ class SsoSecurityValidator {
   static const String defaultLocalRedirectUri =
       'http://localhost:5173/auth/callback';
 
+  /// Registro de clientes externos autorizados para SSO.
+  static const Map<String, SsoClientConfig> registeredClients = {
+    'pemtree': SsoClientConfig(
+      clientId: 'pemtree',
+      displayName: 'PEMTREE',
+      description: 'Consulta tu perfil y te permite calificar secciones.',
+      allowedDomainSuffixes: allowedDomainSuffixes,
+      productionCallbackPath: productionCallbackPath,
+      defaultLocalRedirectUri: defaultLocalRedirectUri,
+      allowNetlifyDeployPreviews: true,
+      permissions: [
+        'Ver tu identificador y alias verificado',
+        'Emitir votos y evaluaciones de secciones',
+        'Mantener sesión activa en PEMTREE',
+      ],
+    ),
+  };
+
+  /// Resuelve la configuración de un cliente por su identificador.
+  static SsoClientConfig? resolveClient(String? clientId) {
+    if (clientId == null) return null;
+    final normalized = clientId.trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+    return registeredClients[normalized];
+  }
+
+  /// Indica si el identificador del cliente está registrado.
+  static bool isValidClientId(String? clientId) =>
+      resolveClient(clientId) != null;
+
   /// Exige que el parámetro state no sea nulo ni vacío ni contenga solo espacios.
   /// Requisito indispensable para mitigar ataques CSRF en OAuth2 / SSO.
   static bool isValidState(String? state) {
@@ -30,10 +83,25 @@ class SsoSecurityValidator {
 
   /// Validates that the redirectUri strictly belongs to authorized origins
   /// (Open Redirect Protection), without any asterisks or wildcards.
-  static bool isValidRedirectUri(String? uriString) {
-    final effectiveUri = (uriString == null || uriString.trim().isEmpty)
-        ? defaultLocalRedirectUri
-        : uriString.trim();
+  static bool isValidRedirectUri(
+    String? uriString, {
+    String? clientId,
+    bool allowEmptyDefault = true,
+  }) {
+    final trimmed = uriString?.trim() ?? '';
+    if (trimmed.isEmpty && !allowEmptyDefault) {
+      return false;
+    }
+
+    final SsoClientConfig? clientConfig =
+        clientId != null ? resolveClient(clientId) : null;
+    if (clientId != null && clientConfig == null) {
+      return false;
+    }
+
+    final fallbackUri =
+        clientConfig?.defaultLocalRedirectUri ?? defaultLocalRedirectUri;
+    final effectiveUri = trimmed.isEmpty ? fallbackUri : trimmed;
 
     // Strictly reject wildcards or asterisks in the redirect URL
     if (effectiveUri.contains('*')) return false;
@@ -60,24 +128,32 @@ class SsoSecurityValidator {
     // Prevent trailing dot DNS bypasses
     if (host.endsWith('.')) return false;
 
-    // 1. Localhost development (PEMTREE on local dev server: http://localhost:5173)
+    final clientsToCheck = clientConfig != null
+        ? [clientConfig]
+        : registeredClients.values.toList();
+
+    // 1. Localhost development
     if (allowedLocalhostHosts.contains(host)) {
       if (scheme != 'http' && scheme != 'https') return false;
-      return uri.path == productionCallbackPath;
+      return clientsToCheck.any((c) => uri.path == c.productionCallbackPath);
     }
 
     // 2. Production / Preview domains (MUST be HTTPS with standard port)
     if (scheme != 'https') return false;
     if (uri.hasPort && uri.port != 443) return false;
 
-    for (final domain in allowedDomainSuffixes) {
-      // Netlify publica previews como `<deploy>--pemtree.netlify.app` (guiones,
-      // no punto), así que ese caso necesita su propia comparación.
-      final hostMatches = domain == 'pemtree.netlify.app'
-          ? (host == domain || host.endsWith('--$domain'))
-          : (host == domain || host.endsWith('.$domain'));
-      if (hostMatches) {
-        return uri.path == productionCallbackPath;
+    for (final client in clientsToCheck) {
+      if (uri.path != client.productionCallbackPath) continue;
+      for (final domain in client.allowedDomainSuffixes) {
+        final isNetlifyPreviewHost =
+            client.allowNetlifyDeployPreviews &&
+            domain == 'pemtree.netlify.app';
+        final hostMatches = isNetlifyPreviewHost
+            ? (host == domain || host.endsWith('--$domain'))
+            : (host == domain || host.endsWith('.$domain'));
+        if (hostMatches) {
+          return true;
+        }
       }
     }
 
