@@ -14,7 +14,6 @@ import '../../shared/widgets/network_state_widgets.dart';
 import '../../shared/widgets/zanate_ui.dart';
 import '../services/map_sync_service.dart';
 import '../services/supabase_campus_community_repository.dart';
-import '../widgets/building_3d_viewer.dart';
 
 class CampusMapScreen extends StatefulWidget {
   final String? activeAlias;
@@ -177,76 +176,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
     await UrlUtils.openUrl(context, url.toString());
   }
 
-  void _open3DViewerForSelected() {
-    final building = _controller.selectedBuilding;
-    if (building == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Selecciona un edificio en el mapa para ver su modelo 3D.'),
-          duration: Duration(seconds: 2),
-        ),
-      );
-      return;
-    }
-
-    final model = UsacBuilding3DModel.fromBuilding(building);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: ZanateColors.bg(isDark),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: SizedBox(
-          width: 500,
-          height: 460,
-          child: Column(
-            children: [
-              AppBar(
-                title: Text(
-                  'Modelo 3D · ${building.name}',
-                  style: GoogleFonts.outfit(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: ZanateColors.textPrimary(isDark),
-                  ),
-                ),
-                leading: IconButton(
-                  icon: PhosphorIcon(
-                    PhosphorIconsRegular.x,
-                    size: 20,
-                    color: ZanateColors.textPrimary(isDark),
-                  ),
-                  onPressed: () => Navigator.of(ctx).pop(),
-                ),
-                elevation: 0,
-                backgroundColor: Colors.transparent,
-              ),
-              Expanded(
-                child: UsacBuilding3DViewer(
-                  model: model,
-                  theme: _getMapTheme(isDark),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Text(
-                  'Arrastra para rotar · Pellizca para zoom · ${building.floorsCount} niveles',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: ZanateColors.textMuted(isDark),
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   UsacMapTheme _getMapTheme(bool isDark) {
     if (isDark) {
       return UsacMapPalette.zanateDark.toTheme(
@@ -355,23 +284,6 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
             _showDirectoryOnly
                 ? PhosphorIconsRegular.mapTrifold
                 : PhosphorIconsRegular.buildings,
-            size: 20,
-            color: textPrimary,
-          ),
-          style: IconButton.styleFrom(
-            backgroundColor: ZanateColors.pill(isDark),
-            fixedSize: const Size(38, 38),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(11),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        IconButton(
-          tooltip: 'Ver Modelo 3D',
-          onPressed: _open3DViewerForSelected,
-          icon: PhosphorIcon(
-            PhosphorIconsRegular.cube,
             size: 20,
             color: textPrimary,
           ),
