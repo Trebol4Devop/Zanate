@@ -106,21 +106,14 @@ class IdentityBadgeChip extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.22),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                isVerified
-                    ? PhosphorIconsFill.sealCheck
-                    : PhosphorIconsRegular.shieldCheck,
-                size: 16,
-                color: isDark
-                    ? ZanateColors.zanateEyeYellow
-                    : ZanateColors.zanateBlack,
-              ),
+            Icon(
+              isVerified
+                  ? PhosphorIconsFill.sealCheck
+                  : PhosphorIconsRegular.shieldCheck,
+              size: 18,
+              color: isDark
+                  ? ZanateColors.zanateEyeYellow
+                  : ZanateColors.zanateBlack,
             ),
             const SizedBox(width: 10),
             Expanded(
