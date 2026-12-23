@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/forum/models/discord_forum_models.dart';
@@ -12,7 +14,7 @@ import 'publish_cooldown_service.dart';
 import 'storage_service.dart';
 import 'supabase_service.dart';
 
-enum FeedMode { hot, recent }
+enum FeedMode { organic, hot, recent }
 
 class LegalHoldException implements Exception {
   final String message;
@@ -27,6 +29,114 @@ class LegalHoldException implements Exception {
 
 class ForumService {
   static const String _cacheNamespace = 'forum_posts';
+  static int _rotationTick = 0;
+
+  /// Mezcla rotativamente publicaciones más interactuadas y más recientes
+  /// para evitar mostrar siempre el mismo orden estático mientras se diseña
+  /// el algoritmo orgánico definitivo. Los posts fijados se mantienen arriba.
+  static List<Post> blendOrganicFeed(List<Post> posts, {int? rotationSeed}) {
+    if (posts.length <= 2) return List<Post>.from(posts);
+
+    final pinned = posts.where((p) => p.isPinned).toList();
+    final regular = posts.where((p) => !p.isPinned).toList();
+    if (regular.length <= 2) return [...pinned, ...regular];
+
+    final seed = rotationSeed ??
+        ((DateTime.now().millisecondsSinceEpoch ~/ (1000 * 60 * 5)) +
+            (++_rotationTick));
+
+    double interactionScore(Post p) {
+      return p.hotScore +
+          p.likes * 1.5 +
+          p.commentsCount * 2.5 +
+          p.repostsCount * 2.0 +
+          p.sharesCount * 1.0;
+    }
+
+    final hotPool = List<Post>.from(regular)
+      ..sort((a, b) {
+        final cmp = interactionScore(b).compareTo(interactionScore(a));
+        if (cmp != 0) return cmp;
+        return b.createdAt.compareTo(a.createdAt);
+      });
+
+    final recentPool = List<Post>.from(regular)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    // Rotación suave por bloques pequeños (ventana de 4) para variar el feed
+    // sin enterrar contenido relevante o recién publicado.
+    List<Post> rotateBuckets(List<Post> source, int bucketSeed) {
+      final rng = Random(bucketSeed);
+      final out = <Post>[];
+      const bucketSize = 4;
+      for (int i = 0; i < source.length; i += bucketSize) {
+        final end = (i + bucketSize < source.length)
+            ? i + bucketSize
+            : source.length;
+        final chunk = source.sublist(i, end);
+        if (chunk.length > 1) {
+          final shift = rng.nextInt(chunk.length);
+          out.addAll(chunk.sublist(shift));
+          out.addAll(chunk.sublist(0, shift));
+        } else {
+          out.addAll(chunk);
+        }
+      }
+      return out;
+    }
+
+    final rotatedHot = rotateBuckets(hotPool, seed * 31 + 7);
+    final rotatedRecent = rotateBuckets(recentPool, seed * 17 + 13);
+
+    final result = <Post>[...pinned];
+    final seenIds = <String>{for (final p in pinned) p.id};
+    int hi = 0;
+    int ri = 0;
+    bool pickHotNext = seed.isEven;
+
+    while (hi < rotatedHot.length || ri < rotatedRecent.length) {
+      final primary = pickHotNext ? rotatedHot : rotatedRecent;
+      final secondary = pickHotNext ? rotatedRecent : rotatedHot;
+
+      Post? next;
+      if (pickHotNext) {
+        while (hi < primary.length && seenIds.contains(primary[hi].id)) {
+          hi++;
+        }
+        if (hi < primary.length) {
+          next = primary[hi++];
+        }
+      } else {
+        while (ri < primary.length && seenIds.contains(primary[ri].id)) {
+          ri++;
+        }
+        if (ri < primary.length) {
+          next = primary[ri++];
+        }
+      }
+
+      if (next == null) {
+        if (pickHotNext) {
+          while (ri < secondary.length && seenIds.contains(secondary[ri].id)) {
+            ri++;
+          }
+          if (ri < secondary.length) next = secondary[ri++];
+        } else {
+          while (hi < secondary.length && seenIds.contains(secondary[hi].id)) {
+            hi++;
+          }
+          if (hi < secondary.length) next = secondary[hi++];
+        }
+      }
+
+      if (next == null) break;
+      seenIds.add(next.id);
+      result.add(next);
+      pickHotNext = !pickHotNext;
+    }
+
+    return result;
+  }
 
   static const String _postFallbackColumns =
       'id, title, category, content, author_alias, author_hash, likes, carrera, forum_server_id, image_url, gif_url, video_url, is_pinned, quoted_post_id, reposts_count, shares_count, moderation_status, created_at, comments_count, hot_score, expires_at, deleted_at, is_legal_hold';
@@ -87,7 +197,7 @@ class ForumService {
     List<String>? childServerIds,
     String searchQuery = '',
     bool showOnlyBookmarks = false,
-    FeedMode feedMode = FeedMode.hot,
+    FeedMode feedMode = FeedMode.organic,
     bool forceRefresh = false,
     List<ForumFaculty>? faculties,
   }) async {
@@ -259,7 +369,10 @@ class ForumService {
           .limit(50)
           .timeout(const Duration(seconds: 10));
       final List<dynamic> data = response as List<dynamic>;
-      final posts = await _hydratePosts(data, currentUserId);
+      final hydrated = await _hydratePosts(data, currentUserId);
+      final posts = (feedMode == FeedMode.organic && searchQuery.trim().isEmpty)
+          ? blendOrganicFeed(hydrated)
+          : hydrated;
 
       CacheService.set(_cacheNamespace, cacheKey, List<Post>.from(posts));
       return posts;

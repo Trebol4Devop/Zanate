@@ -130,7 +130,7 @@ void main() {
           'serverKind': '',
           'search': '',
           'bookmarks': false,
-          'feedMode': 'hot',
+          'feedMode': 'organic',
         });
         CacheService.set('forum_posts', key, [post]);
 
