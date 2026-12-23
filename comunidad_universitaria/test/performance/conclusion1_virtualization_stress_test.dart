@@ -361,7 +361,7 @@ void main() {
     swMount.stop();
 
     final mountedCards = find.byType(MarketplaceCard).evaluate().length;
-    expect(find.text('120 publicaciones guardadas'), findsOneWidget);
+    expect(find.text('120 guardados'), findsOneWidget);
     expect(mountedCards, lessThan(25));
 
     final scrollable = find.byType(Scrollable).first;

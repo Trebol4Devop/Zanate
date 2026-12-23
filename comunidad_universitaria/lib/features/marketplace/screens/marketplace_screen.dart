@@ -232,7 +232,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         content: Text(
           ok
               ? 'Estado actualizado a: ${newStatus.toUpperCase()}'
-              : 'No se pudo actualizar el anuncio. Inténtalo de nuevo.',
+              : 'No se pudo actualizar.',
         ),
         backgroundColor: ok
             ? const Color(0xFF059669)
@@ -247,8 +247,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       AuthModal.show(
         context,
         title: 'Inicia sesión para guardar',
-        subtitle:
-            'Para guardar este producto en tus marcadores debes iniciar sesión.',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleToggleBookmark(item),
       );
       return;
@@ -292,7 +291,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       AuthModal.show(
         context,
         title: 'Inicia sesión para votar',
-        subtitle: 'Para apoyar una publicación necesitas iniciar sesión.',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleToggleUpvote(item),
       );
       return;
@@ -459,7 +458,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
             shape: dialogShape,
             title: zanateDialogTitle('Solicitud en revisión'),
             content: Text(
-              'Tu solicitud de comerciante está en revisión. Podrás publicar cuando sea aprobada.',
+              'Tu solicitud está en revisión.',
               style: bodyStyle,
             ),
             actions: [
@@ -580,7 +579,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         builder: (dialogContext) => AlertDialog(
           backgroundColor: dialogBg,
           shape: dialogShape,
-          title: zanateDialogTitle('Verifica tu cuenta para publicar'),
+          title: zanateDialogTitle('Verifica tu cuenta'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -588,16 +587,15 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               children: [
                 Text(
                   (status != null && status.reason.isNotEmpty)
-                      ? '${status.reason}\n\nElige cómo quieres verificar tu cuenta:'
-                      : 'Para publicar en el Marketplace necesitas verificar que perteneces a la Zanate. Elige una opción:',
+                      ? status.reason
+                      : 'Elige cómo verificar tu cuenta para publicar:',
                   style: bodyStyle,
                 ),
                 const SizedBox(height: 16),
                 _VerificationPathOption(
-                  icon: PhosphorIconsRegular.sealCheck,
+                  icon: PhosphorIconsFill.sealCheck,
                   title: 'Verificación automática',
-                  subtitle:
-                      'Con tu correo @usac.edu.gt y tu carné USAC. Validación inmediata.',
+                  subtitle: 'Correo @usac.edu.gt y carné USAC.',
                   onTap: () {
                     Navigator.of(dialogContext).pop();
                     VerificationFlowScreen.show(
@@ -611,8 +609,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 _VerificationPathOption(
                   icon: PhosphorIconsRegular.headset,
                   title: 'Contactar con soporte',
-                  subtitle:
-                      'Si no tienes correo institucional o la verificación automática falló.',
+                  subtitle: 'Si usas correo personal o necesitas ayuda.',
                   onTap: () {
                     Navigator.of(dialogContext).pop();
                     VerificationFlowScreen.show(
@@ -626,7 +623,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 _VerificationPathOption(
                   icon: PhosphorIconsRegular.storefront,
                   title: 'Comerciante del campus',
-                  subtitle: 'Contacta con soporte para registrar tu negocio.',
+                  subtitle: 'Registra tu negocio vía soporte.',
                   onTap: () {
                     Navigator.of(dialogContext).pop();
                     Navigator.of(context).push(
@@ -635,15 +632,6 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       ),
                     );
                   },
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'La verificación automática requiere correo @usac.edu.gt. Si usas una cuenta personal, contacta con soporte.',
-                  style: TextStyle(
-                    fontSize: 11,
-                    height: 1.35,
-                    color: ZanateColors.textMuted(isDark),
-                  ),
                 ),
               ],
             ),
@@ -788,115 +776,18 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     );
   }
 
-  Widget _buildTopBanner(bool isDark, bool isDesktop) {
-    final textPrimary = ZanateColors.textPrimary(isDark);
-    return Container(
-      width: double.infinity,
-      margin: isDesktop
-          ? const EdgeInsets.fromLTRB(16, 14, 16, 4)
-          : EdgeInsets.zero,
-      padding: EdgeInsets.symmetric(
-        horizontal: isDesktop ? 20 : 16,
-        vertical: isDesktop ? 16 : 12,
-      ),
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        borderRadius: isDesktop ? BorderRadius.circular(16) : null,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 4,
-            height: 44,
-            decoration: BoxDecoration(
-              color: ZanateColors.zanateEyeYellow,
-              borderRadius: BorderRadius.circular(999),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Marketplace Estudiantil',
-                    style: GoogleFonts.outfit(
-                      fontSize: isDesktop ? 16 : 14.5,
-                      fontWeight: FontWeight.w700,
-                      color: textPrimary,
-                    ),
-                  ),
-                ),
-                if (!isDesktop) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'Espacio libre para emprendimientos sancarlistas: comidas, postres, tutorías de cursos y materiales universitarios. Trato directo, sin comisiones.',
-                    style: TextStyle(
-                      color: ZanateColors.textSecondary(isDark),
-                      fontSize: 12,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (isDesktop) ...[
-            const SizedBox(width: 12),
-            TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: textPrimary,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-              ),
-              onPressed: () => MarketplacePlansSheet.show(context),
-              child: const Text(
-                'Conocer planes',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ] else
-            InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: () => MarketplacePlansSheet.show(context),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                child: Text(
-                  'Ver planes',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: ZanateColors.focusBorder(isDark),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSearchAndFilters(bool isDark, bool isDesktop) {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
     final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide.none,
     );
     final focusedBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(
         color: ZanateColors.focusBorder(isDark),
-        width: 1.8,
+        width: 1.6,
       ),
     );
 
@@ -904,7 +795,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       controller: _searchController,
       style: TextStyle(fontSize: 13.5, color: textPrimary),
       decoration: InputDecoration(
-        hintText: 'Buscar postres, almuerzos, tutorías o libros...',
+        hintText: 'Buscar...',
         hintStyle: TextStyle(
           fontSize: 13,
           color: ZanateColors.textMuted(isDark),
@@ -933,8 +824,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         fillColor: ZanateColors.surface(isDark),
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 12,
+          horizontal: 14,
+          vertical: 11,
         ),
         border: border,
         enabledBorder: border,
@@ -948,14 +839,14 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
     return Container(
       width: double.infinity,
-      color: ZanateColors.card(isDark),
+      color: ZanateColors.bg(isDark),
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: isDesktop ? 1280 : double.infinity,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -965,16 +856,16 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       Expanded(child: searchField),
                       const SizedBox(width: 10),
                       SizedBox(
-                        height: 44,
+                        height: 42,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: ZanateColors.ctaBg(isDark),
                             foregroundColor: ZanateColors.ctaFg(isDark),
                             elevation: 0,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(999),
+                              borderRadius: BorderRadius.circular(14),
                             ),
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
                           ),
                           onPressed: () {
                             setState(
@@ -986,7 +877,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                             'Buscar',
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              fontSize: 13.5,
+                              fontSize: 13,
                             ),
                           ),
                         ),
@@ -995,9 +886,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   )
                 else
                   searchField,
-                const SizedBox(height: 10),
-
-                // Ubicación en el mapa (reemplaza selectores de Sede, Facultad y Edificio)
+                const SizedBox(height: 8),
                 _buildLocationMapPickerButton(isDark),
               ],
             ),
@@ -1080,7 +969,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                active ? _resolvedLocationLabel : 'Elegir ubicación en el mapa',
+                active ? _resolvedLocationLabel : 'Ubicación',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: active ? FontWeight.w700 : FontWeight.w600,
@@ -1147,98 +1036,84 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     }
   }
 
-  // Sección "Compra por Categorías" estilo eBay (íconos circulares).
+  // Categorías horizontales con símbolo (círculo + ícono + etiqueta)
   Widget _buildEbayCategoriesSection(bool isDark) {
     final categories = USACConstants.marketplaceCategories
         .map((c) => (id: c.id, label: c.label))
         .toList();
     final textPrimary = ZanateColors.textPrimary(isDark);
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      color: ZanateColors.bg(isDark),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Compra por Categorías',
-            style: GoogleFonts.outfit(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: textPrimary,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: categories.map((cat) {
-                final isSelected = _selectedCategory == cat.id;
-                final visuals = _getCategoryVisuals(cat.id);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: categories.map((cat) {
+            final isSelected = _selectedCategory == cat.id;
+            final visuals = _getCategoryVisuals(cat.id);
 
-                return Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: InkWell(
-                    onTap: () {
-                      setState(() => _selectedCategory = cat.id);
-                      _loadData();
-                    },
-                    borderRadius: BorderRadius.circular(14),
-                    child: SizedBox(
-                      width: 92,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? ZanateColors.zanateEyeYellow
-                                  : ZanateColors.card(isDark),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: Icon(
-                                visuals.icon,
-                                size: 28,
-                                color: isSelected
-                                    ? ZanateColors.zanateBlack
-                                    : textPrimary,
-                              ),
-                            ),
+            return Padding(
+              padding: const EdgeInsets.only(right: 14),
+              child: InkWell(
+                onTap: () {
+                  setState(() => _selectedCategory = cat.id);
+                  _loadData();
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  width: 84,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 60,
+                        height: 60,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? ZanateColors.zanateEyeYellow
+                              : ZanateColors.card(isDark),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
+                          child: Icon(
+                            visuals.icon,
+                            size: 24,
+                            color: isSelected
+                                ? ZanateColors.zanateBlack
+                                : textPrimary,
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            cat.label,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
-                              color: textPrimary,
-                              height: 1.2,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 6),
+                      Text(
+                        cat.label,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: textPrimary,
+                          height: 1.2,
+                        ),
+                      ),
+                    ],
                   ),
-                );
-              }).toList(),
-            ),
-          ),
-        ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
       ),
     );
   }
 
-  // Sección "Ofertas y Aportes del Día" estilo eBay (tarjetas verticales clicables).
+  // Destacados compactos sin badges chillones
   Widget _buildEbayDealsSection(bool isDark) {
     final deals = _listings
         .where((item) => item.isFree || item.upvotes > 0)
@@ -1248,50 +1123,20 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     if (deals.isEmpty) return const SizedBox.shrink();
     final textPrimary = ZanateColors.textPrimary(isDark);
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      color: ZanateColors.bg(isDark),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const PhosphorIcon(
-                PhosphorIconsBold.lightning,
-                size: 16,
-                color: ZanateColors.zanateEyeYellow,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Ofertas y Aportes del Día',
-                style: GoogleFonts.outfit(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
-                  color: textPrimary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: ZanateColors.zanateEyeYellow,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  'GRATIS & DESTACADOS',
-                  style: TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    color: ZanateColors.zanateBlack,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
-            ],
+          Text(
+            'Destacados',
+            style: GoogleFonts.outfit(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: textPrimary,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -1303,10 +1148,10 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
 
                 return Padding(
                   padding: EdgeInsets.only(
-                    right: idx < deals.length - 1 ? 12 : 0,
+                    right: idx < deals.length - 1 ? 10 : 0,
                   ),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(12),
                     onTap: () async {
                       await Navigator.of(context).push(
                         MaterialPageRoute(
@@ -1319,20 +1164,20 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       _loadData();
                     },
                     child: Container(
-                      width: 196,
-                      padding: const EdgeInsets.all(10),
+                      width: 168,
+                      padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: ZanateColors.card(isDark),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           ClipRRect(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(8),
                             child: Container(
                               width: double.infinity,
-                              height: 132,
+                              height: 108,
                               color: ZanateColors.surface(isDark),
                               child: item.imageUrls.isNotEmpty
                                   ? ZanateNetworkImage(
@@ -1341,7 +1186,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                       errorBuilder: (ctx, err, stack) => Center(
                                         child: Icon(
                                           visuals.icon,
-                                          size: 28,
+                                          size: 24,
                                           color: ZanateColors.textMuted(isDark),
                                         ),
                                       ),
@@ -1349,69 +1194,31 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                                   : Center(
                                       child: Icon(
                                         visuals.icon,
-                                        size: 28,
+                                        size: 24,
                                         color: ZanateColors.textMuted(isDark),
                                       ),
                                     ),
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: item.isFree
-                                  ? ZanateColors.zanateEyeYellow
-                                  : (isDark
-                                        ? Colors.white
-                                        : ZanateColors.zanateBlack),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              item.isFree ? 'GRATIS' : item.formattedPrice,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: item.isFree
-                                    ? ZanateColors.zanateBlack
-                                    : (isDark
-                                          ? ZanateColors.zanateBlack
-                                          : Colors.white),
-                              ),
-                            ),
-                          ),
                           const SizedBox(height: 6),
                           Text(
-                            item.title,
+                            item.isFree ? 'Gratis' : item.formattedPrice,
                             style: GoogleFonts.outfit(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w800,
                               color: textPrimary,
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Icon(
-                                PhosphorIconsRegular.mapPin,
-                                size: 11,
-                                color: ZanateColors.textMuted(isDark),
-                              ),
-                              const SizedBox(width: 3),
-                              Expanded(
-                                child: Text(
-                                  item.locationDetail.isNotEmpty
-                                      ? item.locationDetail
-                                      : item.sede,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    color: ZanateColors.textMuted(isDark),
-                                  ),
-                                ),
-                              ),
-                            ],
+                          const SizedBox(height: 2),
+                          Text(
+                            item.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              color: ZanateColors.textSecondary(isDark),
+                            ),
                           ),
                         ],
                       ),
@@ -1426,13 +1233,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     );
   }
 
-  // Encabezado del feed: conteo, ordenamiento eBay y filtro de gratuitos.
+  // Encabezado compacto del feed: ordenamiento, filtro Gratis y acceso discreto a Planes.
   Widget _buildFeedFilterHeader(bool isDark) {
     final textPrimary = ZanateColors.textPrimary(isDark);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      color: ZanateColors.card(isDark),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -1440,11 +1245,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         alignment: WrapAlignment.spaceBetween,
         children: [
           Text(
-            '${_listings.length} publicaciones disponibles',
+            '${_listings.length} anuncios',
             style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: ZanateColors.textSecondary(isDark),
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: ZanateColors.textMuted(isDark),
             ),
           ),
           Wrap(
@@ -1455,7 +1260,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
-                  color: ZanateColors.pill(isDark),
+                  color: ZanateColors.surface(isDark),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: DropdownButtonHideUnderline(
@@ -1470,7 +1275,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                       color: textPrimary,
                     ),
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: textPrimary,
                     ),
@@ -1510,7 +1315,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 },
                 borderRadius: BorderRadius.circular(10),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: const Duration(milliseconds: 160),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 6,
@@ -1518,35 +1323,36 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   decoration: BoxDecoration(
                     color: _onlyFree
                         ? ZanateColors.zanateEyeYellow
-                        : ZanateColors.pill(isDark),
+                        : ZanateColors.surface(isDark),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _onlyFree
-                            ? PhosphorIconsFill.checkCircle
-                            : PhosphorIconsRegular.gift,
-                        size: 14,
-                        color: _onlyFree
-                            ? ZanateColors.zanateBlack
-                            : textPrimary,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        'Solo Gratuitos',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: _onlyFree
-                              ? FontWeight.w700
-                              : FontWeight.w600,
-                          color: _onlyFree
-                              ? ZanateColors.zanateBlack
-                              : textPrimary,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    'Gratis',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: _onlyFree ? FontWeight.w700 : FontWeight.w500,
+                      color: _onlyFree
+                          ? ZanateColors.zanateBlack
+                          : textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+              InkWell(
+                onTap: () => MarketplacePlansSheet.show(context),
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    'Planes',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: ZanateColors.textMuted(isDark),
+                    ),
                   ),
                 ),
               ),
@@ -1661,9 +1467,8 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
           sliver: const SliverToBoxAdapter(
             child: EmptyStateWidget(
               icon: PhosphorIconsRegular.storefront,
-              title: 'No hay publicaciones en esta categoría aún',
-              description:
-                  'Prueba ajustando tus preferencias de búsqueda o usa el botón para publicar un anuncio.',
+              title: 'Sin publicaciones',
+              description: 'Ajusta tus filtros o publica un anuncio.',
             ),
           ),
         ),
@@ -1907,7 +1712,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Búsqueda y ubicación',
+                        'Filtros',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
@@ -1937,7 +1742,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                   controller: _searchController,
                   style: TextStyle(fontSize: 13, color: textPrimary),
                   decoration: InputDecoration(
-                    hintText: 'Buscar postres, almuerzos, tutorías o libros...',
+                    hintText: 'Buscar...',
                     hintStyle: TextStyle(
                       fontSize: 12,
                       color: ZanateColors.textMuted(isDark),
@@ -2017,16 +1822,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  'Ubicación para comprar',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
                 _buildLocationMapPickerButton(isDark),
               ],
             ),
@@ -2041,7 +1837,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                 _buildDesktopSidebarAction(
                   isDark: isDark,
                   icon: PhosphorIconsRegular.bookmarkSimple,
-                  label: 'Productos guardados',
+                  label: 'Guardados',
                   onTap: _openSavedListings,
                 ),
                 _buildDesktopSidebarAction(
@@ -2102,16 +1898,13 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Franja promocional (UX-MKT-001)
-                        _buildTopBanner(isDark, isDesktop),
-
-                        // Compra por categorías
+                        // Categorías compactas
                         _buildEbayCategoriesSection(isDark),
 
-                        // Ofertas y aportes del día
+                        // Destacados
                         _buildEbayDealsSection(isDark),
 
-                        // Carrusel de patrocinadores (UX-MKT-002)
+                        // Carrusel de patrocinadores
                         SponsorCarousel(
                           sponsoredItems: _sponsoredListings,
                           onRequestSponsor: _openSponsorRequestDialog,
@@ -2122,7 +1915,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
                         // Aviso de modo offline
                         if (_isOffline) OfflineBanner(onRetry: _loadData),
 
-                        // Encabezado del feed con conteo y filtro de gratuitos
+                        // Encabezado compacto del feed
                         _buildFeedFilterHeader(isDark),
                       ],
                     ),
@@ -2208,20 +2001,12 @@ class _VerificationPathOption extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.24),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Center(
-                child: PhosphorIcon(
-                  icon,
-                  size: 20,
-                  color: ZanateColors.focusBorder(isDark),
-                ),
-              ),
+            PhosphorIcon(
+              icon,
+              size: 20,
+              color: isDark
+                  ? ZanateColors.zanateEyeYellow
+                  : ZanateColors.zanateBlack,
             ),
             const SizedBox(width: 12),
             Expanded(
