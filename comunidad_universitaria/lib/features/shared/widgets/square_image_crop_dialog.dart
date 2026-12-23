@@ -247,12 +247,6 @@ class _SquareImageCropDialogState extends State<SquareImageCropDialog> {
                         child: Container(
                           decoration: BoxDecoration(
                             color: Colors.black,
-                            border: Border.all(
-                              color: ZanateColors.zanateEyeYellow.withValues(
-                                alpha: 0.75,
-                              ),
-                              width: 1.5,
-                            ),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Stack(
@@ -402,7 +396,7 @@ class _SquareImageCropDialogState extends State<SquareImageCropDialog> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Text(
-                              'Aplicar recorte',
+                              'Aplicar',
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                     ),

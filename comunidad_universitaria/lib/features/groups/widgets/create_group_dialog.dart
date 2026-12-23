@@ -199,9 +199,8 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Compartir',
-        subtitle:
-            'Para compartir enlaces de grupos estudiantiles, debes iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _submit(),
       );
       return;
@@ -304,8 +303,8 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
           widget.onGroupCreated(created);
           AppToastService.showSuccess(
             context,
-            title: 'Grupo compartido',
-            description: 'El enlace ya está disponible para la comunidad.',
+            title: 'Grupo publicado',
+            description: 'Ya visible en Grupos.',
           );
           Navigator.of(context).pop();
         }
@@ -494,24 +493,15 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
               // Group Type Selector
               _buildSelectorField(
                 isDark: isDark,
-                labelText: 'Tipo de Grupo / Propósito',
+                labelText: 'Tipo',
                 value: _groupType,
                 options: const [
-                  (value: 'curso', label: 'Curso Académico'),
-                  (
-                    value: 'objetos_perdidos',
-                    label: 'Objetos Perdidos & Hallazgos',
-                  ),
-                  (value: 'comunidad', label: 'Comunidad de Facultad / Sede'),
-                  (
-                    value: 'deportes',
-                    label: 'Deportes & Actividades Extracurriculares',
-                  ),
-                  (
-                    value: 'avisos',
-                    label: 'Avisos & Organización Estudiantil',
-                  ),
-                  (value: 'otro', label: 'Interés General / Otro'),
+                  (value: 'curso', label: 'Curso'),
+                  (value: 'objetos_perdidos', label: 'Objetos perdidos'),
+                  (value: 'comunidad', label: 'Comunidad'),
+                  (value: 'deportes', label: 'Deportes'),
+                  (value: 'avisos', label: 'Avisos'),
+                  (value: 'otro', label: 'Otro'),
                 ],
                 onChanged: (val) => setState(() => _groupType = val),
               ),
@@ -527,7 +517,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                     width: isMobile ? double.infinity : 240,
                     child: _buildSelectorField(
                       isDark: isDark,
-                      labelText: 'Facultad / Unidad',
+                      labelText: 'Facultad',
                       value: _selectedFacultad,
                       options: USACConstants.facultades
                           .map(
@@ -575,7 +565,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                   controller: _cursoController,
                   decoration: _zanateInput(
                     isDark,
-                    labelText: 'Nombre del Curso',
+                    labelText: 'Curso',
                     hintText: 'Ej. Matemática Básica 1',
                   ),
                   validator: (val) => (val == null || val.trim().isEmpty)
@@ -588,12 +578,10 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                   controller: _generalTitleController,
                   decoration: _zanateInput(
                     isDark,
-                    labelText: _groupType == 'objetos_perdidos'
-                        ? 'Título del Grupo de Objetos Perdidos'
-                        : 'Nombre o Propósito del Grupo',
+                    labelText: 'Nombre del grupo',
                     hintText: _groupType == 'objetos_perdidos'
-                        ? 'Ej. Objetos Perdidos Campus Central / CUM'
-                        : 'Ej. Club de Ajedrez USAC / Comunidad Primer Ingreso',
+                        ? 'Ej. Objetos perdidos Campus Central'
+                        : 'Ej. Club de ajedrez USAC',
                   ),
                   validator: (val) => (val == null || val.trim().length < 4)
                       ? 'Ingresa un nombre claro para el grupo'
@@ -608,9 +596,8 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                 controller: _linkController,
                 decoration: _zanateInput(
                   isDark,
-                  labelText: 'Enlace de Invitación',
-                  hintText:
-                      'https://chat.whatsapp.com/..., https://t.me/..., https://discord.gg/...',
+                  labelText: 'Enlace',
+                  hintText: 'https://chat.whatsapp.com/...',
                   prefixIcon: const Padding(
                     padding: EdgeInsets.all(12),
                     child: PhosphorIcon(PhosphorIconsRegular.link, size: 20),
@@ -618,7 +605,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) {
-                    return 'Pega el enlace de invitación del grupo.';
+                    return 'Pega el enlace del grupo.';
                   }
                   final trimmed = val.trim();
                   final lower = trimmed.toLowerCase();
@@ -627,7 +614,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                     return 'El enlace debe comenzar con https://';
                   }
                   if (WhatsAppGroup.detectPlatformFromLink(trimmed) == null) {
-                    return 'Solo se permiten enlaces de WhatsApp, Telegram o Discord.';
+                    return 'Usa enlaces de WhatsApp, Telegram o Discord.';
                   }
                   return null;
                 },
@@ -641,9 +628,8 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                 maxLines: 2,
                 decoration: _zanateInput(
                   isDark,
-                  labelText: 'Descripción, reglas o notas',
-                  hintText:
-                      'Ej. Grupo para compartir reportes de objetos extraviados / tareas con el Ing. Morales.',
+                  labelText: 'Descripción',
+                  hintText: 'Opcional',
                 ),
               ),
 
@@ -651,7 +637,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
 
               // Image Upload to Supabase Storage
               Text(
-                'Imagen o Logotipo del Grupo',
+                'Imagen',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
@@ -781,7 +767,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                           color: primaryTextColor,
                         ),
                   label: Text(
-                    _isPickingImage ? 'Cargando imagen...' : 'Elegir Imagen',
+                    _isPickingImage ? 'Cargando...' : 'Agregar imagen',
                   ),
                 ),
               ],
@@ -846,7 +832,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
                               size: 16,
                             ),
                       label: Text(
-                        _isSubmitting ? 'Guardando...' : 'Compartir Grupo',
+                        _isSubmitting ? 'Publicando...' : 'Publicar',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -875,7 +861,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Compartir Enlace de Grupo',
+          'Compartir grupo',
           style: GoogleFonts.outfit(
             fontSize: 17,
             fontWeight: FontWeight.w700,

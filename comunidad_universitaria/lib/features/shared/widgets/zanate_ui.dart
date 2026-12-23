@@ -60,7 +60,6 @@ class ZanatePageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = ZanateColors.border(isDark);
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textMuted = ZanateColors.textMuted(isDark);
 
@@ -80,7 +79,6 @@ class ZanatePageHeader extends StatelessWidget {
                   fixedSize: const Size(38, 38),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(11),
-                    side: BorderSide(color: borderColor, width: 0.8),
                   ),
                 ),
               )
@@ -89,12 +87,7 @@ class ZanatePageHeader extends StatelessWidget {
     final bool hasTrailing = trailing != null && trailing!.isNotEmpty;
 
     return Container(
-      decoration: BoxDecoration(
-        color: ZanateColors.card(isDark),
-        border: Border(
-          bottom: BorderSide(color: borderColor, width: 1),
-        ),
-      ),
+      color: ZanateColors.card(isDark),
       child: SafeArea(
         top: safeAreaTop,
         bottom: false,
@@ -184,7 +177,6 @@ InputDecoration zanateInputDecoration({
   Color? fillColor,
   double borderRadius = 14,
 }) {
-  final borderColor = ZanateColors.border(isDark);
   final focusColor = ZanateColors.focusBorder(isDark);
   final errorColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
   final muted = ZanateColors.textMuted(isDark);
@@ -195,6 +187,11 @@ InputDecoration zanateInputDecoration({
       borderSide: BorderSide(color: color, width: width),
     );
   }
+
+  final noBorder = OutlineInputBorder(
+    borderRadius: BorderRadius.circular(borderRadius),
+    borderSide: BorderSide.none,
+  );
 
   return InputDecoration(
     labelText: labelText,
@@ -215,8 +212,8 @@ InputDecoration zanateInputDecoration({
     contentPadding:
         contentPadding ??
         const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-    border: outline(borderColor),
-    enabledBorder: outline(borderColor),
+    border: noBorder,
+    enabledBorder: noBorder,
     focusedBorder: outline(focusColor, 1.6),
     errorBorder: outline(errorColor, 1.2),
     focusedErrorBorder: outline(errorColor, 1.6),
