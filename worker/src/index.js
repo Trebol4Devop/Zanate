@@ -652,15 +652,156 @@ export function createWorker(options = {}) {
         }
 
         const contentLengthHeader = request.headers.get('Content-Length');
-        if (contentLengthHeader) {
-          const declaredSize = Number.parseInt(contentLengthHeader, 10);
-          if (Number.isFinite(declaredSize) && declaredSize > maxParam) {
+        const declaredSize = contentLengthHeader
+          ? Number.parseInt(contentLengthHeader, 10)
+          : NaN;
+        if (Number.isFinite(declaredSize)) {
+          if (declaredSize <= 0) {
+            return jsonResponse({ error: 'El archivo está vacío.' }, 400, corsHeaders);
+          }
+          if (declaredSize > maxParam) {
             return jsonResponse(
               { error: 'El archivo supera el tamaño máximo permitido.' },
               413,
               corsHeaders
             );
           }
+        }
+
+        const r2PutOptions = {
+          httpMetadata: {
+            contentType: ctParam,
+            cacheControl: 'public, max-age=31536000, immutable',
+          },
+          customMetadata: {
+            uploadedBy: auth.userId,
+            folder,
+          },
+        };
+
+        // Streaming directo a R2 cuando el runtime soporta FixedLengthStream y hay Content-Length:
+        // evita cargar 20–50 MB en RAM del Worker y valida magic bytes antes de abrir escritura.
+        const canStreamToR2 =
+          request.body &&
+          typeof request.body.getReader === 'function' &&
+          Number.isFinite(declaredSize) &&
+          declaredSize > 0 &&
+          typeof globalThis.FixedLengthStream === 'function';
+
+        if (canStreamToR2) {
+          const reader = request.body.getReader();
+          const initialChunks = [];
+          let initialLength = 0;
+          let streamDone = false;
+
+          while (initialLength < 12) {
+            const { value, done } = await reader.read();
+            if (done) {
+              streamDone = true;
+              break;
+            }
+            if (value && value.byteLength > 0) {
+              const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+              initialChunks.push(chunk);
+              initialLength += chunk.byteLength;
+              if (initialLength > maxParam) {
+                await reader.cancel();
+                return jsonResponse(
+                  { error: 'El archivo supera el tamaño máximo permitido.' },
+                  413,
+                  corsHeaders
+                );
+              }
+            }
+          }
+
+          if (initialLength === 0) {
+            return jsonResponse({ error: 'El archivo está vacío.' }, 400, corsHeaders);
+          }
+
+          const headBytes = new Uint8Array(initialLength);
+          let headOffset = 0;
+          for (const chunk of initialChunks) {
+            headBytes.set(chunk, headOffset);
+            headOffset += chunk.byteLength;
+          }
+
+          if (!matchesMagicBytes(headBytes, ctParam)) {
+            await reader.cancel();
+            return jsonResponse(
+              { error: 'El contenido del archivo no coincide con el formato declarado.' },
+              415,
+              corsHeaders
+            );
+          }
+
+          const fixed = new globalThis.FixedLengthStream(declaredSize);
+          const writer = fixed.writable.getWriter();
+          const putPromise = env.R2_BUCKET.put(key, fixed.readable, r2PutOptions);
+
+          try {
+            let written = 0;
+            for (const chunk of initialChunks) {
+              written += chunk.byteLength;
+              if (written > declaredSize || written > maxParam) {
+                await reader.cancel();
+                await writer.abort(new Error('payload_too_large'));
+                await putPromise.catch(() => {});
+                return jsonResponse(
+                  { error: 'El archivo supera el tamaño máximo permitido.' },
+                  413,
+                  corsHeaders
+                );
+              }
+              await writer.write(chunk);
+            }
+
+            if (!streamDone) {
+              while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                if (!value || value.byteLength === 0) continue;
+                const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+                written += chunk.byteLength;
+                if (written > declaredSize || written > maxParam) {
+                  await reader.cancel();
+                  await writer.abort(new Error('payload_too_large'));
+                  await putPromise.catch(() => {});
+                  return jsonResponse(
+                    { error: 'El archivo supera el tamaño máximo permitido.' },
+                    413,
+                    corsHeaders
+                  );
+                }
+                await writer.write(chunk);
+              }
+            }
+
+            if (written !== declaredSize) {
+              await writer.abort(new Error('content_length_mismatch'));
+              await putPromise.catch(() => {});
+              return jsonResponse(
+                { error: 'Transferencia incompleta del archivo.' },
+                400,
+                corsHeaders
+              );
+            }
+
+            await writer.close();
+            await putPromise;
+          } catch (err) {
+            await reader.cancel().catch(() => {});
+            await writer.abort(err).catch(() => {});
+            await putPromise.catch(() => {});
+            return jsonResponse(
+              { error: 'Error al transferir el archivo a almacenamiento.' },
+              500,
+              corsHeaders
+            );
+          }
+
+          const publicUrl = `${url.origin}/images/${key}`;
+          return jsonResponse({ ok: true, key, publicUrl }, 200, corsHeaders);
         }
 
         const buffer = await request.arrayBuffer();
@@ -684,16 +825,7 @@ export function createWorker(options = {}) {
           );
         }
 
-        await env.R2_BUCKET.put(key, buffer, {
-          httpMetadata: {
-            contentType: ctParam,
-            cacheControl: 'public, max-age=31536000, immutable',
-          },
-          customMetadata: {
-            uploadedBy: auth.userId,
-            folder,
-          },
-        });
+        await env.R2_BUCKET.put(key, buffer, r2PutOptions);
 
         const publicUrl = `${url.origin}/images/${key}`;
         return jsonResponse({ ok: true, key, publicUrl }, 200, corsHeaders);
