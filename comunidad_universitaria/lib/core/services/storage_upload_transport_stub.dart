@@ -22,7 +22,7 @@ Future<StoragePutResult> uploadPutWithProgressImpl({
   );
 }
 
-Future<Uint8List?> compressImageOnWebImpl(
+Future<WebCompressedImageResult?> compressImageOnWebImpl(
   Uint8List rawBytes, {
   required int maxDimension,
   required double quality,

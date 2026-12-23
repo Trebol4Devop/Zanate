@@ -1,8 +1,13 @@
 package com.example.comunidad_universitaria
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -25,7 +30,10 @@ import androidx.media3.transformer.VideoEncoderSettings
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
  * Compresor nativo por hardware usando Jetpack Media3 Transformer (1.9.2).
@@ -56,6 +64,7 @@ class ZanateVideoCompressor(
 
     private val channel = MethodChannel(messenger, CHANNEL_NAME)
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val imageExecutor = Executors.newSingleThreadExecutor()
     private var activeTransformer: Transformer? = null
     private var activeProgressRunnable: Runnable? = null
 
@@ -65,6 +74,7 @@ class ZanateVideoCompressor(
 
     fun dispose() {
         cancelActive()
+        imageExecutor.shutdownNow()
         channel.setMethodCallHandler(null)
     }
 
@@ -80,6 +90,7 @@ class ZanateVideoCompressor(
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "compressImage" -> handleCompressImage(call, result)
             "compressVideo" -> handleCompress(call, result)
             "cancelCompression" -> {
                 cancelActive()
@@ -90,6 +101,148 @@ class ZanateVideoCompressor(
                 result.success(deleted)
             }
             else -> result.notImplemented()
+        }
+    }
+
+    private fun handleCompressImage(call: MethodCall, result: MethodChannel.Result) {
+        val rawBytes = call.argument<ByteArray>("bytes")
+        if (rawBytes == null || rawBytes.isEmpty()) {
+            result.success(null)
+            return
+        }
+        val maxDimension = (call.argument<Number>("maxDimension")?.toInt()) ?: 1280
+        val quality = (call.argument<Number>("quality")?.toInt()) ?: 76
+        val maxOutputBytes = (call.argument<Number>("maxOutputBytes")?.toInt())
+            ?: (2 * 1024 * 1024)
+
+        imageExecutor.execute {
+            try {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, bounds)
+                val srcW = bounds.outWidth
+                val srcH = bounds.outHeight
+                if (srcW <= 0 || srcH <= 0) {
+                    mainHandler.post { result.success(null) }
+                    return@execute
+                }
+
+                var sampleSize = 1
+                while ((srcW / (sampleSize * 2)) >= maxDimension &&
+                    (srcH / (sampleSize * 2)) >= maxDimension
+                ) {
+                    sampleSize *= 2
+                }
+
+                val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                var bitmap = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size, decodeOpts)
+                if (bitmap == null) {
+                    mainHandler.post { result.success(null) }
+                    return@execute
+                }
+
+                bitmap = applyExifOrientation(bitmap, rawBytes)
+
+                val longest = maxOf(bitmap.width, bitmap.height)
+                if (longest > maxDimension) {
+                    val scale = maxDimension.toFloat() / longest.toFloat()
+                    val dstW = (bitmap.width * scale).toInt().coerceAtLeast(1)
+                    val dstH = (bitmap.height * scale).toInt().coerceAtLeast(1)
+                    val scaled = Bitmap.createScaledBitmap(bitmap, dstW, dstH, true)
+                    if (scaled !== bitmap) {
+                        bitmap.recycle()
+                        bitmap = scaled
+                    }
+                }
+
+                val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    Bitmap.CompressFormat.WEBP_LOSSY
+                } else {
+                    @Suppress("DEPRECATION")
+                    Bitmap.CompressFormat.WEBP
+                }
+
+                fun encode(bmp: Bitmap, q: Int): ByteArray {
+                    val out = ByteArrayOutputStream()
+                    bmp.compress(format, q, out)
+                    return out.toByteArray()
+                }
+
+                var encoded = encode(bitmap, quality)
+                if (encoded.size > maxOutputBytes) {
+                    val curLongest = maxOf(bitmap.width, bitmap.height)
+                    if (curLongest > 1024) {
+                        val scale = 1024f / curLongest.toFloat()
+                        val dstW = (bitmap.width * scale).toInt().coerceAtLeast(1)
+                        val dstH = (bitmap.height * scale).toInt().coerceAtLeast(1)
+                        val smaller = Bitmap.createScaledBitmap(bitmap, dstW, dstH, true)
+                        if (smaller !== bitmap) {
+                            bitmap.recycle()
+                            bitmap = smaller
+                        }
+                    }
+                    encoded = encode(bitmap, 60)
+                }
+
+                val finalWidth = bitmap.width
+                val finalHeight = bitmap.height
+                bitmap.recycle()
+
+                Log.i(
+                    TAG,
+                    "Imagen WebP: ${rawBytes.size / 1024} KB (${srcW}x${srcH}) -> " +
+                        "${encoded.size / 1024} KB (${finalWidth}x${finalHeight})"
+                )
+
+                mainHandler.post {
+                    result.success(
+                        mapOf(
+                            "bytes" to encoded,
+                            "ext" to "webp",
+                            "contentType" to "image/webp",
+                            "resized" to (srcW > maxDimension || srcH > maxDimension),
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Error comprimiendo imagen nativa: ${e.message}")
+                mainHandler.post { result.success(null) }
+            }
+        }
+    }
+
+    private fun applyExifOrientation(bitmap: Bitmap, rawBytes: ByteArray): Bitmap {
+        return try {
+            val exif = ExifInterface(ByteArrayInputStream(rawBytes))
+            val orientation = exif.getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL,
+            )
+            val matrix = Matrix()
+            when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+                ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+                ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+                ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+                ExifInterface.ORIENTATION_TRANSPOSE -> {
+                    matrix.postRotate(90f)
+                    matrix.postScale(-1f, 1f)
+                }
+                ExifInterface.ORIENTATION_TRANSVERSE -> {
+                    matrix.postRotate(270f)
+                    matrix.postScale(-1f, 1f)
+                }
+                else -> return bitmap
+            }
+            val transformed = Bitmap.createBitmap(
+                bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true
+            )
+            if (transformed !== bitmap) {
+                bitmap.recycle()
+            }
+            transformed
+        } catch (_: Exception) {
+            bitmap
         }
     }
 

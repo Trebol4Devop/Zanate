@@ -47,6 +47,16 @@ void main() {
       expect(compressed.length, lessThanOrEqualTo(StorageService.maxCompressedImageBytes));
     });
 
+    test('no infla imágenes ya livianas dentro de 1280px', () {
+      final small = img.Image(width: 800, height: 600);
+      img.fill(small, color: img.ColorRgb8(20, 40, 60));
+      final alreadyCompact = Uint8List.fromList(img.encodeJpg(small, quality: 35));
+
+      final result = StorageService.compressImageBytes(alreadyCompact);
+
+      expect(result.length, lessThanOrEqualTo(alreadyCompact.length));
+    });
+
     test('rechaza imágenes que exceden el límite de 10 MB', () {
       final oversized = Uint8List(StorageService.maxRawImageBytes + 1);
       expect(
