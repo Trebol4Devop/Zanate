@@ -175,8 +175,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       AuthModal.show(
         context,
         title: 'Inicia sesión para guardar',
-        subtitle:
-            'Para guardar este producto en tus marcadores debes iniciar sesión.',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: _handleToggleBookmark,
       );
       return;
@@ -210,9 +209,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'No se pudo actualizar el marcador. Inténtalo de nuevo.',
-          ),
+          content: Text('No se pudo actualizar.'),
         ),
       );
     }
@@ -226,8 +223,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       AuthModal.show(
         context,
         title: 'Inicia sesión para apoyar',
-        subtitle:
-            'Para dar un voto de utilidad a esta publicación debes iniciar sesión.',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: _handleToggleUpvote,
       );
       return;
@@ -280,9 +276,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'El enlace de la publicación se copió al portapapeles.',
-          ),
+          content: Text('Enlace copiado'),
           backgroundColor: ZanateColors.zanateBlack,
         ),
       );
@@ -308,9 +302,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              ok
-                  ? 'Publicación reportada. Gracias por cuidar la comunidad.'
-                  : 'No se pudo enviar el reporte.',
+              ok ? 'Reporte enviado' : 'No se pudo enviar el reporte.',
             ),
             backgroundColor: ZanateColors.zanateBlack,
           ),
@@ -529,7 +521,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'Esta publicación está en revisión por moderación comunitaria. Solo tú puedes verla por ahora.',
+                                    'En revisión. Solo tú puedes verla.',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
@@ -711,27 +703,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         // Video button if exists (no autoplay)
         if (item.videoUrl != null && item.videoUrl!.isNotEmpty) ...[
           const SizedBox(height: 10),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: ZanateColors.surface(isDark),
+              foregroundColor: ZanateColors.textPrimary(isDark),
+              elevation: 0,
               minimumSize: const Size(double.infinity, 48),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
-              side: BorderSide(
-                color: ZanateColors.focusBorder(isDark),
-                width: 1.2,
-              ),
             ),
             icon: Icon(
               PhosphorIconsFill.playCircle,
-              color: ZanateColors.focusBorder(isDark),
+              color: ZanateColors.textPrimary(isDark),
               size: 20,
             ),
             label: Text(
               'Ver video promocional',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: ZanateColors.focusBorder(isDark),
+                color: ZanateColors.textPrimary(isDark),
               ),
             ),
             onPressed: () => UrlUtils.openUrl(context, item.videoUrl!),
@@ -765,107 +756,88 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ),
         const SizedBox(height: 8),
 
-        // Price Row
+        // Price Row (sin cajas ni fondos pesados)
         Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: item.isFree
-                    ? ZanateColors.zanateEyeYellow
-                    : (isDark ? Colors.white : ZanateColors.zanateBlack),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                item.formattedPrice,
-                style: GoogleFonts.outfit(
-                  color: item.isFree
-                      ? ZanateColors.zanateBlack
-                      : (isDark ? ZanateColors.zanateBlack : Colors.white),
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
+            Text(
+              item.formattedPrice,
+              style: GoogleFonts.outfit(
+                color: ZanateColors.textPrimary(isDark),
+                fontWeight: FontWeight.w800,
+                fontSize: 22,
               ),
             ),
             const SizedBox(width: 10),
-            // Status Chip
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
+            Text(
+              item.isSold
+                  ? 'Vendido'
+                  : (item.isReserved ? 'Reservado' : 'Disponible'),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
                 color: item.isSold
-                    ? const Color(0xFFEF4444).withValues(alpha: 0.15)
+                    ? const Color(0xFFDC2626)
                     : (item.isReserved
-                          ? const Color(0xFFF59E0B).withValues(alpha: 0.15)
-                          : const Color(0xFF10B981).withValues(alpha: 0.15)),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                item.isSold
-                    ? 'Vendido'
-                    : (item.isReserved ? 'Reservado' : 'Disponible'),
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: item.isSold
-                      ? const Color(0xFFDC2626)
-                      : (item.isReserved
-                            ? const Color(0xFFD97706)
-                            : const Color(0xFF059669)),
-                ),
+                          ? const Color(0xFFD97706)
+                          : const Color(0xFF059669)),
               ),
             ),
             const Spacer(),
             Text(
               TimeUtils.timeAgo(item.createdAt),
               style: TextStyle(
-                fontSize: 11,
-                color: isDark
-                    ? const Color(0xFF94A3B8)
-                    : const Color(0xFF64748B),
+                fontSize: 11.5,
+                color: ZanateColors.textMuted(isDark),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 10),
 
-        // Price reference note
-        Text(
-          'Precio referencial. Coordina el pago y la entrega directamente con el vendedor.',
-          style: TextStyle(
-            fontSize: 10.5,
-            fontStyle: FontStyle.italic,
-            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Location & Category Chips
+        // Metadatos planos compactos sin Chips pesados
         Wrap(
           spacing: 6,
-          runSpacing: 6,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Chip(
-              avatar: const Icon(PhosphorIconsRegular.tag, size: 14),
-              label: Text(_getCategoryLabel(item.category)),
-              visualDensity: VisualDensity.compact,
-            ),
-            Chip(
-              avatar: const Icon(PhosphorIconsRegular.mapPin, size: 14),
-              label: Text(_getSedeName(item.sede)),
-              visualDensity: VisualDensity.compact,
-            ),
-            if (item.facultad != 'todas')
-              Chip(
-                avatar: const Icon(PhosphorIconsRegular.buildings, size: 14),
-                label: Text(item.facultad.toUpperCase()),
-                visualDensity: VisualDensity.compact,
+            Text(
+              _getCategoryLabel(item.category),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: ZanateColors.textSecondary(isDark),
               ),
-            if (item.buildingCode.isNotEmpty)
-              Chip(
-                avatar: const Icon(PhosphorIconsRegular.door, size: 14),
-                label: Text('Edificio ${item.buildingCode}'),
-                visualDensity: VisualDensity.compact,
+            ),
+            Text('·', style: TextStyle(color: ZanateColors.textMuted(isDark))),
+            Text(
+              _getSedeName(item.sede),
+              style: TextStyle(
+                fontSize: 12,
+                color: ZanateColors.textSecondary(isDark),
               ),
+            ),
+            if (item.facultad != 'todas') ...[
+              Text('·', style: TextStyle(color: ZanateColors.textMuted(isDark))),
+              Text(
+                item.facultad.toUpperCase(),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: ZanateColors.textSecondary(isDark),
+                ),
+              ),
+            ],
+            if (item.buildingCode.isNotEmpty) ...[
+              Text('·', style: TextStyle(color: ZanateColors.textMuted(isDark))),
+              Text(
+                'Edificio ${item.buildingCode}',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: ZanateColors.textSecondary(isDark),
+                ),
+              ),
+            ],
           ],
         ),
 
@@ -1025,35 +997,28 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
           // Presence in campus indicator if isOnCampus
           if (item.sellerIsOnCampus) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    PhosphorIconsFill.mapPin,
-                    size: 14,
+            const SizedBox(height: 8),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  PhosphorIconsFill.mapPin,
+                  size: 14,
+                  color: Color(0xFF059669),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  item.sellerBuildingCode != null &&
+                          item.sellerBuildingCode!.isNotEmpty
+                      ? 'Entregando ahora en edificio ${item.sellerBuildingCode}'
+                      : 'Entregando ahora en el campus',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                     color: Color(0xFF059669),
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    item.sellerBuildingCode != null &&
-                            item.sellerBuildingCode!.isNotEmpty
-                        ? 'Entregando ahora en edificio ${item.sellerBuildingCode}'
-                        : 'Entregando ahora en el campus',
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF059669),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ],
@@ -1093,6 +1058,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         item.instagramUrl != null ||
         item.messengerUrl != null;
 
+    final secondaryBtnStyle = ElevatedButton.styleFrom(
+      backgroundColor: ZanateColors.surface(isDark),
+      foregroundColor: ZanateColors.textPrimary(isDark),
+      elevation: 0,
+      minimumSize: const Size(0, 44),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1100,8 +1075,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         if (hasWhatsapp)
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF25D366),
-              foregroundColor: Colors.white,
+              backgroundColor: ZanateColors.ctaBg(isDark),
+              foregroundColor: ZanateColors.ctaFg(isDark),
               elevation: 0,
               minimumSize: const Size(double.infinity, 52),
               shape: RoundedRectangleBorder(
@@ -1126,17 +1101,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             children: [
               if (item.telegramUrl != null)
                 Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    icon: const Icon(
+                  child: ElevatedButton.icon(
+                    style: secondaryBtnStyle,
+                    icon: Icon(
                       PhosphorIconsFill.telegramLogo,
                       size: 16,
-                      color: Color(0xFF0088CC),
+                      color: ZanateColors.textPrimary(isDark),
                     ),
                     label: const Text(
                       'Telegram',
@@ -1151,17 +1121,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 const SizedBox(width: 8),
               if (item.instagramUrl != null)
                 Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    icon: const Icon(
+                  child: ElevatedButton.icon(
+                    style: secondaryBtnStyle,
+                    icon: Icon(
                       PhosphorIconsFill.instagramLogo,
                       size: 16,
-                      color: Color(0xFFE1306C),
+                      color: ZanateColors.textPrimary(isDark),
                     ),
                     label: const Text(
                       'Instagram',
@@ -1175,17 +1140,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 const SizedBox(width: 8),
               if (item.messengerUrl != null)
                 Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    icon: const Icon(
+                  child: ElevatedButton.icon(
+                    style: secondaryBtnStyle,
+                    icon: Icon(
                       PhosphorIconsFill.messengerLogo,
                       size: 16,
-                      color: Color(0xFF0084FF),
+                      color: ZanateColors.textPrimary(isDark),
                     ),
                     label: const Text(
                       'Messenger',
@@ -1218,8 +1178,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       ? ZanateColors.zanateEyeYellow.withValues(
                           alpha: isDark ? 0.22 : 0.30,
                         )
-                      : ZanateColors.surface(isDark),
-                  borderRadius: BorderRadius.circular(14),
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
