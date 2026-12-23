@@ -112,17 +112,14 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
       Navigator.of(context).pop();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            '¡Solicitud enviada con éxito! El equipo se comunicará contigo por WhatsApp.',
-          ),
+          content: Text('Solicitud enviada.'),
           backgroundColor: ZanateColors.zanateBlack,
         ),
       );
     } else {
       setState(() {
         _isSubmitting = false;
-        _submitError =
-            'No se pudo enviar la solicitud. Tus datos siguen en el formulario; inténtalo de nuevo.';
+        _submitError = 'No se pudo enviar. Inténtalo de nuevo.';
       });
     }
   }
@@ -317,7 +314,7 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
                           Text(
                             widget.planName != null
                                 ? 'Solicitud para Plan ${widget.planName}'
-                                : 'Anúnciate en primera plana con video y mayor alcance',
+                                : 'Promociona tu negocio en Zanate.',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: secondaryText,
@@ -424,11 +421,11 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
                   options: const [
                     (
                       value: 'Primera Plana - Marketplace',
-                      label: 'Primera Plana — Marketplace con Video y Fotos',
+                      label: 'Primera plana · Marketplace',
                     ),
                     (
                       value: 'Banner en Foro Universitario',
-                      label: 'Banner Destacado en Foro Universitario',
+                      label: 'Banner en Foro',
                     ),
                     (
                       value: 'Todos los Espacios',
@@ -445,8 +442,7 @@ class _SponsorRequestDialogState extends State<SponsorRequestDialog> {
                   maxLines: 3,
                   decoration: _zanateInput(
                     isDark,
-                    labelText:
-                        'Detalle de la propuesta o productos a promocionar',
+                    labelText: 'Propuesta',
                     hintText:
                         'Describe brevemente tus productos y el horario o ubicación de entrega...',
                   ),

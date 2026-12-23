@@ -36,7 +36,7 @@ void main() {
       expect(find.widgetWithText(TextFormField, 'Nombre del Encargado'), findsOneWidget);
       expect(find.widgetWithText(TextFormField, 'WhatsApp'), findsOneWidget);
       expect(find.widgetWithText(InputDecorator, 'Espacio Deseado'), findsOneWidget);
-      expect(find.widgetWithText(TextFormField, 'Detalle de la propuesta o productos a promocionar'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, 'Propuesta'), findsOneWidget);
 
       expect(find.text('Cancelar'), findsOneWidget);
       expect(find.text('Enviar Solicitud'), findsOneWidget);
