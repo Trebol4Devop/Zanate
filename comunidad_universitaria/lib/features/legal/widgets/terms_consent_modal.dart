@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/services/profile_service.dart';
 
@@ -86,55 +85,18 @@ class _TermsConsentModalState extends State<TermsConsentModal> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Header
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: ZanateColors.zanateEyeYellow.withValues(
-                          alpha: 0.22,
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        PhosphorIconsRegular.scales,
-                        color: isDark
-                            ? ZanateColors.zanateEyeYellow
-                            : ZanateColors.zanateBlack,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Términos de Uso y Reglas de la Comunidad',
-                            style: GoogleFonts.outfit(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 17,
-                              color: titleColor,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Versión ${ProfileService.termsVersion}',
-                            style: TextStyle(fontSize: 12, color: subtleColor),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: ZanateColors.zanateEyeYellow,
-                    borderRadius: BorderRadius.circular(999),
+                Text(
+                  'Términos y reglas',
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                    color: titleColor,
                   ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Versión ${ProfileService.termsVersion}',
+                  style: TextStyle(fontSize: 12, color: subtleColor),
                 ),
                 const SizedBox(height: 14),
 
@@ -153,45 +115,45 @@ class _TermsConsentModalState extends State<TermsConsentModal> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             _buildSectionTitle(
-                              '1. Transmisiones y Moderación (Art. 3)',
+                              '1. Transmisiones y moderación · Art. 3',
                               isDark,
                             ),
                             const SizedBox(height: 4),
                             _buildSectionBody(
-                              'El proveedor no edita el contenido de las transmisiones ajenas; únicamente actúa conforme a directrices de moderación pudiendo aprobar u ocultar publicaciones que vulneren los reglamentos comunitarios o la legislación aplicable.',
+                              'La plataforma no edita el contenido ajeno; solo aprueba u oculta publicaciones que incumplan las normas.',
                               isDark,
                             ),
                             const SizedBox(height: 12),
 
                             _buildSectionTitle(
-                              '2. Conductas Prohibidas (Art. 12, 13, 14, 16)',
+                              '2. Conductas prohibidas · Art. 12, 13, 14 y 16',
                               isDark,
                             ),
                             const SizedBox(height: 4),
                             _buildSectionBody(
-                              'Queda terminantemente prohibida la suplantación de identidad (Art. 12), el acceso ilícito o piratería digital (Art. 13/16), así como cualquier forma de fraude, amenazas, hostigamiento y doxxing o revelación no autorizada de datos privados (Art. 14).',
+                              'Prohibida la suplantación de identidad, acceso ilícito, fraude, amenazas, hostigamiento y divulgación de datos privados.',
                               isDark,
                             ),
                             const SizedBox(height: 12),
 
                             _buildSectionTitle(
-                              '3. Retención de Evidencia y Legal Hold (Art. 20, 21)',
+                              '3. Retención de evidencia · Art. 20 y 21',
                               isDark,
                             ),
                             const SizedBox(height: 4),
                             _buildSectionBody(
-                              'Se contempla la retención de evidencia digital hasta por 90 días ante incidentes de seguridad y la activación de congelamiento preventivo (is_legal_hold) en caso de requerimientos judiciales o administrativos debidamente fundados.',
+                              'Se conserva evidencia digital hasta 90 días ante incidentes de seguridad y se puede congelar contenido ante requerimientos legales.',
                               isDark,
                             ),
                             const SizedBox(height: 12),
 
                             _buildSectionTitle(
-                              '4. Privacidad Criptográfica de Identidad',
+                              '4. Privacidad del carné',
                               isDark,
                             ),
                             const SizedBox(height: 4),
                             _buildSectionBody(
-                              'Tu número de carné estudiantil se almacena exclusivamente como una huella HMAC irreversible (carne_hash), garantizando que nunca se guarde en texto plano ni pueda ser leído por terceros o administradores.',
+                              'Tu número de carné se protege de forma irreversible y nunca se guarda en texto plano ni es visible para terceros.',
                               isDark,
                             ),
                           ],

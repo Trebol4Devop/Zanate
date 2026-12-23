@@ -32,25 +32,12 @@ void main() {
 
       // Header
       expect(find.text('Normas y Descargo'), findsOneWidget);
-      expect(
-        find.textContaining('iniciativa estudiantil independiente'),
-        findsOneWidget,
-      );
 
       // Títulos de secciones
-      expect(find.text('Reglas de Convivencia Estudiantil'), findsOneWidget);
-      expect(
-        find.text('Normas del Marketplace & Servicios Estudiantiles'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Descargo de Responsabilidad Legal e Independencia'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Portales Oficiales de Unidades Académicas'),
-        findsOneWidget,
-      );
+      expect(find.text('Convivencia'), findsOneWidget);
+      expect(find.text('Marketplace'), findsOneWidget);
+      expect(find.text('Descargo de responsabilidad'), findsOneWidget);
+      expect(find.text('Portales oficiales USAC'), findsOneWidget);
     });
 
     testWidgets(
@@ -84,29 +71,19 @@ void main() {
         expect(find.text('$i'), findsOneWidget);
       }
 
-      // Verificar títulos de reglas
-      expect(
-        find.text('Respeto mutuo y fraternidad universitaria'),
-        findsOneWidget,
-      );
-      expect(find.text('Veracidad y enlaces limpios'), findsOneWidget);
-      expect(
-        find.text('Prohibición de venta de exámenes o fraude académico'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Protección de Privacidad y Seudónimos'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Trato directo y sin intermediación financiera'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Prohibición estricta de sustancias y productos ilegales'),
-        findsOneWidget,
-      );
-      expect(find.text('Seguridad en puntos de encuentro'), findsOneWidget);
+      // Verificar títulos de reglas (colapsadas por defecto, se expanden al tocar)
+      expect(find.text('Respeto mutuo'), findsOneWidget);
+      expect(find.text('Enlaces limpios'), findsOneWidget);
+      expect(find.text('Sin fraude académico'), findsOneWidget);
+      expect(find.text('Privacidad y seudónimos'), findsOneWidget);
+      expect(find.text('Trato directo'), findsOneWidget);
+      expect(find.text('Artículos prohibidos'), findsOneWidget);
+      expect(find.text('Entregas seguras'), findsOneWidget);
+
+      // Al tocar una regla muestra su descripción
+      await tester.tap(find.text('Respeto mutuo'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Prohibido el acoso'), findsOneWidget);
     });
 
     testWidgets(
@@ -143,6 +120,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Cumplimiento legal y privacidad'), findsOneWidget);
+        await tester.ensureVisible(find.text('Cumplimiento legal y privacidad'));
+        await tester.tap(find.text('Cumplimiento legal y privacidad'));
+        await tester.pumpAndSettle();
+
         expect(find.textContaining('Art. 3:'), findsOneWidget);
         expect(
           find.textContaining('el proveedor no edita transmisiones ajenas'),

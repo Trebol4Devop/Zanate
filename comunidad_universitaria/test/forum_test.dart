@@ -86,7 +86,7 @@ void main() {
     await tester.tap(find.text('Reportar'));
     await tester.pumpAndSettle();
     expect(find.byType(ReportDialog), findsOneWidget);
-    await tester.tap(find.text('Enviar Reporte'));
+    await tester.tap(find.text('Enviar'));
     await tester.pumpAndSettle();
     expect(reportedReason, 'Acoso / Difamación');
   });

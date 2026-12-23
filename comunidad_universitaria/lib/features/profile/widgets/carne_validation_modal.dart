@@ -66,7 +66,7 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
     if (!_formKey.currentState!.validate()) return;
     if (!_consentChecked) {
       setState(() {
-        _errorMessage = 'Debes autorizar el guardado local antes de continuar.';
+        _errorMessage = 'Marca la autorización antes de continuar.';
         _statusMessage = null;
       });
       return;
@@ -92,14 +92,13 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
       setState(() {
         _isSavingDraft = false;
         _statusMessage =
-            'Borrador guardado solo para esta sesión. No hay una fuente institucional conectada: no se consultó Registro y Estadística y tu condición estudiantil no está verificada. Podrás reintentar cuando la verificación auténtica esté disponible.';
+            'Borrador guardado solo para esta sesión. Tu condición estudiantil aún no está verificada.';
       });
     } catch (_) {
       if (mounted) {
         setState(() {
           _isSavingDraft = false;
-          _errorMessage =
-              'No se pudo guardar el borrador. Tus campos siguen disponibles para reintentar.';
+          _errorMessage = 'No se pudo guardar el borrador.';
         });
       }
     }
@@ -111,7 +110,6 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
     final isDark = theme.brightness == Brightness.dark;
     final titleColor = ZanateColors.textPrimary(isDark);
     final subtleColor = ZanateColors.textSecondary(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final fillColor = ZanateColors.surface(isDark);
 
     InputDecoration zanateInput({
@@ -122,7 +120,7 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
     }) {
       final inputBorder = OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: borderColor, width: 1.2),
+        borderSide: BorderSide.none,
       );
       final focusedBorder = OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -185,16 +183,12 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
               : () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Datos para verificación de carné',
+          'Carné estudiantil',
           style: GoogleFonts.outfit(
             fontSize: 17,
             fontWeight: FontWeight.w700,
             color: titleColor,
           ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: borderColor),
         ),
       ),
       body: SafeArea(
@@ -209,66 +203,11 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: ZanateColors.zanateEyeYellow.withValues(
-                              alpha: 0.22,
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            PhosphorIconsFill.info,
-                            color: isDark
-                                ? ZanateColors.zanateEyeYellow
-                                : ZanateColors.zanateBlack,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Sin fuente institucional conectada',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: subtleColor,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Container(
-                                width: 44,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: ZanateColors.zanateEyeYellow,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-
-                  // Consentimiento explícito para guardar el borrador local
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: ZanateColors.zanateEyeYellow.withValues(
-                        alpha: 0.14,
-                      ),
+                      color: fillColor,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: ZanateColors.zanateEyeYellow.withValues(
-                          alpha: 0.5,
-                        ),
-                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,36 +215,20 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Icon(
-                            PhosphorIconsFill.shieldCheck,
+                            PhosphorIconsRegular.info,
                             size: 18,
-                            color: isDark
-                                ? ZanateColors.zanateEyeYellow
-                                : const Color(0xFFB45309),
+                            color: subtleColor,
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Consentimiento para guardar un borrador',
-                                style: GoogleFonts.outfit(
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12.5,
-                                  color: titleColor,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Al guardar, tu carné y nombre se conservarán en el almacenamiento local de esta app para reintentar. Actualmente no hay una fuente institucional conectada: no se hará ninguna consulta ni se confirmará tu condición estudiantil.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  height: 1.38,
-                                  color: subtleColor,
-                                ),
-                              ),
-                            ],
+                          child: Text(
+                            'Borrador temporal de sesión. Aún no valida tu condición estudiantil.',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              height: 1.38,
+                              color: subtleColor,
+                            ),
                           ),
                         ),
                       ],
@@ -321,7 +244,7 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
                     maxLength: 10,
                     style: TextStyle(color: titleColor),
                     decoration: zanateInput(
-                      labelText: 'Número de Carné Universitario',
+                      labelText: 'Número de carné',
                       hintText: 'Ej. 202100123',
                       prefixIcon: Icon(
                         PhosphorIconsRegular.identificationCard,
@@ -348,7 +271,7 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
                     textCapitalization: TextCapitalization.words,
                     style: TextStyle(color: titleColor),
                     decoration: zanateInput(
-                      labelText: 'Nombre completo para reintentar',
+                      labelText: 'Nombre completo',
                       hintText: 'Ej. Juan José Pérez Gómez',
                       prefixIcon: Icon(
                         PhosphorIconsRegular.user,
@@ -394,7 +317,7 @@ class _CarneValidationModalState extends State<CarneValidationModal> {
                           ),
                           Expanded(
                             child: Text(
-                              'Autorizo usar mi carné y nombre solo en esta sesión. No se guardan en el dispositivo y esto no verifica mi condición estudiantil.',
+                              'Entiendo que es un borrador temporal y no verifica mi carné.',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w500,

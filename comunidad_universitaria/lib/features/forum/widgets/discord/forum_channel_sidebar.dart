@@ -124,9 +124,7 @@ class ForumChannelSidebar extends StatelessWidget {
                   const SizedBox(height: 18),
                 ],
                 _sectionLabel(
-                  activeServer.isGroups
-                      ? 'GRUPOS'
-                      : (subservers.isEmpty ? 'CANALES' : 'CANALES DE LA CARRERA'),
+                  activeServer.isGroups ? 'GRUPOS' : 'CANALES',
                   isDark,
                 ),
                 const SizedBox(height: 6),
@@ -138,9 +136,7 @@ class ForumChannelSidebar extends StatelessWidget {
                     isDark,
                   ),
                 if (!activeServer.isGroups) ...[
-                  const SizedBox(height: 18),
-                  _sectionLabel('PERSONAL', isDark),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   _channelTile(
                     ForumChannel.bookmarksChannel,
                     activeChannel.id == ForumChannel.bookmarksChannel.id,

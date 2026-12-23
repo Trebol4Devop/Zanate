@@ -269,9 +269,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 Navigator.of(context).pop();
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
-                                    content: Text(
-                                      'Sesión cerrada correctamente',
-                                    ),
+                                    content: Text('Sesión cerrada'),
                                   ),
                                 );
                               }
@@ -313,7 +311,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             },
                             icon: const Icon(PhosphorIconsBold.signIn, size: 19),
                             label: const Text(
-                              'Iniciar Sesión / Registrarse',
+                              'Iniciar sesión',
                               style: TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w700,

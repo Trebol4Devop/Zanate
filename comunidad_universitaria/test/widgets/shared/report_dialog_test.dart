@@ -37,7 +37,6 @@ void main() {
 
       expect(find.text('Reportar Contenido'), findsOneWidget);
       expect(find.text('Ayúdanos a mantener la comunidad segura.'), findsOneWidget);
-      expect(find.text('Selecciona el motivo del reporte:'), findsOneWidget);
 
       // Opciones por default
       expect(find.text('Acoso / Difamación'), findsOneWidget);
@@ -46,7 +45,7 @@ void main() {
 
       // Botones
       expect(find.text('Cancelar'), findsOneWidget);
-      expect(find.text('Enviar Reporte'), findsOneWidget);
+      expect(find.text('Enviar'), findsOneWidget);
     });
 
     testWidgets('Seleccionar motivo predeterminado envía ese motivo', (tester) async {
@@ -69,7 +68,7 @@ void main() {
       await tester.tap(find.text('Spam / Publicidad engañosa'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Enviar Reporte'));
+      await tester.tap(find.text('Enviar'));
       await tester.pumpAndSettle();
 
       expect(reportedReason, 'Spam / Publicidad engañosa');
@@ -104,7 +103,7 @@ void main() {
 
       // Escribimos motivo personalizado
       await tester.enterText(customField, 'Enlace roto o fraudulento');
-      await tester.tap(find.text('Enviar Reporte'));
+      await tester.tap(find.text('Enviar'));
       await tester.pumpAndSettle();
 
       expect(reportedReason, 'Enlace roto o fraudulento');

@@ -67,173 +67,119 @@ class RulesScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Zanate es una iniciativa estudiantil independiente, libre y sin fines de lucro entre compañeros universitarios.',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          height: 1.4,
-                          color: textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
                       // Reglas del Foro y Grupos
                       Text(
-                        'Reglas de Convivencia Estudiantil',
+                        'Convivencia',
                         style: GoogleFonts.outfit(
                           fontWeight: FontWeight.w700,
-                          fontSize: 17,
+                          fontSize: 16,
                           letterSpacing: -0.2,
                           color: textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
 
                       _buildRuleTile(
                         isDark: isDark,
                         number: '1',
-                        title: 'Respeto mutuo y fraternidad universitaria',
+                        title: 'Respeto mutuo',
                         description:
-                            'Queda estrictamente prohibido el acoso, las faltas de respeto, discriminación o difamación entre compañeros o hacia catedráticos.',
+                            'Prohibido el acoso, faltas de respeto, discriminación o difamación entre compañeros o catedráticos.',
                       ),
                       _buildRuleTile(
                         isDark: isDark,
                         number: '2',
-                        title: 'Veracidad y enlaces limpios',
+                        title: 'Enlaces limpios',
                         description:
-                            'Solo comparte enlaces legítimos de grupos académicos. No se permiten acortadores con publicidad ni enlaces maliciosos.',
+                            'Comparte solo enlaces legítimos de grupos académicos. Sin acortadores con publicidad ni enlaces maliciosos.',
                       ),
                       _buildRuleTile(
                         isDark: isDark,
                         number: '3',
-                        title:
-                            'Prohibición de venta de exámenes o fraude académico',
+                        title: 'Sin fraude académico',
                         description:
-                            'La comunidad está pensada para apoyarnos con resolución de dudas, resúmenes y material libre. No se tolera el comercio de notas, parciales filtrados ni suplantación.',
+                            'No se permite venta de exámenes, parciales filtrados ni suplantación.',
                       ),
                       _buildRuleTile(
                         isDark: isDark,
                         number: '4',
-                        title: 'Protección de Privacidad y Seudónimos',
+                        title: 'Privacidad y seudónimos',
                         description:
-                            'Utiliza seudónimos estudiantiles para formular preguntas con confianza. No publiques datos personales sensibles como números de teléfono privados, DPIs o direcciones personales.',
+                            'Usa tu alias estudiantil. No publiques teléfonos privados, DPI ni direcciones personales.',
                       ),
 
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 18),
 
-                      // Reglas del Marketplace y Emprendimientos
+                      // Reglas del Marketplace
                       Text(
-                        'Normas del Marketplace & Servicios Estudiantiles',
+                        'Marketplace',
                         style: GoogleFonts.outfit(
                           fontWeight: FontWeight.w700,
-                          fontSize: 17,
+                          fontSize: 16,
                           letterSpacing: -0.2,
                           color: textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
 
                       _buildRuleTile(
                         isDark: isDark,
                         number: '5',
-                        title: 'Trato directo y sin intermediación financiera',
+                        title: 'Trato directo',
                         description:
-                            'La plataforma no interviene en las transacciones comerciales, no custodia dinero ni cobra comisiones. Toda compraventa, entrega o coordinación de tutoría se realiza de forma directa y voluntaria entre los estudiantes.',
+                            'La plataforma no intermedia pagos ni cobra comisiones. Toda compraventa es directa entre estudiantes.',
                       ),
                       _buildRuleTile(
                         isDark: isDark,
                         number: '6',
-                        title:
-                            'Prohibición estricta de sustancias y productos ilegales',
+                        title: 'Artículos prohibidos',
                         description:
-                            'Queda terminantemente prohibido publicar bebidas alcohólicas, sustancias ilícitas, medicamentos bajo prescripción médica, armas o cualquier artículo prohibido por el reglamento universitario y las leyes de Guatemala.',
+                            'Prohibido publicar alcohol, sustancias ilícitas, medicamentos con receta o armas.',
                       ),
                       _buildRuleTile(
                         isDark: isDark,
                         number: '7',
-                        title: 'Seguridad en puntos de encuentro',
+                        title: 'Entregas seguras',
                         description:
-                            'Recomendamos realizar las entregas de comidas, libros o asesorías en áreas comunes y transitadas del campus o sede durante las jornadas diurnas o cambios de clase.',
+                            'Coordina entregas en áreas comunes y transitadas del campus durante horario diurno.',
                       ),
 
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 18),
 
-                      // Descargo de Responsabilidad (Disclaimer)
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: surfaceColor,
-                          borderRadius: BorderRadius.circular(14),
+                      Text(
+                        'Legal',
+                        style: GoogleFonts.outfit(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          letterSpacing: -0.2,
+                          color: textPrimary,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  PhosphorIconsRegular.info,
-                                  color: textSecondary,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'Descargo de Responsabilidad Legal e Independencia',
-                                    style: GoogleFonts.outfit(
-                                      fontWeight: FontWeight.w700,
-                                      color: textPrimary,
-                                      fontSize: 14.5,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Zanate es una plataforma y directorio estudiantil independiente y sin fines de lucro. No representa, no forma parte ni actúa en nombre de las autoridades de la Universidad de San Carlos de Guatemala. Los datos de pensums, materias y facultades se basan en publicaciones de libre acceso con carácter exclusivamente informativo.\n\nLos administradores de la plataforma no se hacen responsables de los acuerdos particulares, compras, ventas o contenidos intercambiados en enlaces de terceros.',
-                              style: TextStyle(
-                                color: textSecondary,
-                                fontSize: 12.5,
-                                height: 1.45,
-                              ),
-                            ),
-                          ],
+                      ),
+                      const SizedBox(height: 10),
+
+                      _buildExpandableCard(
+                        isDark: isDark,
+                        icon: PhosphorIconsRegular.info,
+                        title: 'Descargo de responsabilidad',
+                        child: Text(
+                          'Zanate es una iniciativa estudiantil independiente y sin fines de lucro. No representa a las autoridades de la Universidad de San Carlos de Guatemala.\n\nLos administradores no son responsables de acuerdos o contenidos en enlaces de terceros.',
+                          style: TextStyle(
+                            color: textSecondary,
+                            fontSize: 12.5,
+                            height: 1.45,
+                          ),
                         ),
                       ),
 
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
 
-                      // Sección de Cumplimiento Legal y Privacidad
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: surfaceColor,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                      _buildExpandableCard(
+                        isDark: isDark,
+                        icon: PhosphorIconsRegular.scales,
+                        title: 'Cumplimiento legal y privacidad',
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  PhosphorIconsRegular.scales,
-                                  color: textSecondary,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    'Cumplimiento legal y privacidad',
-                                    style: GoogleFonts.outfit(
-                                      fontWeight: FontWeight.w700,
-                                      color: textPrimary,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
                             _buildLegalBullet(
                               isDark: isDark,
                               boldPrefix: 'Art. 3:',
@@ -258,28 +204,19 @@ class RulesScreen extends StatelessWidget {
                         ),
                       ),
 
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 22),
 
                       // Portales Oficiales de la USAC
                       Text(
-                        'Portales Oficiales de Unidades Académicas',
+                        'Portales oficiales USAC',
                         style: GoogleFonts.outfit(
                           fontWeight: FontWeight.w700,
-                          fontSize: 16.5,
+                          fontSize: 16,
                           letterSpacing: -0.2,
                           color: textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Los siguientes enlaces conducen a los sitios web institucionales externos de cada facultad:',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          height: 1.4,
-                          color: textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
 
                       Wrap(
                         spacing: 10,
@@ -327,6 +264,40 @@ class RulesScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildExpandableCard({
+    required bool isDark,
+    required IconData icon,
+    required String title,
+    required Widget child,
+  }) {
+    final textPrimary = ZanateColors.textPrimary(isDark);
+    final textSecondary = ZanateColors.textSecondary(isDark);
+    return Material(
+      color: ZanateColors.surface(isDark),
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: Theme(
+        data: ThemeData(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          iconColor: textSecondary,
+          collapsedIconColor: textSecondary,
+          leading: Icon(icon, color: textSecondary, size: 19),
+          title: Text(
+            title,
+            style: GoogleFonts.outfit(
+              fontWeight: FontWeight.w600,
+              color: textPrimary,
+              fontSize: 14,
+            ),
+          ),
+          children: [child],
+        ),
+      ),
+    );
+  }
+
   Widget _buildRuleTile({
     required bool isDark,
     required String number,
@@ -335,49 +306,49 @@ class RulesScreen extends StatelessWidget {
   }) {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              color: ZanateColors.ctaBg(isDark),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Center(
-              child: Text(
-                number,
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.w700,
-                  color: ZanateColors.ctaFg(isDark),
-                  fontSize: 13,
+        clipBehavior: Clip.antiAlias,
+        child: Theme(
+          data: ThemeData(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            childrenPadding: const EdgeInsets.fromLTRB(54, 0, 14, 14),
+            iconColor: textSecondary,
+            collapsedIconColor: textSecondary,
+            leading: Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: ZanateColors.ctaBg(isDark),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Center(
+                child: Text(
+                  number,
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.w700,
+                    color: ZanateColors.ctaFg(isDark),
+                    fontSize: 12.5,
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                    color: textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
+            title: Text(
+              title,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+                color: textPrimary,
+              ),
+            ),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
                   description,
                   style: TextStyle(
                     fontSize: 12.5,
@@ -385,10 +356,10 @@ class RulesScreen extends StatelessWidget {
                     color: textSecondary,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
