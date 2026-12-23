@@ -106,58 +106,16 @@ class _AliasModalState extends State<AliasModal> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: ZanateColors.zanateEyeYellow.withValues(
-                        alpha: 0.22,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      PhosphorIconsBold.userCircle,
-                      color: isDark
-                          ? ZanateColors.zanateEyeYellow
-                          : ZanateColors.zanateBlack,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Tu Seudónimo Estudiantil',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 18,
-                            letterSpacing: -0.2,
-                            color: titleColor,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Aparece al publicar en el foro y compartir grupos',
-                          style: TextStyle(fontSize: 12, color: subtleColor),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: ZanateColors.zanateEyeYellow,
-                  borderRadius: BorderRadius.circular(999),
+              Text(
+                'Alias',
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 18,
+                  letterSpacing: -0.2,
+                  color: titleColor,
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               TextField(
                 controller: _controller,
                 enabled: !_isSaving,
@@ -175,8 +133,8 @@ class _AliasModalState extends State<AliasModal> {
                   color: titleColor,
                 ),
                 decoration: InputDecoration(
-                  labelText: 'Alias único',
-                  hintText: 'Ej. Anonymus',
+                  labelText: 'Alias',
+                  hintText: 'Tu alias',
                   errorText: _errorText,
                   labelStyle: TextStyle(
                     fontSize: 13,
@@ -213,21 +171,12 @@ class _AliasModalState extends State<AliasModal> {
                       size: 20,
                       color: titleColor,
                     ),
-                    tooltip: 'Generar alias anónimo',
+                    tooltip: 'Sugerir alias',
                     onPressed: _isSaving ? null : _generateRandomAlias,
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Elige cualquier nombre único para tu cuenta. Nadie más podrá usar el mismo alias.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontSize: 11.5,
-                  height: 1.35,
-                  color: subtleColor,
-                ),
-              ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               Align(
                 alignment: Alignment.centerRight,
                 child: Wrap(
@@ -271,7 +220,7 @@ class _AliasModalState extends State<AliasModal> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Text(
-                              'Guardar Alias',
+                              'Guardar',
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                     ),

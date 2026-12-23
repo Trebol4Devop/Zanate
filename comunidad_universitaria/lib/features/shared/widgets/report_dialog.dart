@@ -98,68 +98,23 @@ class _ReportDialogState extends State<ReportDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: (isDark
-                              ? const Color(0xFFF87171)
-                              : const Color(0xFFDC2626))
-                          .withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      PhosphorIconsBold.flag,
-                      color: isDark
-                          ? const Color(0xFFF87171)
-                          : const Color(0xFFDC2626),
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.title,
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 18,
-                            letterSpacing: -0.2,
-                            color: titleColor,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.subtitle,
-                          style: TextStyle(fontSize: 12.5, color: subtleText),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: ZanateColors.zanateEyeYellow,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              const SizedBox(height: 14),
               Text(
-                'Selecciona el motivo del reporte:',
+                widget.title,
                 style: GoogleFonts.outfit(
                   fontWeight: FontWeight.w700,
-                  fontSize: 13.5,
+                  fontSize: 18,
+                  letterSpacing: -0.2,
                   color: titleColor,
                 ),
               ),
-              const SizedBox(height: 8),
+              if (widget.subtitle.trim().isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  widget.subtitle,
+                  style: TextStyle(fontSize: 12.5, color: subtleText),
+                ),
+              ],
+              const SizedBox(height: 14),
               Flexible(
                 child: ListView.builder(
                   shrinkWrap: true,
@@ -275,7 +230,7 @@ class _ReportDialogState extends State<ReportDialog> {
                       ),
                       onPressed: _submit,
                       child: const Text(
-                        'Enviar Reporte',
+                        'Enviar',
                         style: TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),

@@ -75,7 +75,7 @@ void main() {
 
         expect(find.byType(CarneValidationModal), findsOneWidget);
         expect(find.byType(AppBar), findsOneWidget);
-        expect(find.text('Datos para verificación de carné'), findsOneWidget);
+        expect(find.text('Carné estudiantil'), findsOneWidget);
         expect(find.byIcon(PhosphorIconsBold.caretLeft), findsOneWidget);
         expect(find.byType(Dialog), findsNothing);
       },
@@ -90,22 +90,17 @@ void main() {
         await tester.pumpWidget(buildTestModal());
         await tester.pumpAndSettle();
 
-        expect(find.text('Datos para verificación de carné'), findsOneWidget);
-        expect(find.text('Sin fuente institucional conectada'), findsOneWidget);
+        expect(find.text('Carné estudiantil'), findsOneWidget);
         expect(
-          find.text('Consentimiento para guardar un borrador'),
+          find.textContaining('Aún no valida tu condición estudiantil'),
           findsOneWidget,
         );
         expect(
-          find.textContaining('no se hará ninguna consulta'),
+          find.widgetWithText(TextFormField, 'Número de carné'),
           findsOneWidget,
         );
         expect(
-          find.widgetWithText(TextFormField, 'Número de Carné Universitario'),
-          findsOneWidget,
-        );
-        expect(
-          find.widgetWithText(TextFormField, 'Nombre completo para reintentar'),
+          find.widgetWithText(TextFormField, 'Nombre completo'),
           findsOneWidget,
         );
         expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
@@ -132,7 +127,7 @@ void main() {
 
       final carneField = find.widgetWithText(
         TextFormField,
-        'Número de Carné Universitario',
+        'Número de carné',
       );
       await tester.enterText(carneField, '1234');
       await tester.ensureVisible(saveButton);
@@ -157,11 +152,11 @@ void main() {
 
         final carneField = find.widgetWithText(
           TextFormField,
-          'Número de Carné Universitario',
+          'Número de carné',
         );
         final nameField = find.widgetWithText(
           TextFormField,
-          'Nombre completo para reintentar',
+          'Nombre completo',
         );
         await tester.enterText(carneField, '202100123');
         await tester.enterText(nameField, 'Carlos Estudiante');
@@ -169,7 +164,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(
-          find.text('Debes autorizar el guardado local antes de continuar.'),
+          find.text('Marca la autorización antes de continuar.'),
           findsOneWidget,
         );
         expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
@@ -215,11 +210,11 @@ void main() {
 
         final carneField = find.widgetWithText(
           TextFormField,
-          'Número de Carné Universitario',
+          'Número de carné',
         );
         final nameField = find.widgetWithText(
           TextFormField,
-          'Nombre completo para reintentar',
+          'Nombre completo',
         );
         await tester.enterText(carneField, '202100123');
         await tester.enterText(nameField, 'Carlos Estudiante');
@@ -238,7 +233,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.textContaining('tu condición estudiantil no está verificada.'),
+          find.textContaining('Tu condición estudiantil aún no está verificada.'),
           findsOneWidget,
         );
         expect(find.text('Guardar borrador'), findsOneWidget);
@@ -267,11 +262,11 @@ void main() {
 
         final retriedCarneField = find.widgetWithText(
           TextFormField,
-          'Número de Carné Universitario',
+          'Número de carné',
         );
         final retriedNameField = find.widgetWithText(
           TextFormField,
-          'Nombre completo para reintentar',
+          'Nombre completo',
         );
         expect(
           tester.widget<TextFormField>(retriedCarneField).controller!.text,

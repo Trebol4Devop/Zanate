@@ -13,9 +13,8 @@ class AuthModal extends StatelessWidget {
 
   const AuthModal({
     super.key,
-    this.title = 'Inicia Sesión para Publicar',
-    this.subtitle =
-        'Para proteger la comunidad y mantener la autenticidad del Marketplace, debes iniciar sesión.',
+    this.title = 'Iniciar sesión',
+    this.subtitle = 'Inicia sesión para continuar.',
     required this.onAuthenticated,
   });
 

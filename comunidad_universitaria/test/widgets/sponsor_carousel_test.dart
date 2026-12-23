@@ -90,7 +90,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reportar'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Enviar Reporte'));
+      await tester.tap(find.text('Enviar'));
       await tester.pumpAndSettle();
       expect(reportedItem?.id, 'spon-actions');
       expect(reportReason, isNotNull);
