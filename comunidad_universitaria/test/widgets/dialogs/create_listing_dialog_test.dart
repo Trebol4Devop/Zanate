@@ -46,7 +46,7 @@ void main() {
       await tester.pumpWidget(buildTestDialog());
       await tester.pumpAndSettle();
 
-      expect(find.text('Publicar Producto o Servicio'), findsOneWidget);
+      expect(find.text('Publicar'), findsWidgets);
       expect(find.text('Marketplace Universitario · Zanate'), findsNothing);
       expect(find.text('Perfil estudiantil de contacto directo'), findsNothing);
       expect(find.byType(IdentityBadgeChip), findsOneWidget);
@@ -54,15 +54,15 @@ void main() {
 
       // Categoría y checkbox de gratuidad
       expect(find.text('Categoría'), findsOneWidget);
-      expect(find.text('Aporte o tutoría GRATUITA'), findsOneWidget);
+      expect(find.text('Gratis'), findsOneWidget);
 
       // Campos de formulario
       expect(
-        find.widgetWithText(TextFormField, 'Título del producto o servicio'),
+        find.widgetWithText(TextFormField, 'Título'),
         findsOneWidget,
       );
       expect(
-        find.widgetWithText(TextFormField, 'Precio en Quetzales'),
+        find.widgetWithText(TextFormField, 'Precio'),
         findsOneWidget,
       );
 
@@ -78,7 +78,7 @@ void main() {
 
       // Botones de acción
       expect(find.text('Cancelar'), findsOneWidget);
-      expect(find.text('Publicar Anuncio'), findsOneWidget);
+      expect(find.widgetWithText(ElevatedButton, 'Publicar'), findsOneWidget);
     });
 
     testWidgets(
@@ -134,7 +134,7 @@ void main() {
 
       // Inicialmente el campo de precio está visible
       expect(
-        find.widgetWithText(TextFormField, 'Precio en Quetzales'),
+        find.widgetWithText(TextFormField, 'Precio'),
         findsOneWidget,
       );
 
@@ -146,7 +146,7 @@ void main() {
 
       // Campo de precio desaparece
       expect(
-        find.widgetWithText(TextFormField, 'Precio en Quetzales'),
+        find.widgetWithText(TextFormField, 'Precio'),
         findsNothing,
       );
 
@@ -156,7 +156,7 @@ void main() {
 
       // Vuelve a aparecer
       expect(
-        find.widgetWithText(TextFormField, 'Precio en Quetzales'),
+        find.widgetWithText(TextFormField, 'Precio'),
         findsOneWidget,
       );
     });
@@ -171,7 +171,7 @@ void main() {
       await tester.pumpWidget(buildTestDialog());
       await tester.pumpAndSettle();
 
-      final publishBtn = find.text('Publicar Anuncio');
+      final publishBtn = find.widgetWithText(ElevatedButton, 'Publicar');
       await tester.ensureVisible(publishBtn);
       await tester.pumpAndSettle();
 
@@ -187,7 +187,7 @@ void main() {
       // Llenamos con título de 2 letras
       final titleField = find.widgetWithText(
         TextFormField,
-        'Título del producto o servicio',
+        'Título',
       );
       await tester.ensureVisible(titleField);
       await tester.enterText(titleField, 'AB');
@@ -214,14 +214,14 @@ void main() {
       // Ingresamos un título y descripción válidos
       final titleField = find.widgetWithText(
         TextFormField,
-        'Título del producto o servicio',
+        'Título',
       );
       await tester.ensureVisible(titleField);
       await tester.enterText(titleField, 'Calculadora Texas TI-84 Plus');
 
       final descField = find.widgetWithText(
         TextFormField,
-        'Descripción detallada',
+        'Descripción',
       );
       await tester.ensureVisible(descField);
       await tester.enterText(
@@ -231,7 +231,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Intentamos publicar sin canales configurados en perfil
-      final publishBtn = find.text('Publicar Anuncio');
+      final publishBtn = find.widgetWithText(ElevatedButton, 'Publicar');
       await tester.ensureVisible(publishBtn);
       await tester.tap(publishBtn);
       await tester.pumpAndSettle();
@@ -239,7 +239,7 @@ void main() {
       // Debe advertir por falta de canales de contacto en el perfil
       expect(
         find.text(
-          'Debes configurar al menos un canal de contacto en tu perfil.',
+          'Configura un canal de contacto en tu perfil.',
         ),
         findsOneWidget,
       );
@@ -284,7 +284,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.byType(AppBar), findsOneWidget);
-        expect(find.text('Publicar Producto o Servicio'), findsOneWidget);
+        expect(find.text('Publicar'), findsWidgets);
         expect(find.byIcon(PhosphorIconsBold.caretLeft), findsOneWidget);
         expect(find.byType(BottomSheet), findsNothing);
         expect(find.byType(Dialog), findsNothing);

@@ -82,6 +82,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
   double? _uploadProgress;
   String _uploadLabel = 'Publicando';
   bool _isPickingImage = false;
+  bool _showExtraOptions = false;
   bool _isLoadingProfile = true;
   UserProfile? _userProfile;
   MarketplaceSellerStatus? _sellerStatus;
@@ -138,11 +139,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
     if (_pendingImages.length >= _maxImages) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            widget.isSponsored
-                ? 'Límite de $_maxImages imágenes alcanzado para patrocinadores.'
-                : 'Límite de $_maxImages imágenes alcanzado para publicaciones regulares.',
-          ),
+          content: Text('Límite de $_maxImages imágenes alcanzado.'),
         ),
       );
       return;
@@ -207,9 +204,9 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Debes configurar al menos un canal de contacto en tu perfil.',
+            'Configura un canal de contacto en tu perfil.',
           ),
-          backgroundColor: Colors.orange,
+          backgroundColor: ZanateColors.zanateBlack,
         ),
       );
       return;
@@ -225,7 +222,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
             content: Text(
               PublishCooldownService.formatCooldownMessage(cooldownRemaining),
             ),
-            backgroundColor: Colors.orange,
+            backgroundColor: ZanateColors.zanateBlack,
           ),
         );
       }
@@ -301,9 +298,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
           Navigator.of(context).pop();
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text(
-                '¡Publicación creada exitosamente en el Marketplace!',
-              ),
+              content: Text('Publicación creada'),
               backgroundColor: ZanateColors.zanateBlack,
             ),
           );
@@ -389,7 +384,6 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
     final isDark = theme.brightness == Brightness.dark;
     final isMobile = Responsive.isMobile(context);
     final scaffoldBg = ZanateColors.bg(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final primaryText = ZanateColors.textPrimary(isDark);
     final secondaryText = ZanateColors.textMuted(isDark);
 
@@ -485,34 +479,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 ),
               ],
 
-              // Aviso de vigencia de 14 días en plan free
-              if (_sellerStatus == null || _sellerStatus!.planId == 'free') ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Icon(
-                      PhosphorIconsRegular.clockCountdown,
-                      size: 13,
-                      color: primaryText,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'Esta publicación se pausará automáticamente a los 14 días.',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: primaryText,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-
-              const SizedBox(height: 16),
-              Container(height: 0.8, color: borderColor),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
 
               // Category & Free Toggle
               Wrap(
@@ -666,9 +633,9 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                         },
                       ),
                       const Text(
-                        'Aporte o tutoría GRATUITA',
+                        'Gratis',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -684,8 +651,8 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 controller: _titleController,
                 decoration: _zanateInput(
                   isDark,
-                  labelText: 'Título del producto o servicio',
-                  hintText: 'Ej. Pastel de Zanahoria / Tutoría de Física 1',
+                  labelText: 'Título',
+                  hintText: 'Ej. Pastel de zanahoria o tutoría de Física 1',
                 ),
                 validator: (val) {
                   if (val == null || val.trim().length < 4) {
@@ -706,7 +673,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                   ),
                   decoration: _zanateInput(
                     isDark,
-                    labelText: 'Precio en Quetzales',
+                    labelText: 'Precio',
                     hintText: '15.00',
                     prefixText: 'Q ',
                   ),
@@ -759,20 +726,10 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
               ],
 
-              // Ubicación de entrega seleccionada en el mapa
-              Text(
-                'Ubicación de Entrega en el Campus',
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: primaryText,
-                ),
-              ),
-              const SizedBox(height: 8),
-
+              // Selector de ubicación compacto sin contenedores extra
               InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: () async {
@@ -796,7 +753,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
-                    vertical: 12,
+                    vertical: 13,
                   ),
                   decoration: BoxDecoration(
                     color: ZanateColors.surface(isDark),
@@ -804,74 +761,34 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: ZanateColors.zanateEyeYellow
-                              .withValues(alpha: 0.24),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          PhosphorIconsFill.mapTrifold,
-                          size: 18,
-                          color: isDark
-                              ? ZanateColors.zanateEyeYellow
-                              : ZanateColors.zanateBlack,
-                        ),
+                      Icon(
+                        PhosphorIconsRegular.mapPin,
+                        size: 18,
+                        color: secondaryText,
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Elegir ubicación en el mapa',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: ZanateColors.textMuted(isDark),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _selectedLocationLabel,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: primaryText,
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          _selectedLocationLabel,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: primaryText,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Icon(
                         PhosphorIconsRegular.caretRight,
                         size: 16,
-                        color: ZanateColors.textMuted(isDark),
+                        color: secondaryText,
                       ),
                     ],
                   ),
                 ),
               ),
 
-              const SizedBox(height: 10),
-
-              TextFormField(
-                controller: _locationDetailController,
-                decoration: _zanateInput(
-                  isDark,
-                  labelText: 'Punto específico / Horario de entrega',
-                  hintText: 'Ej. Frente a cafetería entre 11:00 y 13:00 hrs.',
-                  prefixIcon: const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: PhosphorIcon(PhosphorIconsRegular.mapPin, size: 18),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
               // Description
               TextFormField(
@@ -879,9 +796,8 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 maxLines: 3,
                 decoration: _zanateInput(
                   isDark,
-                  labelText: 'Descripción detallada',
-                  hintText:
-                      'Indica sabores, temas de la tutoría, estado del libro o especificaciones...',
+                  labelText: 'Descripción',
+                  hintText: 'Detalles, estado o disponibilidad...',
                 ),
                 validator: (val) {
                   if (val == null || val.trim().length < 10) {
@@ -891,21 +807,9 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 },
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
 
-              // Image Upload to Bucket
-              Text(
-                widget.isSponsored
-                    ? 'Fotos de Patrocinador · Hasta 3 imágenes'
-                    : 'Foto del Producto o Servicio',
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: primaryText,
-                ),
-              ),
-              const SizedBox(height: 6),
-
+              // Fotos directas sin encabezado largo
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -984,124 +888,141 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                               color: primaryText,
                             ),
                       label: Text(
-                        _isPickingImage ? 'Cargando...' : 'Elegir Foto',
+                        _isPickingImage ? 'Cargando...' : 'Agregar foto',
                       ),
                     ),
                 ],
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
 
-              // Reference Social Links
-              Text(
-                'Publicaciones de Referencia en Redes Sociales',
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: primaryText,
-                ),
-              ),
-              const SizedBox(height: 6),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _socialLinkInputController,
-                      decoration: _zanateInput(
-                        isDark,
-                        labelText: 'Enlace de publicación',
-                        hintText: 'https://instagram.com/p/...',
-                        prefixIcon: const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: PhosphorIcon(PhosphorIconsRegular.link, size: 18),
+              // Opciones adicionales colapsables (punto/horario, redes, video)
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () =>
+                    setState(() => _showExtraOptions = !_showExtraOptions),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Más opciones',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: secondaryText,
                         ),
                       ),
-                      onSubmitted: (_) => _addSocialLink(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filledTonal(
-                    style: IconButton.styleFrom(
-                      backgroundColor: ZanateColors.pill(isDark),
-                      foregroundColor: primaryText,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                      const SizedBox(width: 4),
+                      Icon(
+                        _showExtraOptions
+                            ? PhosphorIconsRegular.caretUp
+                            : PhosphorIconsRegular.caretDown,
+                        size: 15,
+                        color: secondaryText,
                       ),
-                    ),
-                    icon: const PhosphorIcon(PhosphorIconsBold.plus, size: 18),
-                    tooltip: 'Fijar enlace',
-                    onPressed: _addSocialLink,
+                    ],
                   ),
-                ],
+                ),
               ),
 
-              if (_socialLinks.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: _socialLinks
-                      .map(
-                        (link) => Chip(
-                          label: Text(
-                            link,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                          deleteIcon: const PhosphorIcon(
-                            PhosphorIconsRegular.x,
-                            size: 13,
-                          ),
-                          onDeleted: () =>
-                              setState(() => _socialLinks.remove(link)),
-                        ),
-                      )
-                      .toList(),
-                ),
-              ],
-
-              // Video URL (if allowVideo or sponsored)
-              if (_sellerStatus?.allowVideo == true || widget.isSponsored) ...[
-                const SizedBox(height: 14),
+              if (_showExtraOptions) ...[
+                const SizedBox(height: 8),
                 TextFormField(
-                  controller: _videoUrlController,
+                  controller: _locationDetailController,
                   decoration: _zanateInput(
                     isDark,
-                    labelText: 'Enlace de Video Promocional',
-                    hintText: 'https://youtube.com/watch?v=...',
+                    labelText: 'Punto o horario',
+                    hintText: 'Ej. Frente a cafetería, 11:00 a 13:00',
                     prefixIcon: const Padding(
                       padding: EdgeInsets.all(12),
                       child: PhosphorIcon(
-                        PhosphorIconsRegular.playCircle,
+                        PhosphorIconsRegular.clock,
                         size: 18,
                       ),
                     ),
                   ),
                 ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _socialLinkInputController,
+                        decoration: _zanateInput(
+                          isDark,
+                          labelText: 'Enlace de red social',
+                          hintText: 'https://instagram.com/p/...',
+                          prefixIcon: const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: PhosphorIcon(
+                              PhosphorIconsRegular.link,
+                              size: 18,
+                            ),
+                          ),
+                        ),
+                        onSubmitted: (_) => _addSocialLink(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      style: IconButton.styleFrom(
+                        backgroundColor: ZanateColors.pill(isDark),
+                        foregroundColor: primaryText,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      icon: const PhosphorIcon(PhosphorIconsBold.plus, size: 18),
+                      tooltip: 'Agregar enlace',
+                      onPressed: _addSocialLink,
+                    ),
+                  ],
+                ),
+                if (_socialLinks.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: _socialLinks
+                        .map(
+                          (link) => Chip(
+                            label: Text(
+                              link,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            deleteIcon: const PhosphorIcon(
+                              PhosphorIconsRegular.x,
+                              size: 13,
+                            ),
+                            onDeleted: () =>
+                                setState(() => _socialLinks.remove(link)),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ],
+                if (_sellerStatus?.allowVideo == true || widget.isSponsored) ...[
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _videoUrlController,
+                    decoration: _zanateInput(
+                      isDark,
+                      labelText: 'Enlace de video',
+                      hintText: 'https://youtube.com/watch?v=...',
+                      prefixIcon: const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: PhosphorIcon(
+                          PhosphorIconsRegular.playCircle,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
 
               const SizedBox(height: 16),
-
-              // Disclaimer
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  'Nota: Toda compra, venta o asesoría se coordina directamente entre estudiantes de forma voluntaria. La plataforma no maneja dinero.',
-                  style: TextStyle(
-                    color: isDark
-                        ? const Color(0xFFFDE68A)
-                        : ZanateColors.zanateBlack,
-                    fontSize: 11.5,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
 
               // Action Buttons
               Align(
@@ -1171,9 +1092,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                       label: Text(
                         _isSubmitting
                             ? 'Publicando...'
-                            : (_isQuotaExceeded
-                                ? 'Mejorar plan'
-                                : 'Publicar Anuncio'),
+                            : (_isQuotaExceeded ? 'Mejorar plan' : 'Publicar'),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -1205,7 +1124,7 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
             onPressed: () => Navigator.of(context).pop(),
           ),
           title: Text(
-            'Publicar Producto o Servicio',
+            'Publicar',
             style: GoogleFonts.outfit(
               fontSize: 17,
               fontWeight: FontWeight.w700,
