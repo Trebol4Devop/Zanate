@@ -121,7 +121,7 @@ void main() {
       await tester.tap(find.byKey(const Key('carnet_back_camera')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Verificación local aprobada'), findsNWidgets(2));
+      expect(find.text('Carné verificado'), findsNWidgets(2));
       expect(tester.widget<ElevatedButton>(googleButton).onPressed, isNotNull);
 
       // Cambiar el carné invalida ambas caras.
@@ -131,7 +131,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Verificación local aprobada'), findsNothing);
+      expect(find.text('Carné verificado'), findsNothing);
       expect(tester.widget<ElevatedButton>(googleButton).onPressed, isNull);
     },
   );
@@ -161,7 +161,7 @@ void main() {
     await tester.tap(find.byKey(const Key('carnet_front_camera')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Revisa la foto de tu carné'), findsOneWidget);
+    expect(find.text('Revisa la foto'), findsOneWidget);
     final googleButton = find.widgetWithText(
       ElevatedButton,
       'Google Institucional',

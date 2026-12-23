@@ -126,10 +126,7 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'No se pudo abrir tu app de correo. Copiamos la dirección: '
-            '${SupportConfig.email}',
-          ),
+          content: Text('Correo copiado: ${SupportConfig.email}'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -138,9 +135,7 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text(
-          'Revisa y envía el correo desde tu app. El equipo de soporte te responderá.',
-        ),
+        content: Text('Envía el correo desde tu app.'),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -219,19 +214,7 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
                     color: textPrimary,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Container(
-                    width: 44,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: ZanateColors.zanateEyeYellow,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
 
                 if (_accountEmail != null) ...[
                   Container(
@@ -253,7 +236,7 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Correo de la cuenta: ${_accountEmail!}',
+                            _accountEmail!,
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w500,
@@ -268,7 +251,7 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
                 ],
 
                 ZanateSelectorField<String>(
-                  labelText: 'Motivo de contacto',
+                  labelText: 'Motivo',
                   prefixIcon: PhosphorIconsRegular.question,
                   value: _selectedReason,
                   options: [
@@ -345,7 +328,7 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
                         )
                       : const Icon(PhosphorIconsBold.envelopeSimple, size: 19),
                   label: const Text(
-                    'Enviar a soporte',
+                    'Enviar',
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,

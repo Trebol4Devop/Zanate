@@ -42,11 +42,11 @@ void main() {
 
       expect(find.byType(VerificationBanner), findsOneWidget);
       expect(
-        find.text('Tu verificación está en revisión. Podrás publicar en el Marketplace en breve.'),
+        find.text('Verificación en revisión.'),
         findsOneWidget,
       );
       // No debe mostrar botón de reintentar mientras esté en revisión
-      expect(find.text('Reintentar verificación'), findsNothing);
+      expect(find.text('Reintentar'), findsNothing);
       expect(find.text('Vista de AppShell'), findsOneWidget);
     });
 
@@ -70,10 +70,10 @@ void main() {
         find.text('Verificación rechazada: Foto del documento demasiado oscura.'),
         findsOneWidget,
       );
-      expect(find.text('Reintentar verificación'), findsOneWidget);
+      expect(find.text('Reintentar'), findsOneWidget);
 
       // Pulsar CTA de reintento
-      await tester.tap(find.text('Reintentar verificación'));
+      await tester.tap(find.text('Reintentar'));
       await tester.pumpAndSettle();
 
       expect(retryPressed, isTrue);
@@ -86,14 +86,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.textContaining('Tu verificación está en revisión'),
+        find.textContaining('Verificación en revisión'),
         findsNothing,
       );
       expect(
         find.textContaining('Verificación rechazada'),
         findsNothing,
       );
-      expect(find.text('Reintentar verificación'), findsNothing);
+      expect(find.text('Reintentar'), findsNothing);
       expect(find.text('Vista de AppShell'), findsOneWidget);
     });
 

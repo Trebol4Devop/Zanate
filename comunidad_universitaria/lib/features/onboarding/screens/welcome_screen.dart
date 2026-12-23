@@ -73,7 +73,7 @@ class WelcomeScreen extends StatelessWidget {
           behavior: SnackBarBehavior.floating,
           duration: Duration(seconds: 5),
           content: Text(
-            'Modo anónimo: podrás explorar el foro y el marketplace, pero necesitas una cuenta para publicar.',
+            'Modo anónimo: solo lectura. Inicia sesión para publicar.',
           ),
         ),
       );
@@ -581,15 +581,7 @@ class _ActionsColumn extends StatelessWidget {
               color: textPrimary,
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Elige cómo quieres entrar hoy.',
-            style: TextStyle(
-              fontSize: 14,
-              color: textSecondary,
-            ),
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
         ],
 
         // Botón Principal: Iniciar sesión (Amarillo del ojo del Zanate)
@@ -694,7 +686,7 @@ class _ActionsColumn extends StatelessWidget {
             ),
             icon: const Icon(PhosphorIconsRegular.shieldCheck, size: 16),
             label: const Text(
-              'Normas Comunitarias & Descargo Legal',
+              'Normas y aviso legal',
               style: TextStyle(
                 fontSize: 12,
                 decoration: TextDecoration.underline,

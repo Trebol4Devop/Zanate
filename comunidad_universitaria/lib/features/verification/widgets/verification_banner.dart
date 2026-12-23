@@ -27,14 +27,10 @@ class VerificationBanner extends StatelessWidget {
 
         final pendingBg =
             isDark ? const Color(0xFF2B2108) : const Color(0xFFFFFBEB);
-        final pendingBorder =
-            isDark ? const Color(0xFF78350F) : const Color(0xFFFDE68A);
         final pendingFg =
             isDark ? ZanateColors.zanateEyeYellow : ZanateColors.zanateBlack;
         final errorBg =
             isDark ? const Color(0xFF3F1616) : const Color(0xFFFEF2F2);
-        final errorBorder =
-            isDark ? const Color(0xFF991B1B) : const Color(0xFFFECACA);
         final errorIconColor =
             isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
         final errorTextColor =
@@ -48,15 +44,7 @@ class VerificationBanner extends StatelessWidget {
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: pendingBg,
-                border: Border(
-                  bottom: BorderSide(
-                    color: pendingBorder,
-                    width: 1,
-                  ),
-                ),
-              ),
+              color: pendingBg,
               child: Row(
                 children: [
                   Icon(
@@ -67,7 +55,7 @@ class VerificationBanner extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Tu verificación está en revisión. Podrás publicar en el Marketplace en breve.',
+                      'Verificación en revisión.',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -89,15 +77,7 @@ class VerificationBanner extends StatelessWidget {
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: pendingBg,
-                border: Border(
-                  bottom: BorderSide(
-                    color: pendingBorder,
-                    width: 1,
-                  ),
-                ),
-              ),
+              color: pendingBg,
               child: Row(
                 children: [
                   Icon(
@@ -108,7 +88,7 @@ class VerificationBanner extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Tu solicitud de comerciante está en revisión. Podrás publicar cuando sea aprobada.',
+                      'Solicitud de comerciante en revisión.',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -126,8 +106,8 @@ class VerificationBanner extends StatelessWidget {
         if (controller.isMerchantRejected) {
           final reason = controller.merchantRejectionReason;
           final message = (reason != null && reason.trim().isNotEmpty)
-              ? 'Solicitud de comerciante rechazada: $reason'
-              : 'Tu solicitud de comerciante fue rechazada.';
+              ? 'Solicitud rechazada: $reason'
+              : 'Solicitud rechazada.';
 
           return Semantics(
             container: true,
@@ -135,15 +115,7 @@ class VerificationBanner extends StatelessWidget {
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: errorBg,
-                border: Border(
-                  bottom: BorderSide(
-                    color: errorBorder,
-                    width: 1,
-                  ),
-                ),
-              ),
+              color: errorBg,
               child: Row(
                 children: [
                   Icon(
@@ -187,7 +159,7 @@ class VerificationBanner extends StatelessWidget {
           final reason = controller.rejectionReason;
           final message = (reason != null && reason.trim().isNotEmpty)
               ? 'Verificación rechazada: $reason'
-              : 'Tu solicitud de verificación fue rechazada.';
+              : 'Verificación rechazada.';
 
           return Semantics(
             container: true,
@@ -195,15 +167,7 @@ class VerificationBanner extends StatelessWidget {
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              decoration: BoxDecoration(
-                color: errorBg,
-                border: Border(
-                  bottom: BorderSide(
-                    color: errorBorder,
-                    width: 1,
-                  ),
-                ),
-              ),
+              color: errorBg,
               child: Row(
                 children: [
                   Icon(
@@ -232,7 +196,7 @@ class VerificationBanner extends StatelessWidget {
                     onPressed: onRetry,
                     icon: const Icon(PhosphorIconsRegular.arrowsClockwise, size: 16),
                     label: const Text(
-                      'Reintentar verificación',
+                      'Reintentar',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                     ),
                   ),
