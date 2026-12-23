@@ -15,6 +15,18 @@ class StoragePutResult {
   });
 }
 
+class WebCompressedImageResult {
+  final Uint8List bytes;
+  final String ext;
+  final String contentType;
+
+  const WebCompressedImageResult({
+    required this.bytes,
+    required this.ext,
+    required this.contentType,
+  });
+}
+
 class WebCompressedVideoResult {
   final Uint8List bytes;
   final String ext;
@@ -49,7 +61,7 @@ Future<StoragePutResult> uploadPutWithProgress({
 }
 
 /// Comprime una imagen en navegador vía `<canvas>` + `createImageBitmap` (no-op en IO).
-Future<Uint8List?> compressImageOnWeb(
+Future<WebCompressedImageResult?> compressImageOnWeb(
   Uint8List rawBytes, {
   int maxDimension = 1280,
   double quality = 0.78,

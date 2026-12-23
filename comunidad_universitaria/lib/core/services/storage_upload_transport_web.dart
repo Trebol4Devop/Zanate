@@ -35,7 +35,7 @@ external _JSZanateMediaCompressor? get _mediaCompressor;
 
 @JS()
 extension type _JSZanateMediaCompressor._(JSObject _) implements JSObject {
-  external JSPromise<JSUint8Array?> compressImage(
+  external JSPromise<_JSWebImageResult?> compressImage(
     JSUint8Array rawBytes,
     int maxDimension,
     double quality,
@@ -47,6 +47,13 @@ extension type _JSZanateMediaCompressor._(JSObject _) implements JSObject {
     _JSWebVideoOptions options,
     JSFunction? onProgress,
   );
+}
+
+@JS()
+extension type _JSWebImageResult._(JSObject _) implements JSObject {
+  external JSUint8Array? get bytes;
+  external String? get ext;
+  external String? get contentType;
 }
 
 @JS()
@@ -68,7 +75,7 @@ extension type _JSWebVideoResult._(JSObject _) implements JSObject {
   external int? get elapsedMs;
 }
 
-Future<Uint8List?> compressImageOnWebImpl(
+Future<WebCompressedImageResult?> compressImageOnWebImpl(
   Uint8List rawBytes, {
   required int maxDimension,
   required double quality,
@@ -80,7 +87,13 @@ Future<Uint8List?> compressImageOnWebImpl(
     final result = await compressor
         .compressImage(rawBytes.toJS, maxDimension, quality, maxOutputBytes)
         .toDart;
-    return result?.toDart;
+    final bytes = result?.bytes?.toDart;
+    if (bytes == null || bytes.isEmpty) return null;
+    return WebCompressedImageResult(
+      bytes: bytes,
+      ext: result?.ext ?? 'webp',
+      contentType: result?.contentType ?? 'image/webp',
+    );
   } catch (_) {
     return null;
   }
