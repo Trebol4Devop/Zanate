@@ -1815,7 +1815,6 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
   Widget _buildDesktopSidebar(bool isDark) {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     if (_isDesktopSidebarCollapsed) {
       return Container(

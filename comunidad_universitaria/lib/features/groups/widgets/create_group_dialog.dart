@@ -10,6 +10,7 @@ import '../../../core/services/app_toast_service.dart';
 import '../../../core/services/groups_service.dart';
 import '../../../core/services/publish_cooldown_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../shared/widgets/media_upload_vessel.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/square_image_crop.dart';
@@ -73,6 +74,7 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
   String _selectedFacultad = '08';
   String _selectedCarrera = 'todas';
   bool _isSubmitting = false;
+  double? _uploadProgress;
 
   @override
   void initState() {
@@ -267,12 +269,19 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
     try {
       String? uploadedImageUrl;
       if (_pendingImage != null) {
+        setState(() => _uploadProgress = 0.0);
         uploadedImageUrl = await StorageService.uploadImageFile(
           _pendingImage!.file,
           folder: 'groups',
           preloadedBytes: _pendingImage!.bytes,
           throwOnError: true,
+          onProgress: (p) {
+            if (mounted) setState(() => _uploadProgress = p);
+          },
         );
+        if (mounted) {
+          setState(() => _uploadProgress = 1.0);
+        }
       }
 
       final created = await GroupsService.createGroup(
@@ -287,7 +296,10 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
       );
 
       if (mounted) {
-        setState(() => _isSubmitting = false);
+        setState(() {
+          _isSubmitting = false;
+          _uploadProgress = null;
+        });
         if (created != null) {
           widget.onGroupCreated(created);
           AppToastService.showSuccess(
@@ -300,7 +312,10 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
       }
     } catch (e, stackTrace) {
       if (mounted) {
-        setState(() => _isSubmitting = false);
+        setState(() {
+          _isSubmitting = false;
+          _uploadProgress = null;
+        });
         AppToastService.showFromException(
           context,
           e,
@@ -868,7 +883,37 @@ class _CreateGroupDialogState extends State<CreateGroupDialog> {
           ),
         ),
       ),
-      body: SafeArea(child: content),
+      body: SafeArea(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            content,
+            if (_uploadProgress != null)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.72),
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 32,
+                        vertical: 28,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ZanateColors.card(isDark),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: MediaUploadVessel(
+                        progress: _uploadProgress!,
+                        label: 'Publicando',
+                        size: 112,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

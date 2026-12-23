@@ -148,12 +148,14 @@ class AnonymousAliasGenerator {
     return norm.length >= minAliasLength && norm.length <= maxAliasLength;
   }
 
-  /// Normaliza el alias libre para enviarlo al backend sin reemplazar
-  /// seudónimos personalizados por alias aleatorios del catálogo.
+  /// Normaliza el alias libre para enviarlo al backend sin generar jamás
+  /// seudónimos aleatorios al publicar.
   static String ensureValidForBackend(String alias) {
     final norm = normalizeCustomAlias(alias);
     if (norm.length < minAliasLength) {
-      return generate();
+      throw ArgumentError(
+        'Debes configurar un alias válido antes de publicar.',
+      );
     }
     if (norm.length > maxAliasLength) {
       return norm.substring(0, maxAliasLength).trim();

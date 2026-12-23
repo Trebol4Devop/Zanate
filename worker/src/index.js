@@ -58,7 +58,7 @@ export function getCorsHeaders(request, env) {
 
   return {
     'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, HEAD, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range',
     'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges, ETag',
     'Access-Control-Max-Age': '86400',
@@ -371,17 +371,19 @@ export async function cleanupOrphanObjects(env, fetchImpl = fetch, nowMs = Date.
   const serviceKey = env.SUPABASE_SERVICE_ROLE_KEY;
   const referencedKeys = new Set();
 
+  const activeFilter = 'or=(deleted_at.is.null,is_legal_hold.eq.true)';
+
   let postsRes = await fetchSupabaseJson(
     supabaseUrl,
     serviceKey,
-    'posts?select=image_url,video_url&limit=1000',
+    `posts?select=image_url,video_url&${activeFilter}&limit=1000`,
     fetchImpl
   );
   if (!postsRes.ok) {
     postsRes = await fetchSupabaseJson(
       supabaseUrl,
       serviceKey,
-      'posts?select=image_url&limit=1000',
+      `posts?select=image_url&${activeFilter}&limit=1000`,
       fetchImpl
     );
   }
@@ -398,7 +400,7 @@ export async function cleanupOrphanObjects(env, fetchImpl = fetch, nowMs = Date.
   const groupsRes = await fetchSupabaseJson(
     supabaseUrl,
     serviceKey,
-    'student_groups?select=image_url&limit=1000',
+    `student_groups?select=image_url&${activeFilter}&limit=1000`,
     fetchImpl
   );
   if (groupsRes.ok) {
@@ -412,14 +414,14 @@ export async function cleanupOrphanObjects(env, fetchImpl = fetch, nowMs = Date.
   let marketRes = await fetchSupabaseJson(
     supabaseUrl,
     serviceKey,
-    'marketplace_items?select=image_urls,video_url&limit=1000',
+    `marketplace_items?select=image_urls,video_url&${activeFilter}&limit=1000`,
     fetchImpl
   );
   if (!marketRes.ok) {
     marketRes = await fetchSupabaseJson(
       supabaseUrl,
       serviceKey,
-      'marketplace_items?select=image_urls&limit=1000',
+      `marketplace_items?select=image_urls&${activeFilter}&limit=1000`,
       fetchImpl
     );
   }
@@ -697,7 +699,51 @@ export function createWorker(options = {}) {
         return jsonResponse({ ok: true, key, publicUrl }, 200, corsHeaders);
       }
 
-      // 3. Lectura pública de medios con caché CDN y soporte Range para video
+      // 3. Eliminación autenticada de medios propios en R2
+      if (pathname.startsWith('/images/') && request.method === 'DELETE') {
+        if (!env?.R2_BUCKET) {
+          return jsonResponse({ error: 'Storage no configurado.' }, 500, corsHeaders);
+        }
+
+        const auth = await verifySupabaseUser(request, env, fetchImpl);
+        if (!auth.ok) {
+          return jsonResponse({ error: auth.message, code: auth.code }, auth.status, corsHeaders);
+        }
+
+        const key = decodeURIComponent(pathname.slice('/images/'.length));
+        const segments = key.split('/');
+        if (
+          segments.length !== 2 ||
+          hasPathTraversal(segments[0]) ||
+          hasPathTraversal(segments[1]) ||
+          !ALLOWED_FOLDERS[segments[0]]
+        ) {
+          return jsonResponse({ error: 'Ruta de archivo inválida.' }, 400, corsHeaders);
+        }
+
+        const filename = segments[1];
+        const headObj = await env.R2_BUCKET.head(key);
+        if (!headObj) {
+          return jsonResponse({ ok: true, deleted: false, key }, 200, corsHeaders);
+        }
+
+        const uploadedBy = headObj.customMetadata?.uploadedBy;
+        const isOwner =
+          uploadedBy === auth.userId ||
+          (!uploadedBy && filename.startsWith(`${auth.userId}_`));
+        if (!isOwner) {
+          return jsonResponse(
+            { error: 'No tienes permiso para eliminar este archivo.' },
+            403,
+            corsHeaders
+          );
+        }
+
+        await env.R2_BUCKET.delete(key);
+        return jsonResponse({ ok: true, deleted: true, key }, 200, corsHeaders);
+      }
+
+      // 4. Lectura pública de medios con caché CDN y soporte Range para video
       if (
         pathname.startsWith('/images/') &&
         (request.method === 'GET' || request.method === 'HEAD')

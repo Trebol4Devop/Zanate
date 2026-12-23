@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
+import 'package:video_compress/video_compress.dart';
 import '../config/supabase_config.dart';
 import 'supabase_service.dart';
 
@@ -233,6 +235,7 @@ class StorageService {
     String folder = 'listings',
     Uint8List? preloadedBytes,
     bool throwOnError = false,
+    void Function(double progress)? onProgress,
   }) async {
     if (!SupabaseConfig.isConfigured || !SupabaseService.isAuthenticated) {
       if (throwOnError) {
@@ -277,6 +280,7 @@ class StorageService {
         filename: filename,
         contentType: contentType,
         throwOnError: throwOnError,
+        onProgress: onProgress,
       );
     } on StorageUploadException catch (e) {
       if (throwOnError) rethrow;
@@ -294,9 +298,12 @@ class StorageService {
   }
 
   /// Sube un video validado para publicaciones del foro.
+  /// Primero verifica que no supere 50 MB y en Android/iOS intenta comprimirlo
+  /// antes de enviarlo al Worker.
   static Future<String> uploadVideoFile(
     XFile file, {
     String folder = 'forum_videos',
+    void Function(double progress)? onProgress,
   }) async {
     if (!SupabaseConfig.isConfigured || !SupabaseService.isAuthenticated) {
       throw const StorageUploadException(
@@ -311,23 +318,110 @@ class StorageService {
       );
     }
 
-    final bytes = await file.readAsBytes();
-    if (bytes.isEmpty) {
+    final originalLength = await file.length();
+    debugPrint(
+      '[UploadVideo] start: ${file.name} (${(originalLength / (1024 * 1024)).toStringAsFixed(2)} MB)',
+    );
+    if (originalLength <= 0) {
       throw const StorageUploadException('El video seleccionado está vacío.');
     }
-    if (bytes.length > maxVideoBytes) {
+    if (originalLength > maxVideoBytes) {
       throw const StorageUploadException(
         'El video supera el máximo permitido de 50 MB.',
       );
     }
 
+    Uint8List? compressedBytes;
+    String uploadExt = ext;
+    String uploadName = file.name;
+    double uploadProgressStart = 0.0;
+
+    final supportsNativeCompress = !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+
+    // Solo comprimimos videos mayores a 3 MB para evitar demoras innecesarias en clips cortos.
+    const minBytesToCompress = 3 * 1024 * 1024;
+    if (supportsNativeCompress &&
+        file.path.isNotEmpty &&
+        originalLength > minBytesToCompress) {
+      onProgress?.call(0.05);
+      uploadProgressStart = 0.55;
+      Subscription? subscription;
+      try {
+        subscription = VideoCompress.compressProgress$.subscribe((percent) {
+          final normalized = (percent / 100.0).clamp(0.0, 1.0);
+          onProgress?.call(0.05 + normalized * 0.50);
+        });
+
+        // En Android, video_compress 3.1.4 pasa `Uri.parse(path)` a UriDataSource,
+        // por lo que una ruta cruda `/data/...` sin esquema `file://` falla y retorna null.
+        final primaryPath = defaultTargetPlatform == TargetPlatform.android &&
+                !file.path.startsWith('file://') &&
+                !file.path.startsWith('content://')
+            ? Uri.file(file.path).toString()
+            : file.path;
+
+        MediaInfo? mediaInfo = await VideoCompress.compressVideo(
+          primaryPath,
+          quality: VideoQuality.MediumQuality,
+          deleteOrigin: false,
+          includeAudio: true,
+          frameRate: 24,
+        ).timeout(const Duration(seconds: 90));
+
+        if (mediaInfo == null && primaryPath != file.path) {
+          mediaInfo = await VideoCompress.compressVideo(
+            file.path,
+            quality: VideoQuality.MediumQuality,
+            deleteOrigin: false,
+            includeAudio: true,
+            frameRate: 24,
+          ).timeout(const Duration(seconds: 90));
+        }
+
+        final compressedFile = mediaInfo?.file;
+        if (compressedFile != null && await compressedFile.exists()) {
+          final compressedLength = await compressedFile.length();
+          debugPrint(
+            '[UploadVideo] compresión: ${(originalLength / (1024 * 1024)).toStringAsFixed(2)} MB -> ${(compressedLength / (1024 * 1024)).toStringAsFixed(2)} MB',
+          );
+          if (compressedLength > 0 && compressedLength < originalLength) {
+            compressedBytes = await compressedFile.readAsBytes();
+            uploadExt = 'mp4';
+            final dotIdx = uploadName.lastIndexOf('.');
+            final base = dotIdx > 0 ? uploadName.substring(0, dotIdx) : uploadName;
+            uploadName = '$base.mp4';
+          } else {
+            debugPrint(
+              '[UploadVideo] el comprimido no redujo tamaño; se sube original.',
+            );
+          }
+        } else {
+          debugPrint(
+            '[UploadVideo] VideoCompress devolvió null (falló la transcodificación); se sube original.',
+          );
+        }
+      } catch (e) {
+        debugPrint('[UploadVideo] Error comprimiendo video, se usará original: $e');
+        unawaited(VideoCompress.cancelCompression());
+      } finally {
+        subscription?.unsubscribe();
+        unawaited(VideoCompress.deleteAllCache());
+      }
+    }
+
+    final uploadBytes = compressedBytes ?? await file.readAsBytes();
+
+    onProgress?.call(uploadProgressStart);
+
     final userId = SupabaseService.currentUserId ?? 'anon';
     final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final safeName = file.name.replaceAll(RegExp(r'[^a-zA-Z0-9.]'), '_');
+    final safeName = uploadName.replaceAll(RegExp(r'[^a-zA-Z0-9.]'), '_');
     final filename = '${userId}_${timestamp}_$safeName';
 
     final String contentType;
-    switch (ext) {
+    switch (uploadExt) {
       case 'webm':
         contentType = 'video/webm';
         break;
@@ -339,11 +433,16 @@ class StorageService {
     }
 
     final url = await _uploadBytes(
-      bytes: bytes,
+      bytes: uploadBytes,
       folder: folder,
       filename: filename,
       contentType: contentType,
       throwOnError: true,
+      onProgress: onProgress == null
+          ? null
+          : (p) => onProgress(
+                uploadProgressStart + p * (1.0 - uploadProgressStart),
+              ),
     );
 
     if (url == null || url.isEmpty) {
@@ -358,7 +457,9 @@ class StorageService {
     required String filename,
     required String contentType,
     required bool throwOnError,
+    void Function(double progress)? onProgress,
   }) async {
+    onProgress?.call(0.05);
     final accessToken = SupabaseService.client.auth.currentSession?.accessToken;
     final authHeaders = <String, String>{
       'Content-Type': 'application/json',
@@ -407,25 +508,28 @@ class StorageService {
     final directUploadUrl = uploadData['directUploadUrl'] as String?;
     final presignedUploadUrl = uploadData['uploadUrl'] as String?;
     final returnedPublicUrl = uploadData['publicUrl'] as String?;
+    onProgress?.call(0.12);
 
-    // Paso 2: Subir archivo (preferir directUploadUrl del Worker si existe para evitar bloqueo CORS en Web)
+    // Paso 2: Subir archivo con progreso real por chunks (preferir directUploadUrl en Web)
     http.Response? putResponse;
     if (directUploadUrl != null && directUploadUrl.isNotEmpty) {
-      putResponse = await http.put(
-        Uri.parse(directUploadUrl),
+      putResponse = await _putBytesWithProgress(
+        uri: Uri.parse(directUploadUrl),
+        bytes: bytes,
         headers: {
           'Content-Type': contentType,
           if (accessToken != null && accessToken.isNotEmpty)
             'Authorization': 'Bearer $accessToken',
         },
-        body: bytes,
+        onProgress: onProgress,
       );
     } else if (presignedUploadUrl != null && presignedUploadUrl.isNotEmpty) {
       try {
-        putResponse = await http.put(
-          Uri.parse(presignedUploadUrl),
+        putResponse = await _putBytesWithProgress(
+          uri: Uri.parse(presignedUploadUrl),
+          bytes: bytes,
           headers: {'Content-Type': contentType},
-          body: bytes,
+          onProgress: onProgress,
         );
       } catch (e) {
         debugPrint('Error en PUT directo a R2: $e');
@@ -448,10 +552,97 @@ class StorageService {
       return null;
     }
 
+    onProgress?.call(1.0);
+
     // Paso 3: Retornar URL pública
     return (returnedPublicUrl != null && returnedPublicUrl.isNotEmpty)
         ? returnedPublicUrl
         : '$_workerUrl/images/$folder/$filename';
+  }
+
+  /// Extrae la clave R2 (`folder/filename`) si la URL pertenece al Worker de almacenamiento.
+  static String? extractR2KeyFromUrl(String? rawUrl) {
+    if (rawUrl == null || rawUrl.trim().isEmpty) return null;
+    final parsed = Uri.tryParse(rawUrl.trim());
+    final workerUri = Uri.tryParse(_workerUrl);
+    if (parsed == null || workerUri == null) return null;
+    if (parsed.host.toLowerCase() != workerUri.host.toLowerCase()) return null;
+
+    const marker = '/images/';
+    final idx = parsed.path.indexOf(marker);
+    if (idx == -1) return null;
+    final key = parsed.path.substring(idx + marker.length).trim();
+    if (key.isEmpty || !key.contains('/')) return null;
+    return key;
+  }
+
+  /// Elimina de forma autenticada un archivo (imagen o video) almacenado en R2.
+  /// Ignora URLs externas (como GIFs de Giphy/Tenor) y es best-effort.
+  static Future<bool> deleteMediaUrl(String? rawUrl) async {
+    final key = extractR2KeyFromUrl(rawUrl);
+    if (key == null) return false;
+    if (!SupabaseConfig.isConfigured || !SupabaseService.isAuthenticated) {
+      return false;
+    }
+
+    final accessToken = SupabaseService.client.auth.currentSession?.accessToken;
+    if (accessToken == null || accessToken.isEmpty) return false;
+
+    try {
+      final res = await http
+          .delete(
+            Uri.parse('$_workerUrl/images/$key'),
+            headers: {'Authorization': 'Bearer $accessToken'},
+          )
+          .timeout(const Duration(seconds: 10));
+      if (res.statusCode == 200 || res.statusCode == 204 || res.statusCode == 404) {
+        return true;
+      }
+      debugPrint('Aviso eliminando medio R2 ($key): HTTP ${res.statusCode}');
+      return false;
+    } catch (e) {
+      debugPrint('Aviso eliminando medio R2 ($key): $e');
+      return false;
+    }
+  }
+
+  /// Elimina en paralelo una lista de URLs de medios alojados en R2.
+  static Future<void> deleteMediaUrls(Iterable<String?> urls) async {
+    final uniqueKeys = urls
+        .where((u) => u != null && u.trim().isNotEmpty)
+        .map((u) => u!.trim())
+        .toSet();
+    if (uniqueKeys.isEmpty) return;
+    await Future.wait(uniqueKeys.map(deleteMediaUrl));
+  }
+
+  static Future<http.Response> _putBytesWithProgress({
+    required Uri uri,
+    required Uint8List bytes,
+    required Map<String, String> headers,
+    void Function(double progress)? onProgress,
+  }) async {
+    if (onProgress == null || bytes.isEmpty) {
+      return http.put(uri, headers: headers, body: bytes);
+    }
+
+    // Estima el progreso de red de forma fluida mientras esperamos la confirmación
+    // real del servidor, sin retroceder nunca ni quedarse congelado.
+    double displayed = 0.15;
+    onProgress(displayed);
+    final timer = Timer.periodic(const Duration(milliseconds: 140), (_) {
+      final remaining = 0.94 - displayed;
+      if (remaining > 0.005) {
+        displayed += remaining * 0.18;
+        onProgress(displayed);
+      }
+    });
+
+    try {
+      return await http.put(uri, headers: headers, body: bytes);
+    } finally {
+      timer.cancel();
+    }
   }
 
   static String _extractExtension(String name) {

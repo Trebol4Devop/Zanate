@@ -89,6 +89,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     super.initState();
     _post = widget.initialPost;
     _commentAlias = widget.activeAlias;
+    ProfileService.profileRevision.addListener(_onProfileRevisionChanged);
     if (widget.initialComments != null) {
       _comments = List<PostComment>.from(widget.initialComments!);
       _flatComments = _flattenComments(_comments);
@@ -97,6 +98,30 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       _post = _post.copyWith(commentsCount: _countCommentsTree(_comments));
     } else {
       _loadFreshAlias();
+      _loadComments();
+    }
+  }
+
+  Future<void> _onProfileRevisionChanged() async {
+    try {
+      final profile = await LocalStorageService.getUserProfile();
+      if (!mounted) return;
+      setState(() {
+        if (profile.alias.trim().isNotEmpty) {
+          _commentAlias = profile.alias.trim();
+        }
+        if (_post.isMine) {
+          _post = _post.copyWith(
+            authorAlias: profile.alias.trim().isNotEmpty
+                ? profile.alias.trim()
+                : _post.authorAlias,
+            avatarColorIndex: profile.avatarColorIndex,
+            avatarIconIndex: profile.avatarIconIndex,
+          );
+        }
+      });
+    } catch (_) {}
+    if (mounted && widget.initialComments == null) {
       _loadComments();
     }
   }
@@ -125,6 +150,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   @override
   void dispose() {
+    ProfileService.profileRevision.removeListener(_onProfileRevisionChanged);
     _commentController.dispose();
     _commentFocusNode.dispose();
     super.dispose();
@@ -838,12 +864,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      PhosphorIcon(
-                                        PhosphorIconsRegular.quotes,
-                                        size: 16,
-                                        color: isDark
-                                            ? ZanateColors.zanateEyeYellow
-                                            : ZanateColors.zanateBlack,
+                                      UserAvatarCircle(
+                                        authorAlias: _post.quotedPost!.authorAlias,
+                                        authorHash: _post.quotedPost!.authorHash,
+                                        avatarColorIndex:
+                                            _post.quotedPost!.avatarColorIndex,
+                                        avatarIconIndex:
+                                            _post.quotedPost!.avatarIconIndex,
+                                        isMine: _post.quotedPost!.isMine,
+                                        size: 20,
+                                        iconSize: 11,
                                       ),
                                       const SizedBox(width: 6),
                                       Expanded(

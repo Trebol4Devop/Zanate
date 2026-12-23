@@ -135,7 +135,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text('El contenido debe tener al menos 10 caracteres.'),
+          find.text('Escribe una descripción.'),
           findsOneWidget,
         );
 
@@ -163,7 +163,7 @@ void main() {
           findsNothing,
         );
         expect(
-          find.text('El contenido debe tener al menos 10 caracteres.'),
+          find.text('Escribe una descripción.'),
           findsOneWidget,
         );
       },

@@ -8,6 +8,7 @@ import '../models/user_profile.dart';
 import '../models/whatsapp_group.dart';
 import 'cache_service.dart';
 import 'local_storage_service.dart';
+import 'storage_service.dart';
 import 'supabase_service.dart';
 
 class AliasException implements Exception {
@@ -18,6 +19,25 @@ class AliasException implements Exception {
 
   @override
   String toString() => message;
+}
+
+class ProfileSetupStatus {
+  final String? alias;
+  final int? avatarColorIndex;
+  final int? avatarIconIndex;
+
+  const ProfileSetupStatus({
+    this.alias,
+    this.avatarColorIndex,
+    this.avatarIconIndex,
+  });
+
+  bool get needsAlias => alias == null || alias!.trim().isEmpty;
+  bool get needsAvatar => avatarColorIndex == null || avatarIconIndex == null;
+
+  /// Solo muestra el onboarding cuando la cuenta es nueva y aún no tiene alias en DB.
+  /// Los perfiles ya creados no se interrumpen ni se modifican.
+  bool get needsSetup => needsAlias;
 }
 
 class ProfileService {
@@ -59,6 +79,104 @@ class ProfileService {
       debugPrint('Aviso best-effort cargando verificación en profile: $e');
     }
     return result;
+  }
+
+  /// Obtiene qué pasos de identidad inicial (alias / avatar) faltan en `profiles`.
+  /// Devuelve `null` si no hay sesión remota configurada o no se pudo consultar.
+  static Future<ProfileSetupStatus?> fetchProfileSetupStatus() async {
+    if (!SupabaseConfig.isConfigured || !SupabaseService.isAuthenticated) {
+      return null;
+    }
+    final uid = SupabaseService.currentUserId;
+    if (uid == null) return null;
+
+    try {
+      Map<String, dynamic>? res;
+      bool hasAvatarColumns = true;
+      try {
+        res = await SupabaseService.client
+            .from('profiles')
+            .select('alias, avatar_color_index, avatar_icon_index')
+            .eq('id', uid)
+            .maybeSingle();
+      } on PostgrestException catch (e) {
+        if (e.code == '42703') {
+          hasAvatarColumns = false;
+          res = await SupabaseService.client
+              .from('profiles')
+              .select('alias')
+              .eq('id', uid)
+              .maybeSingle();
+        } else {
+          rethrow;
+        }
+      }
+
+      final rawAlias = res?['alias']?.toString().trim();
+      final alias = (rawAlias != null && rawAlias.isNotEmpty) ? rawAlias : null;
+      final rawColor = res?['avatar_color_index'];
+      final rawIcon = res?['avatar_icon_index'];
+      final colorIdx = rawColor is int
+          ? rawColor
+          : int.tryParse(rawColor?.toString() ?? '');
+      final iconIdx = rawIcon is int
+          ? rawIcon
+          : int.tryParse(rawIcon?.toString() ?? '');
+
+      if (alias != null) {
+        await LocalStorageService.saveAlias(alias);
+      }
+      if (colorIdx != null && iconIdx != null) {
+        await LocalStorageService.saveAvatar(colorIdx, iconIdx);
+      }
+
+      return ProfileSetupStatus(
+        alias: alias,
+        avatarColorIndex: hasAvatarColumns ? colorIdx : 0,
+        avatarIconIndex: hasAvatarColumns ? iconIdx : 0,
+      );
+    } on PostgrestException catch (e) {
+      debugPrint(
+        'Aviso consultando estado de configuración inicial (${e.code}): ${e.message}',
+      );
+      return null;
+    } catch (e) {
+      debugPrint('Error consultando estado de configuración inicial: $e');
+      return null;
+    }
+  }
+
+  /// Guarda de forma persistente el avatar (color e ícono) del perfil actual.
+  static Future<void> saveProfileAvatar({
+    required int colorIndex,
+    required int iconIndex,
+  }) async {
+    if (SupabaseConfig.isConfigured && SupabaseService.isAuthenticated) {
+      final uid = SupabaseService.currentUserId;
+      if (uid != null) {
+        try {
+          await SupabaseService.client
+              .from('profiles')
+              .update({
+                'avatar_color_index': colorIndex,
+                'avatar_icon_index': iconIndex,
+              })
+              .eq('id', uid);
+        } on PostgrestException catch (e) {
+          if (e.code != '42703') {
+            debugPrint(
+              'Error guardando avatar en profiles (${e.code}): ${e.message}',
+            );
+            rethrow;
+          }
+        }
+      }
+    }
+
+    await LocalStorageService.saveAvatar(colorIndex, iconIndex);
+    await CacheService.invalidateAll('forum_posts');
+    await CacheService.invalidateAll('student_groups');
+    profileRevision.value++;
   }
 
   /// Obtiene el alias único guardado en la cuenta del usuario en `profiles`.
@@ -204,11 +322,10 @@ class ProfileService {
         } on PostgrestException catch (e) {
           if (e.code != '42703') {
             debugPrint(
-              'Aviso guardando avatar en profiles (${e.code}): ${e.message}',
+              'Error guardando avatar en profiles (${e.code}): ${e.message}',
             );
+            rethrow;
           }
-        } catch (e) {
-          debugPrint('Aviso guardando avatar en profiles: $e');
         }
       }
     }
@@ -455,15 +572,28 @@ class ProfileService {
     }
   }
 
-  /// Soft delete de post respetando retención legal.
+  /// Soft delete de post respetando retención legal y limpiando medios en R2.
   static Future<bool> deletePost(String postId) async {
     if (!SupabaseConfig.isConfigured) return true;
     try {
-      final check = await SupabaseService.client
-          .from('posts')
-          .select('is_legal_hold')
-          .eq('id', postId)
-          .maybeSingle();
+      Map<String, dynamic>? check;
+      try {
+        check = await SupabaseService.client
+            .from('posts')
+            .select('is_legal_hold, image_url, video_url')
+            .eq('id', postId)
+            .maybeSingle();
+      } on PostgrestException catch (e) {
+        if (e.code == '42703') {
+          check = await SupabaseService.client
+              .from('posts')
+              .select('is_legal_hold, image_url')
+              .eq('id', postId)
+              .maybeSingle();
+        } else {
+          rethrow;
+        }
+      }
 
       if (check != null && check['is_legal_hold'] == true) {
         debugPrint('Post $postId bajo retención legal; borrado rechazado.');
@@ -474,6 +604,10 @@ class ProfileService {
           .from('posts')
           .update({'deleted_at': DateTime.now().toUtc().toIso8601String()})
           .eq('id', postId);
+      await StorageService.deleteMediaUrls([
+        check?['image_url']?.toString(),
+        check?['video_url']?.toString(),
+      ]);
       await CacheService.invalidateAll('forum_posts');
       return true;
     } on PostgrestException catch (e) {
@@ -485,13 +619,13 @@ class ProfileService {
     }
   }
 
-  /// Soft delete de grupo estudiantil respetando retención legal.
+  /// Soft delete de grupo estudiantil respetando retención legal y limpiando medios en R2.
   static Future<bool> deleteGroup(String groupId) async {
     if (!SupabaseConfig.isConfigured) return true;
     try {
       final check = await SupabaseService.client
           .from('student_groups')
-          .select('is_legal_hold')
+          .select('is_legal_hold, image_url')
           .eq('id', groupId)
           .maybeSingle();
 
@@ -504,6 +638,7 @@ class ProfileService {
           .from('student_groups')
           .update({'deleted_at': DateTime.now().toUtc().toIso8601String()})
           .eq('id', groupId);
+      await StorageService.deleteMediaUrl(check?['image_url']?.toString());
       await CacheService.invalidateAll('student_groups');
       return true;
     } on PostgrestException catch (e) {
@@ -515,15 +650,28 @@ class ProfileService {
     }
   }
 
-  /// Soft delete de artículo de marketplace respetando retención legal.
+  /// Soft delete de artículo de marketplace respetando retención legal y limpiando medios en R2.
   static Future<bool> deleteMarketplaceItem(String itemId) async {
     if (!SupabaseConfig.isConfigured) return true;
     try {
-      final check = await SupabaseService.client
-          .from('marketplace_items')
-          .select('is_legal_hold')
-          .eq('id', itemId)
-          .maybeSingle();
+      Map<String, dynamic>? check;
+      try {
+        check = await SupabaseService.client
+            .from('marketplace_items')
+            .select('is_legal_hold, image_urls, video_url')
+            .eq('id', itemId)
+            .maybeSingle();
+      } on PostgrestException catch (e) {
+        if (e.code == '42703') {
+          check = await SupabaseService.client
+              .from('marketplace_items')
+              .select('is_legal_hold, image_urls')
+              .eq('id', itemId)
+              .maybeSingle();
+        } else {
+          rethrow;
+        }
+      }
 
       if (check != null && check['is_legal_hold'] == true) {
         debugPrint('Artículo $itemId bajo retención legal; borrado rechazado.');
@@ -534,6 +682,13 @@ class ProfileService {
           .from('marketplace_items')
           .update({'deleted_at': DateTime.now().toUtc().toIso8601String()})
           .eq('id', itemId);
+
+      final rawUrls = check?['image_urls'];
+      final mediaUrls = <String?>[
+        if (rawUrls is List) ...rawUrls.map((u) => u?.toString()),
+        check?['video_url']?.toString(),
+      ];
+      await StorageService.deleteMediaUrls(mediaUrls);
       return true;
     } on PostgrestException catch (e) {
       debugPrint('Error Postgrest al eliminar anuncio de marketplace: $e');
