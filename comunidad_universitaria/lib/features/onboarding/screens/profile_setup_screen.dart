@@ -481,9 +481,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 decoration: BoxDecoration(
                   color: AvatarPresets.colors[index],
                   shape: BoxShape.circle,
-                  border: selected
-                      ? Border.all(color: titleColor, width: 2.5)
-                      : null,
                 ),
                 child: selected
                     ? const Icon(

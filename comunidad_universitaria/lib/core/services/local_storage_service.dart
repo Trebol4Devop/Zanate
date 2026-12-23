@@ -3,6 +3,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_profile.dart';
 import 'supabase_service.dart';
 
+/// Solicitud SSO externa pendiente de completar tras regresar de OAuth.
+class PendingSsoRequest {
+  final String clientId;
+  final String? redirectUri;
+  final String state;
+
+  const PendingSsoRequest({
+    required this.clientId,
+    required this.redirectUri,
+    required this.state,
+  });
+}
+
 class LocalStorageService {
   static const String _keyAlias = 'usac_forum_alias';
   static const String _keyThemeMode = 'usac_theme_mode';
@@ -22,6 +35,11 @@ class LocalStorageService {
   static const String _keyCleanupDismissed = 'usac_cleanup_dismissed';
   static const String _keyGuestMode = 'usac_guest_mode';
   static const String _keyPendingAuthIntent = 'usac_pending_auth_intent';
+  static const String _keyPendingSsoClientId = 'usac_pending_sso_client_id';
+  static const String _keyPendingSsoRedirectUri =
+      'usac_pending_sso_redirect_uri';
+  static const String _keyPendingSsoState = 'usac_pending_sso_state';
+  static const String _keyPendingSsoSavedAtMs = 'usac_pending_sso_saved_at_ms';
 
   static Future<String?> getPendingAuthIntent() async {
     final prefs = await SharedPreferences.getInstance();
@@ -205,5 +223,69 @@ class LocalStorageService {
   static Future<void> dismissCleanupNotice() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyCleanupDismissed, true);
+  }
+
+  /// Guarda temporalmente los parámetros de una solicitud SSO externa antes
+  /// de redirigir a Google OAuth en Web.
+  static Future<void> savePendingSsoRequest({
+    required String clientId,
+    String? redirectUri,
+    required String state,
+    DateTime? now,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyPendingSsoClientId, clientId.trim());
+    final cleanRedirect = redirectUri?.trim() ?? '';
+    if (cleanRedirect.isNotEmpty) {
+      await prefs.setString(_keyPendingSsoRedirectUri, cleanRedirect);
+    } else {
+      await prefs.remove(_keyPendingSsoRedirectUri);
+    }
+    await prefs.setString(_keyPendingSsoState, state.trim());
+    await prefs.setInt(
+      _keyPendingSsoSavedAtMs,
+      (now ?? DateTime.now()).millisecondsSinceEpoch,
+    );
+  }
+
+  /// Lee y elimina una solicitud SSO pendiente si no ha expirado.
+  static Future<PendingSsoRequest?> consumePendingSsoRequest({
+    Duration ttl = const Duration(minutes: 10),
+    DateTime? now,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final clientId = prefs.getString(_keyPendingSsoClientId)?.trim() ?? '';
+    final redirectUri = prefs.getString(_keyPendingSsoRedirectUri)?.trim();
+    final state = prefs.getString(_keyPendingSsoState)?.trim() ?? '';
+    final savedAtMs = prefs.getInt(_keyPendingSsoSavedAtMs);
+
+    await clearPendingSsoRequest();
+
+    if (clientId.isEmpty || state.isEmpty || savedAtMs == null) {
+      return null;
+    }
+
+    final currentMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final elapsedMs = currentMs - savedAtMs;
+    if (elapsedMs < 0 || elapsedMs > ttl.inMilliseconds) {
+      return null;
+    }
+
+    return PendingSsoRequest(
+      clientId: clientId,
+      redirectUri: (redirectUri != null && redirectUri.isNotEmpty)
+          ? redirectUri
+          : null,
+      state: state,
+    );
+  }
+
+  /// Elimina cualquier solicitud SSO pendiente almacenada.
+  static Future<void> clearPendingSsoRequest() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyPendingSsoClientId);
+    await prefs.remove(_keyPendingSsoRedirectUri);
+    await prefs.remove(_keyPendingSsoState);
+    await prefs.remove(_keyPendingSsoSavedAtMs);
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:comunidad_universitaria/core/services/local_storage_service.dart';
 import 'package:comunidad_universitaria/features/sso/sso_security_validator.dart';
 import 'package:comunidad_universitaria/features/sso/sso_service.dart';
 import 'package:comunidad_universitaria/features/sso/screens/sso_authorize_screen.dart';
@@ -319,6 +321,81 @@ void main() {
     });
   });
 
+  group('SSO Security Validator - Client Registry & Pending Request', () {
+    test('Resuelve el cliente pemtree sin importar mayúsculas o espacios', () {
+      expect(SsoSecurityValidator.isValidClientId('pemtree'), isTrue);
+      expect(SsoSecurityValidator.isValidClientId('  PEMTREE '), isTrue);
+      expect(SsoSecurityValidator.isValidClientId('otro'), isFalse);
+      expect(SsoSecurityValidator.isValidClientId(null), isFalse);
+      expect(SsoSecurityValidator.resolveClient('pemtree')?.displayName, 'PEMTREE');
+    });
+
+    test('Exige redirect_uri obligatorio cuando allowEmptyDefault es false', () {
+      expect(
+        SsoSecurityValidator.isValidRedirectUri(
+          null,
+          clientId: 'pemtree',
+          allowEmptyDefault: false,
+        ),
+        isFalse,
+      );
+      expect(
+        SsoSecurityValidator.isValidRedirectUri(
+          '   ',
+          clientId: 'pemtree',
+          allowEmptyDefault: false,
+        ),
+        isFalse,
+      );
+      expect(
+        SsoSecurityValidator.isValidRedirectUri(
+          'https://pemtree.org/auth/callback',
+          clientId: 'pemtree',
+          allowEmptyDefault: false,
+        ),
+        isTrue,
+      );
+    });
+
+    test('LocalStorageService guarda, consume una sola vez y expira solicitud SSO pendiente', () async {
+      SharedPreferences.setMockInitialValues({});
+      final t0 = DateTime(2026, 12, 23, 12, 0);
+
+      await LocalStorageService.savePendingSsoRequest(
+        clientId: 'pemtree',
+        redirectUri: 'https://pemtree.app/auth/callback',
+        state: 'state_web_1',
+        now: t0,
+      );
+
+      final consumed = await LocalStorageService.consumePendingSsoRequest(
+        now: t0.add(const Duration(minutes: 2)),
+      );
+      expect(consumed, isNotNull);
+      expect(consumed!.clientId, 'pemtree');
+      expect(consumed.redirectUri, 'https://pemtree.app/auth/callback');
+      expect(consumed.state, 'state_web_1');
+
+      // Consumo único: segunda llamada debe retornar null
+      final secondAttempt = await LocalStorageService.consumePendingSsoRequest(
+        now: t0.add(const Duration(minutes: 3)),
+      );
+      expect(secondAttempt, isNull);
+
+      // Expiración por TTL
+      await LocalStorageService.savePendingSsoRequest(
+        clientId: 'pemtree',
+        redirectUri: 'https://pemtree.app/auth/callback',
+        state: 'state_expired',
+        now: t0,
+      );
+      final expired = await LocalStorageService.consumePendingSsoRequest(
+        now: t0.add(const Duration(minutes: 15)),
+      );
+      expect(expired, isNull);
+    });
+  });
+
   group('SsoAuthorizeScreen UI & Injection Tests', () {
     testWidgets('Muestra error de seguridad si el redirect_uri no está en whitelist', (tester) async {
       await tester.pumpWidget(
@@ -333,12 +410,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('URL de Redirección No Autorizada'), findsOneWidget);
+      expect(find.text('Enlace no autorizado'), findsOneWidget);
       expect(find.text('Conectar con PEMTREE'), findsNothing);
-      expect(find.text('Autorizar / Continuar'), findsNothing);
+      expect(find.text('Autorizar'), findsNothing);
     });
 
-    testWidgets('Muestra error si el client_id no es pemtree', (tester) async {
+    testWidgets('Muestra error si el client_id no es válido', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: SsoAuthorizeScreen(
@@ -351,7 +428,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Cliente SSO Desconocido'), findsOneWidget);
+      expect(find.text('Aplicación no reconocida'), findsOneWidget);
       expect(find.text('Conectar con PEMTREE'), findsNothing);
     });
 
@@ -369,7 +446,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Parámetro State Requerido'), findsOneWidget);
+      expect(find.text('Solicitud incompleta'), findsOneWidget);
       expect(find.text('Conectar con PEMTREE'), findsNothing);
 
       // Caso 2: state con solo espacios en blanco
@@ -385,11 +462,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Parámetro State Requerido'), findsOneWidget);
+      expect(find.text('Solicitud incompleta'), findsOneWidget);
       expect(find.text('Conectar con PEMTREE'), findsNothing);
     });
 
-    testWidgets('Renderiza pantalla de consentimiento con parámetros legítimos y SsoService inyectado', (tester) async {
+    testWidgets('Renderiza pantalla de consentimiento con permisos colapsables y SsoService inyectado', (tester) async {
       final fakeService = FakeSsoService(
         emailToReturn: 'test.alumno@ingenieria.usac.edu.gt',
       );
@@ -409,15 +486,53 @@ void main() {
 
       expect(find.text('Conectar con PEMTREE'), findsOneWidget);
       expect(
-        find.text('PEMTREE solicita autorización para consultar tu perfil de estudiante y permitirte calificar secciones.'),
+        find.text('Consulta tu perfil y te permite calificar secciones.'),
         findsOneWidget,
       );
       expect(find.text('test.alumno@ingenieria.usac.edu.gt'), findsOneWidget);
-      expect(find.text('Autorizar / Continuar'), findsOneWidget);
-      expect(find.text('Cancelar / Rechazar'), findsOneWidget);
+      expect(find.text('Autorizar'), findsOneWidget);
+      expect(find.text('Cancelar'), findsOneWidget);
+
+      // Permisos ocultos por defecto hasta tocar "Ver permisos"
+      expect(
+        find.text('Ver tu identificador y alias verificado'),
+        findsNothing,
+      );
+      await tester.tap(find.text('Ver permisos'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Ver tu identificador y alias verificado'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('Al pulsar Cancelar / Rechazar muestra estado de redirección', (tester) async {
+    testWidgets('Renderiza login en tema claro y oscuro cuando no está autenticado', (tester) async {
+      final fakeUnauthService = FakeSsoService(
+        configured: true,
+        authenticated: false,
+      );
+
+      for (final brightness in [Brightness.light, Brightness.dark]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: SsoAuthorizeScreen(
+              clientId: 'pemtree',
+              redirectUri: 'http://localhost:5173/auth/callback',
+              state: 'login_state',
+              activeAlias: 'Estudiante USAC #100',
+              ssoService: fakeUnauthService,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Inicia sesión para continuar'), findsOneWidget);
+        expect(find.text('Continuar con Google'), findsOneWidget);
+      }
+    });
+
+    testWidgets('Al pulsar Cancelar muestra estado de redirección', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: SsoAuthorizeScreen(
@@ -430,17 +545,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final cancelBtn = find.text('Cancelar / Rechazar');
+      final cancelBtn = find.text('Cancelar');
       expect(cancelBtn, findsOneWidget);
       await tester.tap(cancelBtn);
       await tester.pump();
 
       expect(find.text('Redirigiendo a PEMTREE...'), findsOneWidget);
-      expect(find.text('Conectando de forma segura con tu cuenta de estudiante...'), findsOneWidget);
-      expect(find.text('Si no eres redirigido automáticamente, haz clic aquí'), findsOneWidget);
+      expect(find.text('Abrir manualmente'), findsOneWidget);
     });
 
-    testWidgets('Al pulsar Autorizar / Continuar invoca SsoService inyectado e inicia redirección', (tester) async {
+    testWidgets('Al pulsar Autorizar invoca SsoService inyectado e inicia redirección', (tester) async {
       final fakeService = FakeSsoService(
         sessionToReturn: const SsoSessionData(
           accessToken: 'fake_access_token_123',
@@ -462,15 +576,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final authBtn = find.text('Autorizar / Continuar');
+      final authBtn = find.text('Autorizar');
       expect(authBtn, findsOneWidget);
       await tester.tap(authBtn);
       await tester.pump();
 
       expect(fakeService.getCurrentSessionCalled, isTrue);
       expect(find.text('Redirigiendo a PEMTREE...'), findsOneWidget);
-      expect(find.text('Conectando de forma segura con tu cuenta de estudiante...'), findsOneWidget);
-      expect(find.text('Si no eres redirigido automáticamente, haz clic aquí'), findsOneWidget);
+      expect(find.text('Abrir manualmente'), findsOneWidget);
     });
   });
 }

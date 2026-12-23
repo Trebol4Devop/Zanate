@@ -11,7 +11,7 @@ void main() {
     testWidgets('Muestra pantalla SSO con parámetros válidos de PEMTREE', (tester) async {
       await launchApp(
         tester,
-        initialRoute: '/auth/authorize?client_id=pemtree&redirect_uri=https://pemtree.org/callback&state=state_123',
+        initialRoute: '/auth/authorize?client_id=pemtree&redirect_uri=https://pemtree.org/auth/callback&state=state_123',
         surfaceSize: const Size(400, 800),
       );
 
@@ -19,21 +19,21 @@ void main() {
       expect(find.byType(SsoAuthorizeScreen), findsOneWidget);
 
       // Verificación de textos y controles clave
-      expect(find.text('Cancelar / Rechazar'), findsOneWidget);
-      expect(find.text('Autorizar / Continuar'), findsOneWidget);
+      expect(find.text('Cancelar'), findsOneWidget);
+      expect(find.text('Autorizar'), findsOneWidget);
     });
 
     testWidgets('Flujo de rechazo / cancelación SSO emite redirección con error access_denied', (tester) async {
       await launchApp(
         tester,
-        initialRoute: '/auth/authorize?client_id=pemtree&redirect_uri=https://pemtree.org/callback&state=state_cancel',
+        initialRoute: '/auth/authorize?client_id=pemtree&redirect_uri=https://pemtree.org/auth/callback&state=state_cancel',
         surfaceSize: const Size(400, 800),
       );
 
       expect(find.byType(SsoAuthorizeScreen), findsOneWidget);
 
-      // Click en Cancelar / Rechazar
-      final rejectButton = find.text('Cancelar / Rechazar');
+      // Click en Cancelar
+      final rejectButton = find.text('Cancelar');
       expect(rejectButton, findsOneWidget);
       await tester.tap(rejectButton);
       // La pantalla entra en estado "redirigiendo" con un spinner indefinido:
@@ -49,14 +49,14 @@ void main() {
     testWidgets('Flujo de autorización exitosa SSO genera tokens de sesión y redirige', (tester) async {
       await launchApp(
         tester,
-        initialRoute: '/auth/authorize?client_id=pemtree&redirect_uri=https://pemtree.org/callback&state=state_ok',
+        initialRoute: '/auth/authorize?client_id=pemtree&redirect_uri=https://pemtree.org/auth/callback&state=state_ok',
         surfaceSize: const Size(400, 800),
       );
 
       expect(find.byType(SsoAuthorizeScreen), findsOneWidget);
 
-      // Click en Autorizar / Continuar
-      final authorizeButton = find.text('Autorizar / Continuar');
+      // Click en Autorizar
+      final authorizeButton = find.text('Autorizar');
       expect(authorizeButton, findsOneWidget);
       await tester.tap(authorizeButton);
       // Igual que en el rechazo: el spinner de redirección es infinito.

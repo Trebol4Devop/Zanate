@@ -305,7 +305,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Recortar imagen'), findsOneWidget);
-      await tester.tap(find.text('Aplicar recorte'));
+      await tester.tap(find.text('Aplicar'));
       await tester.pumpAndSettle();
 
       expect(result, isNotNull);

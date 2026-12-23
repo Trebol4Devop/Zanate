@@ -448,13 +448,8 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
             color: accentColor,
           ),
         ),
-        const SizedBox(height: 8),
-        Align(
-          alignment: showLogoBadge ? Alignment.center : Alignment.centerLeft,
-          child: const ZanateAccentBar(),
-        ),
         if (subtitleText.isNotEmpty) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             subtitleText,
             textAlign: showLogoBadge ? TextAlign.center : TextAlign.start,
@@ -476,11 +471,6 @@ class _AuthGatewayScreenState extends State<AuthGatewayScreen>
                   ? const Color(0xFF3F1616)
                   : const Color(0xFFFEF2F2),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0xFF991B1B)
-                    : const Color(0xFFFCA5A5),
-              ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

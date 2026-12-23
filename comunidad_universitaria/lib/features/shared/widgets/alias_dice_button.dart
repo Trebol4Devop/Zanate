@@ -36,10 +36,6 @@ class AliasDiceButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: ZanateColors.border(isDark),
-          width: 1.0,
-        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

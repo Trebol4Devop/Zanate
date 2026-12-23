@@ -179,9 +179,8 @@ class GroupsScreenState extends State<GroupsScreen> {
       _votingGroupIds.remove(group.id);
       AuthModal.show(
         context,
-        title: 'Inicia sesión para votar',
-        subtitle:
-            'Para apoyar un enlace de grupo necesitas autenticar tu cuenta.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleToggleUpvote(group),
       );
       return;
@@ -232,9 +231,8 @@ class GroupsScreenState extends State<GroupsScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia sesión para reportar',
-        subtitle:
-            'Para enviar un reporte sobre un grupo necesitas iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleReportGroup(group, reason),
       );
       return;
@@ -249,9 +247,7 @@ class GroupsScreenState extends State<GroupsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          submitted
-              ? 'Gracias. Hemos recibido tu reporte sobre el enlace.'
-              : 'No se pudo enviar el reporte. Inténtalo de nuevo.',
+          submitted ? 'Reporte enviado' : 'No se pudo enviar el reporte.',
         ),
       ),
     );
@@ -266,7 +262,7 @@ class GroupsScreenState extends State<GroupsScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Grupo eliminado.'),
+          content: Text('Grupo eliminado'),
           backgroundColor: ZanateColors.zanateBlack,
         ),
       );
@@ -311,7 +307,7 @@ class GroupsScreenState extends State<GroupsScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Enlace del grupo copiado al portapapeles'),
+            content: Text('Enlace copiado'),
             backgroundColor: ZanateColors.zanateBlack,
           ),
         );
@@ -321,7 +317,7 @@ class GroupsScreenState extends State<GroupsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Enlace del grupo copiado al portapapeles'),
+          content: Text('Enlace copiado'),
           backgroundColor: ZanateColors.zanateBlack,
         ),
       );
@@ -343,9 +339,8 @@ class GroupsScreenState extends State<GroupsScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Compartir',
-        subtitle:
-            'Para compartir enlaces de grupos estudiantiles, debes iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () {
           _showCreateGroupDialog();
         },
@@ -437,7 +432,7 @@ class GroupsScreenState extends State<GroupsScreen> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Filtrar por Facultad',
+                          'Facultad',
                           style: GoogleFonts.outfit(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
@@ -527,7 +522,7 @@ class GroupsScreenState extends State<GroupsScreen> {
                           ),
                         ),
                         child: const Text(
-                          'Aplicar Filtro',
+                          'Aplicar',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -630,7 +625,7 @@ class GroupsScreenState extends State<GroupsScreen> {
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 filled: false,
-                hintText: 'Buscar cursos, secciones o palabras clave...',
+                hintText: 'Buscar grupos...',
                 hintStyle: TextStyle(
                   fontSize: 13,
                   color: ZanateColors.textMuted(isDark),
@@ -818,9 +813,8 @@ class GroupsScreenState extends State<GroupsScreen> {
     if (_groups.isEmpty) {
       final empty = const EmptyStateWidget(
         icon: PhosphorIconsRegular.usersThree,
-        title: 'No se encontraron grupos para este filtro',
-        description:
-            'Prueba ajustando tus preferencias o usa el botón + superior para compartir un enlace con tus compañeros.',
+        title: 'Sin grupos',
+        description: 'Ajusta el filtro o agrega un grupo con +.',
       );
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -897,7 +891,6 @@ class GroupsScreenState extends State<GroupsScreen> {
   Widget _buildDesktopSidebar(bool isDark) {
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
-    final borderColor = ZanateColors.border(isDark);
 
     if (_isDesktopSidebarCollapsed) {
       return Container(
@@ -988,7 +981,7 @@ class GroupsScreenState extends State<GroupsScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Búsqueda y filtros',
+                        'Filtros',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
@@ -1031,9 +1024,6 @@ class GroupsScreenState extends State<GroupsScreen> {
                           ? ZanateColors.zanateEyeYellow
                           : ZanateColors.pill(isDark),
                       borderRadius: BorderRadius.circular(12),
-                      border: _hasActivePreferences
-                          ? null
-                          : Border.all(color: borderColor, width: 1),
                     ),
                     child: Row(
                       children: [
@@ -1276,7 +1266,7 @@ class GroupsScreenState extends State<GroupsScreen> {
     final isDesktop = Responsive.isDesktop(context);
     final titleText = widget.activeChannelName != null
         ? '#${widget.activeChannelName}'
-        : 'Grupos de Estudio';
+        : 'Grupos';
 
     if (isDesktop) {
       return Scaffold(

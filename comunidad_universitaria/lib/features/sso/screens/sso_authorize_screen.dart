@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -9,6 +10,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/supabase_service.dart';
+import '../../navigation/app_router.dart';
+import '../../shared/widgets/user_avatar_circle.dart';
 import '../../shared/widgets/zanate_ui.dart';
 import '../sso_security_validator.dart';
 import '../sso_service.dart';
@@ -40,18 +43,24 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
   bool _isRedirecting = false;
   bool _waitingForGoogle = false;
   bool _googleAuthCompleted = false;
+  bool _showPermissions = false;
   StreamSubscription<AuthState>? _googleAuthSubscription;
   String? _redirectingUrl;
   String? _authErrorMessage;
   String? _infoMessage;
 
   String _currentAlias = '';
+  int _avatarColorIndex = 0;
+  int _avatarIconIndex = 0;
 
   @override
   void initState() {
     super.initState();
     _currentAlias = widget.activeAlias;
-    _loadUserAlias();
+    _loadUserProfile();
+    if (_isAuthenticated) {
+      unawaited(LocalStorageService.clearPendingSsoRequest());
+    }
   }
 
   @override
@@ -60,27 +69,31 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
     super.dispose();
   }
 
-  Future<void> _loadUserAlias() async {
+  Future<void> _loadUserProfile() async {
     final profile = await LocalStorageService.getUserProfile();
-    if (mounted && profile.alias.isNotEmpty) {
-      setState(() {
+    if (!mounted) return;
+    setState(() {
+      if (profile.alias.isNotEmpty) {
         _currentAlias = profile.alias;
-      });
-    }
+      }
+      _avatarColorIndex = profile.avatarColorIndex;
+      _avatarIconIndex = profile.avatarIconIndex;
+    });
   }
 
   SsoService get _ssoService => widget.ssoService ?? const SupabaseSsoService();
 
-  bool get _isClientValid {
-    final client = widget.clientId?.trim().toLowerCase();
-    return client == 'pemtree';
-  }
+  SsoClientConfig? get _clientConfig =>
+      SsoSecurityValidator.resolveClient(widget.clientId);
+
+  bool get _isClientValid => _clientConfig != null;
 
   bool get _isRedirectUriValid {
-    if (widget.redirectUri == null || widget.redirectUri!.trim().isEmpty) {
-      return true; // En desarrollo local sin parámetro explícito, usa el local por defecto
-    }
-    return SsoSecurityValidator.isValidRedirectUri(widget.redirectUri);
+    return SsoSecurityValidator.isValidRedirectUri(
+      widget.redirectUri,
+      clientId: _clientConfig?.clientId,
+      allowEmptyDefault: kDebugMode,
+    );
   }
 
   bool get _isStateValid {
@@ -112,7 +125,8 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
       _isLoading = false;
       _waitingForGoogle = false;
     });
-    _loadUserAlias();
+    unawaited(LocalStorageService.clearPendingSsoRequest());
+    _loadUserProfile();
   }
 
   Future<void> _handleGoogleSignIn() async {
@@ -129,6 +143,13 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
         .listen(_handleGoogleAuthState);
 
     try {
+      if (_isClientValid && _isRedirectUriValid && _isStateValid) {
+        await LocalStorageService.savePendingSsoRequest(
+          clientId: _clientConfig!.clientId,
+          redirectUri: widget.redirectUri?.trim(),
+          state: widget.state!.trim(),
+        );
+      }
       final currentUrl = SupabaseService.oauthRedirectUrl;
       final launched = await SupabaseService.signInWithGoogle(
         redirectTo: currentUrl,
@@ -149,26 +170,29 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
         setState(() {
           _isLoading = false;
           _waitingForGoogle = false;
-          _authErrorMessage = 'Error al conectar con Google: $e';
+          _authErrorMessage = 'Error al conectar con Google.';
         });
       }
     }
   }
 
   String get _effectiveRedirectUri {
+    final fallback =
+        _clientConfig?.defaultLocalRedirectUri ??
+        SsoSecurityValidator.defaultLocalRedirectUri;
     final raw = widget.redirectUri?.trim();
     if (raw == null || raw.isEmpty) {
-      return SsoSecurityValidator.defaultLocalRedirectUri;
+      return fallback;
     }
 
-    // Si estamos en entorno web local (localhost) y el redirect_uri enviado apunta a Netlify/nube de PEMTREE,
-    // garantizamos redirigir al PEMTREE local http://localhost:5173/auth/callback
+    // Si estamos en entorno web local (localhost) y el redirect_uri enviado apunta a producción,
+    // garantizamos redirigir al cliente local.
     final isLocalWeb =
         kIsWeb &&
         (Uri.base.host == 'localhost' || Uri.base.host == '127.0.0.1');
     if (isLocalWeb &&
         (raw.contains('netlify.app') || raw.contains('pemtree.'))) {
-      return SsoSecurityValidator.defaultLocalRedirectUri;
+      return fallback;
     }
 
     return raw;
@@ -178,6 +202,7 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
     setState(() {
       _isLoading = true;
     });
+    unawaited(LocalStorageService.clearPendingSsoRequest());
 
     String accessToken = '';
     String refreshToken = '';
@@ -244,6 +269,7 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
     setState(() {
       _isLoading = true;
     });
+    unawaited(LocalStorageService.clearPendingSsoRequest());
 
     final targetUrl = SsoSecurityValidator.buildCancelRedirectUrl(
       redirectUri: _effectiveRedirectUri,
@@ -284,12 +310,14 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
 
     return Scaffold(
       backgroundColor: ZanateColors.bg(isDark),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: _buildBody(theme, isDark),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: _buildBody(theme, isDark),
+            ),
           ),
         ),
       ),
@@ -297,56 +325,44 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
   }
 
   Widget _buildBody(ThemeData theme, bool isDark) {
-    // 1. Check Redirect URI security whitelist
-    if (!_isRedirectUriValid) {
-      return _buildSecurityErrorCard(
-        theme: theme,
-        isDark: isDark,
-        title: 'URL de Redirección No Autorizada',
-        description:
-            'La dirección de retorno solicitada no pertenece a la lista de orígenes permitidos por Zanate para PEMTREE.',
-        recommendation:
-            'En desarrollo local utiliza exactamente http://localhost:5173/auth/callback',
-      );
-    }
-
-    // 2. Check Client ID validity
     if (!_isClientValid) {
       return _buildSecurityErrorCard(
         theme: theme,
         isDark: isDark,
-        title: 'Cliente SSO Desconocido',
+        title: 'Aplicación no reconocida',
         description:
-            'El parámetro client_id "${widget.clientId ?? 'no especificado'}" no está registrado en el servicio de autorización centralizada.',
-        recommendation:
-            'Verifica que la aplicación cliente envíe client_id=pemtree.',
+            'Esta aplicación no tiene permiso para conectarse con Zanate.',
       );
     }
 
-    // 3. Check State parameter (CSRF protection)
+    if (!_isRedirectUriValid) {
+      return _buildSecurityErrorCard(
+        theme: theme,
+        isDark: isDark,
+        title: 'Enlace no autorizado',
+        description:
+            'La dirección de retorno no está autorizada para esta aplicación.',
+      );
+    }
+
     if (!_isStateValid) {
       return _buildSecurityErrorCard(
         theme: theme,
         isDark: isDark,
-        title: 'Parámetro State Requerido',
+        title: 'Solicitud incompleta',
         description:
-            'La solicitud no incluye un parámetro "state" válido. Este parámetro es obligatorio para proteger tu sesión contra ataques de falsificación de solicitudes entre sitios (CSRF).',
-        recommendation:
-            'Asegúrate de que la aplicación cliente envíe un parámetro state criptográficamente aleatorio y no vacío.',
+            'Falta información necesaria para validar esta conexión.',
       );
     }
 
-    // 4. If redirecting in progress
     if (_isRedirecting) {
       return _buildRedirectingCard(theme, isDark);
     }
 
-    // 5. If user not authenticated, show login form first
     if (!_isAuthenticated) {
       return _buildLoginCard(theme, isDark);
     }
 
-    // 6. Consent Screen
     return _buildConsentCard(theme, isDark);
   }
 
@@ -355,13 +371,11 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
     required bool isDark,
     required String title,
     required String description,
-    required String recommendation,
   }) {
-    final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
 
     return Container(
-      padding: const EdgeInsets.all(28),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(20),
@@ -369,8 +383,8 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
             ? null
             : [
                 BoxShadow(
-                  color: Colors.red.withValues(alpha: 0.08),
-                  blurRadius: 20,
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 18,
                   offset: const Offset(0, 8),
                 ),
               ],
@@ -380,76 +394,45 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: isDark
-                  ? Colors.red.shade900.withValues(alpha: 0.28)
+                  ? Colors.red.shade900.withValues(alpha: 0.25)
                   : Colors.red.shade50,
               shape: BoxShape.circle,
             ),
             child: Icon(
               PhosphorIconsFill.shieldWarning,
-              size: 46,
+              size: 36,
               color: isDark ? Colors.red.shade300 : Colors.red.shade700,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Text(
             title,
             textAlign: TextAlign.center,
             style: GoogleFonts.outfit(
               fontWeight: FontWeight.w800,
-              fontSize: 20,
+              fontSize: 19,
               color: isDark ? Colors.red.shade300 : Colors.red.shade700,
             ),
           ),
           const SizedBox(height: 8),
-          ZanateAccentBar(color: Colors.red.shade500),
-          const SizedBox(height: 14),
           Text(
             description,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
-              height: 1.45,
+              height: 1.4,
               color: textSecondary,
             ),
           ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: ZanateColors.surface(isDark),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  PhosphorIconsRegular.shieldCheck,
-                  size: 18,
-                  color: textPrimary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    recommendation,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      height: 1.4,
-                      color: textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: ZanateColors.ctaBg(isDark),
               foregroundColor: ZanateColors.ctaFg(isDark),
               elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -459,9 +442,16 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
               'Ir a Zanate',
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
-            onPressed: () => Navigator.of(
-              context,
-            ).pushNamedAndRemoveUntil('/', (_) => false),
+            onPressed: () {
+              final router = GoRouter.maybeOf(context);
+              if (router != null) {
+                router.go(AppRoutes.foro);
+              } else {
+                Navigator.of(
+                  context,
+                ).pushNamedAndRemoveUntil('/', (_) => false);
+              }
+            },
           ),
         ],
       ),
@@ -469,6 +459,7 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
   }
 
   Widget _buildConsentCard(ThemeData theme, bool isDark) {
+    final client = _clientConfig!;
     final userEmail = _ssoService.currentUserEmail ??
         SupabaseService.currentUser?.email ??
         'usuario@estudiante.usac.edu.gt';
@@ -489,8 +480,8 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
             : [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
                 ),
               ],
       ),
@@ -498,11 +489,9 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top Connected Badges
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Zanate Icon
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
@@ -512,65 +501,50 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
                 child: const Icon(
                   PhosphorIconsBold.bird,
                   color: ZanateColors.zanateEyeYellow,
-                  size: 22,
+                  size: 20,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
               Icon(
                 PhosphorIconsRegular.arrowsLeftRight,
-                size: 20,
+                size: 18,
                 color: textMuted,
               ),
-              const SizedBox(width: 14),
-              // PEMTREE Icon
+              const SizedBox(width: 12),
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF059669), Color(0xFF10B981)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: ZanateColors.surface(isDark),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
+                child: Icon(
                   PhosphorIconsBold.tree,
-                  color: Colors.white,
-                  size: 22,
+                  color: textPrimary,
+                  size: 20,
                 ),
               ),
             ],
           ),
-
           const SizedBox(height: 14),
-
-          // Title
           Text(
-            'Conectar con PEMTREE',
+            'Conectar con ${client.displayName}',
             textAlign: TextAlign.center,
             style: GoogleFonts.outfit(
               fontWeight: FontWeight.w800,
-              fontSize: 21,
+              fontSize: 20,
               color: textPrimary,
             ),
           ),
           const SizedBox(height: 6),
-          const Center(child: ZanateAccentBar()),
-          const SizedBox(height: 8),
-
-          // Friendly message required
           Text(
-            'PEMTREE solicita autorización para consultar tu perfil de estudiante y permitirte calificar secciones.',
+            client.description,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               height: 1.4,
               color: textSecondary,
             ),
           ),
-
           const SizedBox(height: 14),
-
-          // User Active Identity Card
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -579,20 +553,14 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
             ),
             child: Row(
               children: [
-                CircleAvatar(
-                    radius: 19,
-                    backgroundColor: ZanateColors.zanateBlack,
-                    child: Text(
-                      userAlias.isNotEmpty
-                          ? userAlias.characters.first.toUpperCase()
-                          : 'U',
-                      style: const TextStyle(
-                        color: ZanateColors.zanateEyeYellow,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
+                UserAvatarCircle(
+                  authorAlias: userAlias,
+                  avatarColorIndex: _avatarColorIndex,
+                  avatarIconIndex: _avatarIconIndex,
+                  isMine: true,
+                  size: 38,
+                  iconSize: 19,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -631,12 +599,8 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
               ],
             ),
           ),
-
-          const SizedBox(height: 12),
-
-          // Permissions summary list
+          const SizedBox(height: 10),
           Container(
-            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: ZanateColors.surface(isDark),
               borderRadius: BorderRadius.circular(14),
@@ -644,49 +608,72 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Permisos que concederás a PEMTREE:',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: textPrimary,
+                InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => setState(() {
+                    _showPermissions = !_showPermissions;
+                  }),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Ver permisos',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: textPrimary,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          _showPermissions
+                              ? PhosphorIconsRegular.caretUp
+                              : PhosphorIconsRegular.caretDown,
+                          size: 16,
+                          color: textMuted,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                _buildPermissionRow(
-                  PhosphorIconsRegular.userCircle,
-                  'Ver tu identificador y alias estudiantil verificado',
-                  isDark: isDark,
-                ),
-                const SizedBox(height: 6),
-                _buildPermissionRow(
-                  PhosphorIconsRegular.chatTeardropText,
-                  'Emitir votos y evaluaciones de catedráticos y secciones',
-                  isDark: isDark,
-                ),
-                const SizedBox(height: 6),
-                _buildPermissionRow(
-                  PhosphorIconsRegular.lockSimple,
-                  'Inicio de sesión seguro para la plataforma',
-                  isDark: isDark,
-                ),
+                if (_showPermissions)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (int i = 0; i < client.permissions.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 6),
+                          _buildPermissionRow(
+                            i == 0
+                                ? PhosphorIconsRegular.userCircle
+                                : i == 1
+                                    ? PhosphorIconsRegular.chatTeardropText
+                                    : PhosphorIconsRegular.lockSimple,
+                            client.permissions[i],
+                            isDark: isDark,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
-
           const SizedBox(height: 16),
-
-          // Action Buttons
           Row(
             children: [
-              // Reject / Cancel
               Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: isDark
-                        ? const Color(0xFFF87171)
-                        : const Color(0xFFDC2626),
-                    side: const BorderSide(color: Color(0xFFF87171)),
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: ZanateColors.surface(isDark),
+                    foregroundColor: textPrimary,
+                    elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -694,13 +681,12 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
                   ),
                   onPressed: _isLoading ? null : _handleCancel,
                   child: const Text(
-                    'Cancelar / Rechazar',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    'Cancelar',
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
-              // Authorize / Continue
+              const SizedBox(width: 12),
               Expanded(
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
@@ -723,25 +709,10 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
                           ),
                         )
                       : const Text(
-                          'Autorizar / Continuar',
+                          'Autorizar',
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                 ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // Security Notice Footer
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(PhosphorIconsRegular.lockSimple, size: 13, color: textMuted),
-              const SizedBox(width: 5),
-              Text(
-                'Conexión segura y autenticación protegida',
-                style: TextStyle(fontSize: 10.5, color: textMuted),
               ),
             ],
           ),
@@ -770,7 +741,7 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               height: 1.35,
               color: ZanateColors.textSecondary(isDark),
             ),
@@ -781,12 +752,12 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
   }
 
   Widget _buildLoginCard(ThemeData theme, bool isDark) {
+    final client = _clientConfig!;
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textSecondary = ZanateColors.textSecondary(isDark);
-    final textMuted = ZanateColors.textMuted(isDark);
 
     return Container(
-      padding: const EdgeInsets.all(28),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(20),
@@ -795,8 +766,8 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
             : [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
                 ),
               ],
       ),
@@ -804,52 +775,20 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  PhosphorIconsFill.lockKey,
-                  color: isDark
-                      ? ZanateColors.zanateEyeYellow
-                      : ZanateColors.zanateBlack,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'Zanate SSO',
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 17,
-                  color: textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
           Text(
-            'Inicia Sesión para Conectar con PEMTREE',
+            'Inicia sesión para continuar',
             textAlign: TextAlign.center,
             style: GoogleFonts.outfit(
               fontWeight: FontWeight.w800,
-              fontSize: 19,
+              fontSize: 20,
               color: textPrimary,
             ),
           ),
-          const SizedBox(height: 8),
-          const Center(child: ZanateAccentBar()),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Text(
-            'Ingresa con tu cuenta de Zanate para otorgar acceso a la aplicación cliente.',
+            'Conecta tu cuenta con ${client.displayName}.',
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              fontSize: 12.5,
+            style: theme.textTheme.bodyMedium?.copyWith(
               color: textSecondary,
             ),
           ),
@@ -863,11 +802,6 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
                     ? const Color(0xFF7F1D1D).withValues(alpha: 0.35)
                     : const Color(0xFFFEE2E2),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isDark
-                      ? const Color(0xFFF87171).withValues(alpha: 0.45)
-                      : const Color(0xFFFCA5A5),
-                ),
               ),
               child: Text(
                 _authErrorMessage!,
@@ -890,9 +824,6 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
                   alpha: isDark ? 0.16 : 0.18,
                 ),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.5),
-                ),
               ),
               child: Text(
                 _infoMessage!,
@@ -906,11 +837,11 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
             const SizedBox(height: 14),
           ],
 
-          // Google Sign In
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: ZanateColors.ctaBg(isDark),
-              foregroundColor: ZanateColors.ctaFg(isDark),
+              backgroundColor:
+                  isDark ? ZanateColors.surface(isDark) : Colors.white,
+              foregroundColor: textPrimary,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
@@ -923,15 +854,15 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: ZanateColors.ctaFg(isDark),
+                      color: textPrimary,
                     ),
                   )
                 : const ZanateGoogleIcon(size: 20),
             label: Text(
               _isLoading ? 'Conectando...' : 'Continuar con Google',
               style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
               ),
             ),
             onPressed: (_isLoading || _waitingForGoogle)
@@ -941,29 +872,23 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
           if (_waitingForGoogle) ...[
             const SizedBox(height: 10),
             Text(
-              'Completa el acceso en Google y regresa a Zanate.',
+              'Completa el acceso en Google y regresa aquí.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: textSecondary),
             ),
           ],
-
-          const SizedBox(height: 16),
-          Text(
-            'El acceso se realiza de forma segura mediante tu cuenta de Google.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11, color: textMuted),
-          ),
         ],
       ),
     );
   }
 
   Widget _buildRedirectingCard(ThemeData theme, bool isDark) {
+    final client = _clientConfig;
+    final clientName = client?.displayName ?? 'la aplicación';
     final textPrimary = ZanateColors.textPrimary(isDark);
-    final textSecondary = ZanateColors.textSecondary(isDark);
 
     return Container(
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(20),
@@ -972,16 +897,16 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 48,
-            height: 48,
+            width: 44,
+            height: 44,
             child: CircularProgressIndicator(
               strokeWidth: 3,
               color: ZanateColors.focusBorder(isDark),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           Text(
-            'Redirigiendo a PEMTREE...',
+            'Redirigiendo a $clientName...',
             textAlign: TextAlign.center,
             style: GoogleFonts.outfit(
               fontWeight: FontWeight.w700,
@@ -989,14 +914,8 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
               color: textPrimary,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Conectando de forma segura con tu cuenta de estudiante...',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(color: textSecondary),
-          ),
           if (_redirectingUrl != null) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             TextButton(
               style: TextButton.styleFrom(
                 foregroundColor: isDark
@@ -1004,9 +923,7 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
                     : ZanateColors.zanateBlack,
               ),
               onPressed: () => _performRedirect(_redirectingUrl!),
-              child: const Text(
-                'Si no eres redirigido automáticamente, haz clic aquí',
-              ),
+              child: const Text('Abrir manualmente'),
             ),
           ],
         ],
