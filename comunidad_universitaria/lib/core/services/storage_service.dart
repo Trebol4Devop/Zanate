@@ -250,12 +250,39 @@ class StorageService {
 
     try {
       final rawBytes = preloadedBytes ?? await file.readAsBytes();
-      final _CompressedImageResult compressed;
-      if (kIsWeb || rawBytes.length < 256 * 1024) {
-        compressed = _compressImageIsolate(rawBytes);
-      } else {
-        compressed = await compute(_compressImageIsolate, rawBytes);
+      if (rawBytes.length > maxRawImageBytes) {
+        throw const StorageUploadException(
+          'La imagen supera el tamaño máximo permitido de 10 MB.',
+        );
       }
+
+      _CompressedImageResult? webResult;
+      if (kIsWeb) {
+        final webCompressed = await compressImageOnWeb(
+          rawBytes,
+          maxDimension: maxImageDimension,
+          quality: jpegQuality / 100.0,
+          maxOutputBytes: maxCompressedImageBytes,
+        );
+        if (webCompressed != null && webCompressed.isNotEmpty) {
+          webResult = _CompressedImageResult(
+            bytes: webCompressed,
+            reencodedAsJpeg: true,
+          );
+        }
+      }
+
+      final _CompressedImageResult compressed =
+          webResult ??
+          ((kIsWeb || rawBytes.length < 256 * 1024)
+              ? _compressImageIsolate(rawBytes)
+              : await compute(_compressImageIsolate, rawBytes));
+
+      debugPrint(
+        '[UploadImage] ${file.name}: '
+        '${(rawBytes.length / 1024).toStringAsFixed(0)} KB -> '
+        '${(compressed.bytes.length / 1024).toStringAsFixed(0)} KB',
+      );
 
       final originalExt = _extractExtension(file.name);
       final userId = SupabaseService.currentUserId ?? 'anon';
@@ -485,6 +512,42 @@ class StorageService {
         } finally {
           subscription?.unsubscribe();
           unawaited(VideoCompress.deleteAllCache());
+        }
+      } else if (kIsWeb && originalLength > minBytesToCompress) {
+        onProgress?.call(0.04);
+        uploadProgressStart = 0.50;
+        final rawBytes = await file.readAsBytes();
+        final webResult = await compressVideoOnWeb(
+          rawBytes,
+          videoBitrate: 1100000,
+          maxMinor: 540,
+          frameRate: 24,
+          onProgress: onProgress == null
+              ? null
+              : (p) => onProgress(0.04 + p * 0.46),
+        );
+        if (webResult != null &&
+            webResult.bytes.isNotEmpty &&
+            webResult.bytes.length < originalLength) {
+          compressedBytes = webResult.bytes;
+          uploadSizeBytes = webResult.bytes.length;
+          uploadExt = webResult.ext;
+          final dotIdx = uploadName.lastIndexOf('.');
+          final base =
+              dotIdx > 0 ? uploadName.substring(0, dotIdx) : uploadName;
+          uploadName = '$base.${webResult.ext}';
+          debugPrint(
+            '[UploadVideo] Web compresión OK (${webResult.elapsedMs} ms, ${webResult.ext}): '
+            '${(originalLength / (1024 * 1024)).toStringAsFixed(2)} MB -> '
+            '${(webResult.bytes.length / (1024 * 1024)).toStringAsFixed(2)} MB',
+          );
+        } else {
+          compressedBytes = rawBytes;
+          uploadProgressStart = 0.08;
+          debugPrint(
+            '[UploadVideo] Web sin compresión (compacto o navegador sin WebCodecs); '
+            'se sube original ${(originalLength / (1024 * 1024)).toStringAsFixed(2)} MB.',
+          );
         }
       }
 
