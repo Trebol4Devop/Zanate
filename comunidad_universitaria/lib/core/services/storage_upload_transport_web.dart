@@ -30,6 +30,104 @@ extension type _JSProgressEvent._(JSObject _) implements JSObject {
   external num get total;
 }
 
+@JS('zanateMediaCompressor')
+external _JSZanateMediaCompressor? get _mediaCompressor;
+
+@JS()
+extension type _JSZanateMediaCompressor._(JSObject _) implements JSObject {
+  external JSPromise<JSUint8Array?> compressImage(
+    JSUint8Array rawBytes,
+    int maxDimension,
+    double quality,
+    int maxOutputBytes,
+  );
+
+  external JSPromise<_JSWebVideoResult?> compressVideo(
+    JSUint8Array rawBytes,
+    _JSWebVideoOptions options,
+    JSFunction? onProgress,
+  );
+}
+
+@JS()
+@anonymous
+extension type _JSWebVideoOptions._(JSObject _) implements JSObject {
+  external factory _JSWebVideoOptions({
+    int videoBitrate,
+    int maxMinor,
+    int frameRate,
+  });
+}
+
+@JS()
+extension type _JSWebVideoResult._(JSObject _) implements JSObject {
+  external bool? get skipped;
+  external JSUint8Array? get bytes;
+  external String? get ext;
+  external String? get contentType;
+  external int? get elapsedMs;
+}
+
+Future<Uint8List?> compressImageOnWebImpl(
+  Uint8List rawBytes, {
+  required int maxDimension,
+  required double quality,
+  required int maxOutputBytes,
+}) async {
+  final compressor = _mediaCompressor;
+  if (compressor == null) return null;
+  try {
+    final result = await compressor
+        .compressImage(rawBytes.toJS, maxDimension, quality, maxOutputBytes)
+        .toDart;
+    return result?.toDart;
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<WebCompressedVideoResult?> compressVideoOnWebImpl(
+  Uint8List rawBytes, {
+  required int videoBitrate,
+  required int maxMinor,
+  required int frameRate,
+  void Function(double progress)? onProgress,
+}) async {
+  final compressor = _mediaCompressor;
+  if (compressor == null) return null;
+  try {
+    final options = _JSWebVideoOptions(
+      videoBitrate: videoBitrate,
+      maxMinor: maxMinor,
+      frameRate: frameRate,
+    );
+    final JSFunction? progressFn = onProgress == null
+        ? null
+        : ((JSNumber value) {
+            onProgress(value.toDartDouble.clamp(0.0, 1.0));
+          }).toJS;
+
+    final result = await compressor
+        .compressVideo(rawBytes.toJS, options, progressFn)
+        .toDart;
+    if (result == null || result.skipped == true) {
+      return null;
+    }
+    final bytes = result.bytes?.toDart;
+    if (bytes == null || bytes.isEmpty) {
+      return null;
+    }
+    return WebCompressedVideoResult(
+      bytes: bytes,
+      ext: result.ext ?? 'mp4',
+      contentType: result.contentType ?? 'video/mp4',
+      elapsedMs: result.elapsedMs ?? 0,
+    );
+  } catch (_) {
+    return null;
+  }
+}
+
 Future<StoragePutResult> uploadPutWithProgressImpl({
   required Uri uri,
   Uint8List? bytes,

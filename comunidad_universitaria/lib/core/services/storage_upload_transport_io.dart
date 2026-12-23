@@ -84,6 +84,21 @@ Future<StoragePutResult> uploadPutWithProgressImpl({
   }
 }
 
+Future<Uint8List?> compressImageOnWebImpl(
+  Uint8List rawBytes, {
+  required int maxDimension,
+  required double quality,
+  required int maxOutputBytes,
+}) async => null;
+
+Future<WebCompressedVideoResult?> compressVideoOnWebImpl(
+  Uint8List rawBytes, {
+  required int videoBitrate,
+  required int maxMinor,
+  required int frameRate,
+  void Function(double progress)? onProgress,
+}) async => null;
+
 Future<void> deleteTempFileIfExistsImpl(String? path) async {
   if (path == null || path.isEmpty) return;
   try {
