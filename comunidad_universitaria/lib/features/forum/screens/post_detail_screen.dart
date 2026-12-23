@@ -186,9 +186,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Votar',
-        subtitle:
-            'Para valorar publicaciones útiles en el foro, debes iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleLike(),
       );
       return;
@@ -258,9 +257,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Publicación compartida ($newCount veces). El texto se copió.',
-          ),
+          content: const Text('Enlace copiado'),
           backgroundColor: ZanateColors.zanateBlack,
         ),
       );
@@ -272,9 +269,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Guardar',
-        subtitle:
-            'Para guardar publicaciones en tus marcadores, debes iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleBookmark(),
       );
       return;
@@ -311,9 +307,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Votar en la Encuesta',
-        subtitle:
-            'Para participar en las encuestas estudiantiles, debes iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleVotePoll(pollId, optionId),
       );
       return;
@@ -354,9 +349,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     if (SupabaseConfig.isConfigured && !SupabaseService.isAuthenticated) {
       AuthModal.show(
         context,
-        title: 'Inicia Sesión para Citar',
-        subtitle:
-            'Para citar esta publicación en el foro, debes iniciar sesión.',
+        title: 'Iniciar sesión',
+        subtitle: 'Inicia sesión para continuar.',
         onAuthenticated: () => _handleQuotePost(),
       );
       return;
@@ -429,7 +423,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           ],
         ),
         content: Text(
-          '¿Estás seguro de que deseas eliminar esta publicación?',
+          '¿Eliminar publicación?',
           style: TextStyle(color: ZanateColors.textSecondary(isDark)),
         ),
         actions: [
@@ -519,9 +513,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (!SupabaseService.isAuthenticated) {
         AuthModal.show(
           context,
-          title: 'Inicia Sesión para Responder',
-          subtitle:
-              'Para participar y responder en este tema, debes iniciar sesión.',
+          title: 'Iniciar sesión',
+          subtitle: 'Inicia sesión para continuar.',
           onAuthenticated: () => _sendComment(),
         );
         return;
@@ -762,7 +755,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    'Publicación Fijada / Anuncio Oficial',
+                                    'Fijado',
                                     style: GoogleFonts.outfit(
                                       color: isDark
                                           ? ZanateColors.zanateEyeYellow
@@ -1136,7 +1129,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                                     );
                                   }),
                                   Text(
-                                    '${_post.poll!.totalVotes} votos registrados en total',
+                                    '${_post.poll!.totalVotes} votos',
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: secondaryTextColor,

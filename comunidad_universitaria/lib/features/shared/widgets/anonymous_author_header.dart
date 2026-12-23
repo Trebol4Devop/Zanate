@@ -113,7 +113,7 @@ class AnonymousAuthorHeader extends StatelessWidget {
           IconButton(
             icon: const Icon(PhosphorIconsRegular.trash, size: 17),
             color: const Color(0xFFEF4444),
-            tooltip: 'Eliminar (soft delete)',
+            tooltip: 'Eliminar',
             padding: EdgeInsets.zero,
             constraints: BoxConstraints(
               minWidth: compact ? 32 : 36,

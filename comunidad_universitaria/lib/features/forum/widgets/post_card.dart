@@ -188,7 +188,7 @@ class PostCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        'Publicación Fijada',
+                        'Fijado',
                         style: GoogleFonts.outfit(
                           color: isDark
                               ? ZanateColors.zanateEyeYellow
@@ -720,7 +720,7 @@ class PostCard extends StatelessWidget {
             );
           }),
           Text(
-            '${post.poll!.totalVotes} votos registrados',
+            '${post.poll!.totalVotes} votos',
             style: TextStyle(
               fontSize: 10,
               color: ZanateColors.textMuted(isDark),
