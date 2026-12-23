@@ -58,7 +58,7 @@ void main() {
       expect(guestCalled, isTrue);
       expect(
         find.text(
-          'Modo anónimo: podrás explorar el foro y el marketplace, pero necesitas una cuenta para publicar.',
+          'Modo anónimo: solo lectura. Inicia sesión para publicar.',
         ),
         findsOneWidget,
       );
@@ -84,7 +84,7 @@ void main() {
       expect(find.text('Código de verificación'), findsNothing);
 
       // Enlace a normas
-      expect(find.text('Normas Comunitarias & Descargo Legal'), findsOneWidget);
+      expect(find.text('Normas y aviso legal'), findsOneWidget);
     });
 
     testWidgets(

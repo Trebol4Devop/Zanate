@@ -9,7 +9,6 @@ import '../../../core/config/supabase_config.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/supabase_service.dart';
-import '../../shared/widgets/zanate_ui.dart';
 import '../../verification/screens/verification_flow_screen.dart';
 import '../../verification/state/verification_controller.dart';
 import '../../verification/widgets/verification_gate.dart';
@@ -296,12 +295,7 @@ class _NoInstitutionalEmailScreenState
             color: textPrimary,
           ),
         ),
-        const SizedBox(height: 8),
-        const Align(
-          alignment: Alignment.centerLeft,
-          child: ZanateAccentBar(),
-        ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
 
         if (_waitingForGoogle) ...[
           Container(
