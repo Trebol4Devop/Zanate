@@ -330,7 +330,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
                     size: 18,
                   ),
                   label: const Text(
-                    'Ver Mapa Interactivo',
+                    'Ver mapa',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
