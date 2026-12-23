@@ -106,7 +106,7 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
       onTap: () => ImageViewerDialog.show(
         context,
         imageUrl: imgUrl,
-        title: '${item.title} (${index + 1}/${item.imageUrls.length})',
+        title: '${item.title} · ${index + 1}/${item.imageUrls.length}',
       ),
       child: ZanateNetworkImage(
         imgUrl,
@@ -749,12 +749,6 @@ class _MarketplaceCardState extends State<MarketplaceCard> {
                                   .withValues(alpha: isDark ? 0.22 : 0.30)
                               : ZanateColors.surface(isDark),
                           borderRadius: BorderRadius.circular(14),
-                          border: item.isUpvotedByMe
-                              ? Border.all(
-                                  color: ZanateColors.focusBorder(isDark),
-                                  width: 1.2,
-                                )
-                              : null,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,

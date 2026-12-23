@@ -661,7 +661,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             context,
                             imageUrl: img,
                             title:
-                                '${item.title} (${i + 1}/${item.imageUrls.length})',
+                                '${item.title} · ${i + 1}/${item.imageUrls.length}',
                           ),
                           child: ZanateNetworkImage(
                             img,
@@ -1220,12 +1220,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         )
                       : ZanateColors.surface(isDark),
                   borderRadius: BorderRadius.circular(14),
-                  border: item.isUpvotedByMe
-                      ? Border.all(
-                          color: ZanateColors.focusBorder(isDark),
-                          width: 1.2,
-                        )
-                      : null,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1241,7 +1235,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '${item.upvotes} votos de utilidad',
+                      '${item.upvotes} útiles',
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.bold,

@@ -190,7 +190,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Publicación compartida ($newCount veces). El enlace se copió al portapapeles.',
+            'Enlace copiado',
           ),
           backgroundColor: ZanateColors.zanateBlack,
         ),
@@ -442,28 +442,13 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       );
 
-      Widget zanateDialogTitle(String title) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            title,
-            style: GoogleFonts.outfit(
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              color: ZanateColors.textPrimary(isDark),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            width: 44,
-            height: 4,
-            decoration: BoxDecoration(
-              color: ZanateColors.zanateEyeYellow,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-        ],
+      Widget zanateDialogTitle(String title) => Text(
+        title,
+        style: GoogleFonts.outfit(
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: ZanateColors.textPrimary(isDark),
+        ),
       );
 
       if (vCtrl != null && vCtrl.isMerchantPending) {

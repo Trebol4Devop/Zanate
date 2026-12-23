@@ -923,15 +923,6 @@ class _EditStoreScreenState extends State<_EditStoreScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      width: 44,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        color: ZanateColors.zanateEyeYellow,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
                     TextField(
                       controller: _nameController,
                       style: TextStyle(color: primaryText),
@@ -994,7 +985,7 @@ class _EditStoreScreenState extends State<_EditStoreScreen> {
                         style: TextStyle(color: primaryText),
                         maxLength: 120,
                         decoration: zanateField(
-                          'Nota de ubicación (ej. Frente a fotocopiadora)',
+                          'Nota de ubicación',
                         ),
                       ),
                     ],

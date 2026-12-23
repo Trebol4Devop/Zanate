@@ -334,15 +334,6 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
                                   : ZanateColors.mutedText,
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Container(
-                            width: 44,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: ZanateColors.zanateEyeYellow,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
                         ],
                       ),
                     ),
@@ -470,9 +461,6 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
             ? const Color(0xFF450A0A).withValues(alpha: 0.55)
             : const Color(0xFFFEF2F2),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? const Color(0xFF991B1B) : const Color(0xFFFCA5A5),
-        ),
       ),
       child: Row(
         children: [
@@ -509,7 +497,6 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
       decoration: BoxDecoration(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ZanateColors.zanateEyeYellow),
       ),
       child: Row(
         children: [

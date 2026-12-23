@@ -291,7 +291,7 @@ class _MySalesScreenState extends State<MySalesScreen> {
                               Semantics(
                                 header: true,
                                 child: Text(
-                                  'Mis Publicaciones (${_listings.length})',
+                                  'Mis publicaciones · ${_listings.length}',
                                   style: theme.textTheme.titleMedium?.copyWith(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 16,

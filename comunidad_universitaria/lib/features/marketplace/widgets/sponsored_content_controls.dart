@@ -41,30 +41,14 @@ class SponsoredContentControls extends StatelessWidget {
         backgroundColor: ZanateColors.card(isDark),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: ZanateColors.border(isDark)),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '¿Por qué veo esto?',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.w700,
-                fontSize: 19,
-                color: ZanateColors.textPrimary(isDark),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              width: 44,
-              height: 4,
-              decoration: BoxDecoration(
-                color: ZanateColors.zanateEyeYellow,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ],
+        title: Text(
+          '¿Por qué veo esto?',
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.w700,
+            fontSize: 19,
+            color: ZanateColors.textPrimary(isDark),
+          ),
         ),
         content: Text(
           explanation,
@@ -125,11 +109,8 @@ class SponsoredContentControls extends StatelessWidget {
       context: context,
       backgroundColor: ZanateColors.bg(isDark),
       showDragHandle: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        side: BorderSide(
-          color: ZanateColors.border(isDark),
-        ),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) => SafeArea(
         child: Column(
