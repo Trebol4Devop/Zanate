@@ -489,42 +489,7 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: ZanateColors.zanateBlack,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  PhosphorIconsBold.bird,
-                  color: ZanateColors.zanateEyeYellow,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Icon(
-                PhosphorIconsRegular.arrowsLeftRight,
-                size: 18,
-                color: textMuted,
-              ),
-              const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: ZanateColors.surface(isDark),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  PhosphorIconsBold.tree,
-                  color: textPrimary,
-                  size: 20,
-                ),
-              ),
-            ],
-          ),
+          _buildConnectedLogosRow(client, isDark),
           const SizedBox(height: 14),
           Text(
             'Conectar con ${client.displayName}',
@@ -751,6 +716,64 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
     );
   }
 
+  Widget _buildConnectedLogosRow(SsoClientConfig client, bool isDark) {
+    final textPrimary = ZanateColors.textPrimary(isDark);
+    final textMuted = ZanateColors.textMuted(isDark);
+    final logoBoxDecoration = BoxDecoration(
+      color: ZanateColors.surface(isDark),
+      borderRadius: BorderRadius.circular(14),
+    );
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          padding: const EdgeInsets.all(7),
+          decoration: logoBoxDecoration,
+          child: Image.asset(
+            'assets/images/zanate_logo.png',
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => Icon(
+              PhosphorIconsBold.bird,
+              color: textPrimary,
+              size: 22,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Icon(
+          PhosphorIconsRegular.arrowsLeftRight,
+          size: 18,
+          color: textMuted,
+        ),
+        const SizedBox(width: 12),
+        Container(
+          width: 48,
+          height: 48,
+          padding: const EdgeInsets.all(7),
+          decoration: logoBoxDecoration,
+          child: client.logoAssetPath != null
+              ? Image.asset(
+                  client.logoAssetPath!,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => Icon(
+                    PhosphorIconsRegular.appWindow,
+                    color: textPrimary,
+                    size: 22,
+                  ),
+                )
+              : Icon(
+                  PhosphorIconsRegular.appWindow,
+                  color: textPrimary,
+                  size: 22,
+                ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildLoginCard(ThemeData theme, bool isDark) {
     final client = _clientConfig!;
     final textPrimary = ZanateColors.textPrimary(isDark);
@@ -775,6 +798,8 @@ class _SsoAuthorizeScreenState extends State<SsoAuthorizeScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _buildConnectedLogosRow(client, isDark),
+          const SizedBox(height: 14),
           Text(
             'Inicia sesión para continuar',
             textAlign: TextAlign.center,
