@@ -314,8 +314,7 @@ class _MySalesScreenState extends State<MySalesScreen> {
                               child: EmptyStateWidget(
                                 icon: PhosphorIconsRegular.shoppingBag,
                                 title: 'Aún no tienes publicaciones',
-                                description:
-                                    'Publica tu primer producto o servicio para empezar a vender.',
+                                description: 'Crea tu primera publicación.',
                               ),
                             ),
                           ),
@@ -362,12 +361,8 @@ class _MySalesScreenState extends State<MySalesScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(12),
-            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
             child: PhosphorIcon(
               PhosphorIconsBold.sparkle,
               color: isDark
@@ -376,7 +371,7 @@ class _MySalesScreenState extends State<MySalesScreen> {
               size: 22,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,7 +453,11 @@ class _MySalesScreenState extends State<MySalesScreen> {
             children: [
               Row(
                 children: [
-                  const Icon(PhosphorIconsFill.mapPin, color: Color(0xFF059669), size: 18),
+                  Icon(
+                    PhosphorIconsFill.mapPin,
+                    color: ZanateColors.focusBorder(isDark),
+                    size: 18,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'Entregando ahora en el campus',
@@ -471,7 +470,8 @@ class _MySalesScreenState extends State<MySalesScreen> {
               ),
               Switch(
                 value: _isOnCampus,
-                activeThumbColor: const Color(0xFF10B981),
+                activeThumbColor: ZanateColors.ctaFg(isDark),
+                activeTrackColor: ZanateColors.ctaBg(isDark),
                 onChanged: _isUpdatingPresence ? null : _handleTogglePresence,
               ),
             ],
@@ -575,19 +575,12 @@ class _MySalesScreenState extends State<MySalesScreen> {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: PhosphorIcon(
-                  PhosphorIconsBold.chartLineUp,
-                  size: 18,
-                  color: isDark
-                      ? ZanateColors.zanateEyeYellow
-                      : ZanateColors.zanateBlack,
-                ),
+              PhosphorIcon(
+                PhosphorIconsBold.chartLineUp,
+                size: 20,
+                color: isDark
+                    ? ZanateColors.zanateEyeYellow
+                    : ZanateColors.zanateBlack,
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -705,21 +698,14 @@ class _MySalesScreenState extends State<MySalesScreen> {
               ),
               child: Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      PhosphorIconsBold.trendUp,
-                      size: 16,
-                      color: isDark
-                          ? ZanateColors.zanateEyeYellow
-                          : ZanateColors.zanateBlack,
-                    ),
+                  Icon(
+                    PhosphorIconsBold.trendUp,
+                    size: 18,
+                    color: isDark
+                        ? ZanateColors.zanateEyeYellow
+                        : ZanateColors.zanateBlack,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -768,7 +754,7 @@ class _MySalesScreenState extends State<MySalesScreen> {
             ),
             const SizedBox(height: 8),
 
-            // Breakdown by channel en cuadrícula limpia 2x2
+            // Breakdown by channel usando paleta del sitio
             Row(
               children: [
                 Expanded(
@@ -776,7 +762,6 @@ class _MySalesScreenState extends State<MySalesScreen> {
                     'WhatsApp',
                     totalWhatsapp,
                     PhosphorIconsFill.whatsappLogo,
-                    const Color(0xFF25D366),
                     isDark,
                   ),
                 ),
@@ -786,7 +771,6 @@ class _MySalesScreenState extends State<MySalesScreen> {
                     'Telegram',
                     totalTelegram,
                     PhosphorIconsFill.telegramLogo,
-                    const Color(0xFF0088CC),
                     isDark,
                   ),
                 ),
@@ -800,7 +784,6 @@ class _MySalesScreenState extends State<MySalesScreen> {
                     'Instagram',
                     totalInstagram,
                     PhosphorIconsFill.instagramLogo,
-                    const Color(0xFFE1306C),
                     isDark,
                   ),
                 ),
@@ -810,7 +793,6 @@ class _MySalesScreenState extends State<MySalesScreen> {
                     'Messenger',
                     totalMessenger,
                     PhosphorIconsFill.messengerLogo,
-                    const Color(0xFF0084FF),
                     isDark,
                   ),
                 ),
@@ -877,10 +859,10 @@ class _MySalesScreenState extends State<MySalesScreen> {
     String channel,
     int clicks,
     IconData icon,
-    Color color,
     bool isDark,
   ) {
     final textPrimary = ZanateColors.textPrimary(isDark);
+    final textSecondary = ZanateColors.textSecondary(isDark);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
@@ -889,8 +871,8 @@ class _MySalesScreenState extends State<MySalesScreen> {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 15, color: color),
-          const SizedBox(width: 6),
+          Icon(icon, size: 16, color: textSecondary),
+          const SizedBox(width: 8),
           Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -907,20 +889,13 @@ class _MySalesScreenState extends State<MySalesScreen> {
               ),
             ),
           ),
-          const SizedBox(width: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              '$clicks',
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
+          const SizedBox(width: 6),
+          Text(
+            '$clicks',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: ZanateColors.focusBorder(isDark),
             ),
           ),
         ],
