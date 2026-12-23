@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:video_compress/video_compress.dart';
 import '../config/supabase_config.dart';
+import 'storage_upload_transport.dart';
 import 'supabase_service.dart';
 
 /// Excepción controlada para errores de validación, compresión o subida de archivos.
@@ -297,9 +299,53 @@ class StorageService {
     }
   }
 
+  static const MethodChannel _androidVideoChannel = MethodChannel(
+    'zanate/video_compress',
+  );
+
+  /// Comprime video en Android vía MediaCodec nativo con bitrate real controlado
+  /// (1.1 Mbps video + 96 kbps AAC, máx 540×960 @ 24 fps) y salto inteligente si
+  /// el archivo ya viene suficientemente compacto.
+  static Future<Map<String, dynamic>?> _compressVideoOnAndroid(
+    String path, {
+    void Function(double progress)? onProgress,
+  }) async {
+    _androidVideoChannel.setMethodCallHandler((call) async {
+      if (call.method == 'progress') {
+        final raw = call.arguments;
+        if (raw is num) {
+          onProgress?.call(raw.toDouble().clamp(0.0, 1.0));
+        }
+      }
+    });
+
+    try {
+      final result = await _androidVideoChannel
+          .invokeMapMethod<String, dynamic>('compressVideo', {
+            'path': path,
+            'videoBitrate': 1100000, // 1.1 Mbps
+            'audioBitrate': 96000, // 96 kbps AAC
+            'maxMinor': 540,
+            'maxMajor': 960,
+            'frameRate': 24,
+          })
+          .timeout(const Duration(seconds: 120));
+      return result;
+    } on TimeoutException {
+      debugPrint('[UploadVideo] Timeout en compresor nativo Android; cancelando.');
+      unawaited(_androidVideoChannel.invokeMethod<void>('cancelCompression'));
+      return null;
+    } catch (e) {
+      debugPrint('[UploadVideo] Error en compresor nativo Android: $e');
+      return null;
+    } finally {
+      _androidVideoChannel.setMethodCallHandler(null);
+    }
+  }
+
   /// Sube un video validado para publicaciones del foro.
-  /// Primero verifica que no supere 50 MB y en Android/iOS intenta comprimirlo
-  /// antes de enviarlo al Worker.
+  /// Primero verifica que no supere 50 MB y en Android/iOS comprime con bitrate
+  /// acotado antes de hacer streaming directo hacia Cloudflare R2.
   static Future<String> uploadVideoFile(
     XFile file, {
     String folder = 'forum_videos',
@@ -319,6 +365,7 @@ class StorageService {
     }
 
     final originalLength = await file.length();
+    final totalWatch = Stopwatch()..start();
     debugPrint(
       '[UploadVideo] start: ${file.name} (${(originalLength / (1024 * 1024)).toStringAsFixed(2)} MB)',
     );
@@ -331,135 +378,186 @@ class StorageService {
       );
     }
 
+    String? uploadFilePath = (!kIsWeb && file.path.isNotEmpty) ? file.path : null;
+    int uploadSizeBytes = originalLength;
     Uint8List? compressedBytes;
+    String? tempCompressedPath;
     String uploadExt = ext;
     String uploadName = file.name;
     double uploadProgressStart = 0.0;
 
-    final supportsNativeCompress = !kIsWeb &&
-        (defaultTargetPlatform == TargetPlatform.android ||
-            defaultTargetPlatform == TargetPlatform.iOS);
-
     // Solo comprimimos videos mayores a 3 MB para evitar demoras innecesarias en clips cortos.
     const minBytesToCompress = 3 * 1024 * 1024;
-    if (supportsNativeCompress &&
-        file.path.isNotEmpty &&
-        originalLength > minBytesToCompress) {
-      onProgress?.call(0.05);
-      uploadProgressStart = 0.55;
-      Subscription? subscription;
-      try {
-        subscription = VideoCompress.compressProgress$.subscribe((percent) {
-          final normalized = (percent / 100.0).clamp(0.0, 1.0);
-          onProgress?.call(0.05 + normalized * 0.50);
-        });
+    final isAndroidNative =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final isIosNative = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
-        // En Android, video_compress 3.1.4 pasa `Uri.parse(path)` a UriDataSource,
-        // por lo que una ruta cruda `/data/...` sin esquema `file://` falla y retorna null.
-        final primaryPath = defaultTargetPlatform == TargetPlatform.android &&
-                !file.path.startsWith('file://') &&
-                !file.path.startsWith('content://')
-            ? Uri.file(file.path).toString()
-            : file.path;
+    try {
+      if (isAndroidNative &&
+          file.path.isNotEmpty &&
+          originalLength > minBytesToCompress) {
+        onProgress?.call(0.04);
+        uploadProgressStart = 0.50;
+        final res = await _compressVideoOnAndroid(
+          file.path,
+          onProgress: onProgress == null
+              ? null
+              : (p) => onProgress(0.04 + p * 0.46),
+        );
 
-        MediaInfo? mediaInfo = await VideoCompress.compressVideo(
-          primaryPath,
-          quality: VideoQuality.MediumQuality,
-          deleteOrigin: false,
-          includeAudio: true,
-          frameRate: 24,
-        ).timeout(const Duration(seconds: 90));
+        final skipped = res?['skipped'] == true;
+        final outPath = res?['path'] as String?;
+        final outBytes = (res?['compressedBytes'] as num?)?.toInt() ?? 0;
+        final elapsedMs = (res?['elapsedMs'] as num?)?.toInt();
 
-        if (mediaInfo == null && primaryPath != file.path) {
-          mediaInfo = await VideoCompress.compressVideo(
+        if (!skipped &&
+            outPath != null &&
+            outPath.isNotEmpty &&
+            outBytes > 0 &&
+            outBytes < originalLength) {
+          tempCompressedPath = outPath;
+          uploadFilePath = outPath;
+          uploadSizeBytes = outBytes;
+          uploadExt = 'mp4';
+          final dotIdx = uploadName.lastIndexOf('.');
+          final base = dotIdx > 0 ? uploadName.substring(0, dotIdx) : uploadName;
+          uploadName = '$base.mp4';
+          debugPrint(
+            '[UploadVideo] Android compresión OK (${elapsedMs ?? 0} ms): '
+            '${(originalLength / (1024 * 1024)).toStringAsFixed(2)} MB -> '
+            '${(outBytes / (1024 * 1024)).toStringAsFixed(2)} MB',
+          );
+        } else {
+          if (outPath != null && outPath.isNotEmpty) {
+            unawaited(deleteTempFileIfExists(outPath));
+          }
+          // Si se saltó al instante (ya compacto), la subida ocupa casi todo el rango.
+          uploadProgressStart = 0.08;
+          debugPrint(
+            '[UploadVideo] Android sin compresión (${res?['reason'] ?? 'sin reducción'}): '
+            'se sube original ${(originalLength / (1024 * 1024)).toStringAsFixed(2)} MB.',
+          );
+        }
+      } else if (isIosNative &&
+          file.path.isNotEmpty &&
+          originalLength > minBytesToCompress) {
+        onProgress?.call(0.04);
+        uploadProgressStart = 0.50;
+        Subscription? subscription;
+        try {
+          subscription = VideoCompress.compressProgress$.subscribe((percent) {
+            final normalized = (percent / 100.0).clamp(0.0, 1.0);
+            onProgress?.call(0.04 + normalized * 0.46);
+          });
+
+          final mediaInfo = await VideoCompress.compressVideo(
             file.path,
             quality: VideoQuality.MediumQuality,
             deleteOrigin: false,
             includeAudio: true,
             frameRate: 24,
           ).timeout(const Duration(seconds: 90));
-        }
 
-        final compressedFile = mediaInfo?.file;
-        if (compressedFile != null && await compressedFile.exists()) {
-          final compressedLength = await compressedFile.length();
-          debugPrint(
-            '[UploadVideo] compresión: ${(originalLength / (1024 * 1024)).toStringAsFixed(2)} MB -> ${(compressedLength / (1024 * 1024)).toStringAsFixed(2)} MB',
-          );
-          if (compressedLength > 0 && compressedLength < originalLength) {
-            compressedBytes = await compressedFile.readAsBytes();
-            uploadExt = 'mp4';
-            final dotIdx = uploadName.lastIndexOf('.');
-            final base = dotIdx > 0 ? uploadName.substring(0, dotIdx) : uploadName;
-            uploadName = '$base.mp4';
-          } else {
+          final compressedFile = mediaInfo?.file;
+          if (compressedFile != null && await compressedFile.exists()) {
+            final compressedLength = await compressedFile.length();
             debugPrint(
-              '[UploadVideo] el comprimido no redujo tamaño; se sube original.',
+              '[UploadVideo] iOS compresión: '
+              '${(originalLength / (1024 * 1024)).toStringAsFixed(2)} MB -> '
+              '${(compressedLength / (1024 * 1024)).toStringAsFixed(2)} MB',
             );
+            if (compressedLength > 0 && compressedLength < originalLength) {
+              compressedBytes = await compressedFile.readAsBytes();
+              uploadFilePath = null;
+              uploadSizeBytes = compressedLength;
+              uploadExt = 'mp4';
+              final dotIdx = uploadName.lastIndexOf('.');
+              final base =
+                  dotIdx > 0 ? uploadName.substring(0, dotIdx) : uploadName;
+              uploadName = '$base.mp4';
+            }
           }
-        } else {
+        } catch (e) {
           debugPrint(
-            '[UploadVideo] VideoCompress devolvió null (falló la transcodificación); se sube original.',
+            '[UploadVideo] Error comprimiendo video en iOS, se usará original: $e',
           );
+          unawaited(VideoCompress.cancelCompression());
+        } finally {
+          subscription?.unsubscribe();
+          unawaited(VideoCompress.deleteAllCache());
         }
-      } catch (e) {
-        debugPrint('[UploadVideo] Error comprimiendo video, se usará original: $e');
-        unawaited(VideoCompress.cancelCompression());
-      } finally {
-        subscription?.unsubscribe();
-        unawaited(VideoCompress.deleteAllCache());
+      }
+
+      final Uint8List? uploadBytes =
+          (uploadFilePath != null)
+              ? null
+              : (compressedBytes ?? await file.readAsBytes());
+
+      onProgress?.call(uploadProgressStart);
+
+      final userId = SupabaseService.currentUserId ?? 'anon';
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final safeName = uploadName.replaceAll(RegExp(r'[^a-zA-Z0-9.]'), '_');
+      final filename = '${userId}_${timestamp}_$safeName';
+
+      final String contentType;
+      switch (uploadExt) {
+        case 'webm':
+          contentType = 'video/webm';
+          break;
+        case 'mov':
+          contentType = 'video/quicktime';
+          break;
+        default:
+          contentType = 'video/mp4';
+      }
+
+      final uploadWatch = Stopwatch()..start();
+      final url = await _uploadBytes(
+        bytes: uploadBytes,
+        filePath: uploadFilePath,
+        sizeBytes: uploadSizeBytes,
+        folder: folder,
+        filename: filename,
+        contentType: contentType,
+        throwOnError: true,
+        onProgress: onProgress == null
+            ? null
+            : (p) => onProgress(
+                  uploadProgressStart + p * (1.0 - uploadProgressStart),
+                ),
+      );
+
+      if (url == null || url.isEmpty) {
+        throw const StorageUploadException(
+          'No se pudo completar la subida del video.',
+        );
+      }
+      debugPrint(
+        '[UploadVideo] done: ${(uploadSizeBytes / (1024 * 1024)).toStringAsFixed(2)} MB '
+        'subidos en ${uploadWatch.elapsedMilliseconds} ms '
+        '(total ${totalWatch.elapsedMilliseconds} ms)',
+      );
+      return url;
+    } finally {
+      if (tempCompressedPath != null) {
+        unawaited(deleteTempFileIfExists(tempCompressedPath));
       }
     }
-
-    final uploadBytes = compressedBytes ?? await file.readAsBytes();
-
-    onProgress?.call(uploadProgressStart);
-
-    final userId = SupabaseService.currentUserId ?? 'anon';
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final safeName = uploadName.replaceAll(RegExp(r'[^a-zA-Z0-9.]'), '_');
-    final filename = '${userId}_${timestamp}_$safeName';
-
-    final String contentType;
-    switch (uploadExt) {
-      case 'webm':
-        contentType = 'video/webm';
-        break;
-      case 'mov':
-        contentType = 'video/quicktime';
-        break;
-      default:
-        contentType = 'video/mp4';
-    }
-
-    final url = await _uploadBytes(
-      bytes: uploadBytes,
-      folder: folder,
-      filename: filename,
-      contentType: contentType,
-      throwOnError: true,
-      onProgress: onProgress == null
-          ? null
-          : (p) => onProgress(
-                uploadProgressStart + p * (1.0 - uploadProgressStart),
-              ),
-    );
-
-    if (url == null || url.isEmpty) {
-      throw const StorageUploadException('No se pudo completar la subida del video.');
-    }
-    return url;
   }
 
   static Future<String?> _uploadBytes({
-    required Uint8List bytes,
+    Uint8List? bytes,
+    String? filePath,
+    int? sizeBytes,
     required String folder,
     required String filename,
     required String contentType,
     required bool throwOnError,
     void Function(double progress)? onProgress,
   }) async {
-    onProgress?.call(0.05);
+    final totalSize = sizeBytes ?? bytes?.length ?? 0;
+    onProgress?.call(0.03);
     final accessToken = SupabaseService.client.auth.currentSession?.accessToken;
     final authHeaders = <String, String>{
       'Content-Type': 'application/json',
@@ -475,7 +573,7 @@ class StorageService {
         'folder': folder,
         'filename': filename,
         'contentType': contentType,
-        'size': bytes.length,
+        'size': totalSize,
       }),
     );
 
@@ -508,28 +606,47 @@ class StorageService {
     final directUploadUrl = uploadData['directUploadUrl'] as String?;
     final presignedUploadUrl = uploadData['uploadUrl'] as String?;
     final returnedPublicUrl = uploadData['publicUrl'] as String?;
-    onProgress?.call(0.12);
+    onProgress?.call(0.08);
 
-    // Paso 2: Subir archivo con progreso real por chunks (preferir directUploadUrl en Web)
-    http.Response? putResponse;
-    if (directUploadUrl != null && directUploadUrl.isNotEmpty) {
-      putResponse = await _putBytesWithProgress(
-        uri: Uri.parse(directUploadUrl),
+    void mapTransferProgress(double transferFraction) {
+      onProgress?.call(0.08 + transferFraction.clamp(0.0, 1.0) * 0.92);
+    }
+
+    // Paso 2: Subir archivo por streaming real (IO desde disco / Web XHR con progreso real).
+    // Si no se solicita progreso ni streaming desde disco, usamos `http.put` para
+    // mantener compatibilidad con clientes HTTP inyectados (e.g. `http.runWithClient`).
+    Future<StoragePutResult> executePut(
+      Uri targetUri,
+      Map<String, String> putHeaders,
+    ) async {
+      if (filePath == null && onProgress == null && bytes != null) {
+        final res = await http.put(targetUri, headers: putHeaders, body: bytes);
+        return StoragePutResult(statusCode: res.statusCode, body: res.body);
+      }
+      return uploadPutWithProgress(
+        uri: targetUri,
         bytes: bytes,
-        headers: {
+        filePath: filePath,
+        headers: putHeaders,
+        onProgress: onProgress == null ? null : mapTransferProgress,
+      );
+    }
+
+    StoragePutResult? putResponse;
+    if (directUploadUrl != null && directUploadUrl.isNotEmpty) {
+      putResponse = await executePut(
+        Uri.parse(directUploadUrl),
+        {
           'Content-Type': contentType,
           if (accessToken != null && accessToken.isNotEmpty)
             'Authorization': 'Bearer $accessToken',
         },
-        onProgress: onProgress,
       );
     } else if (presignedUploadUrl != null && presignedUploadUrl.isNotEmpty) {
       try {
-        putResponse = await _putBytesWithProgress(
-          uri: Uri.parse(presignedUploadUrl),
-          bytes: bytes,
-          headers: {'Content-Type': contentType},
-          onProgress: onProgress,
+        putResponse = await executePut(
+          Uri.parse(presignedUploadUrl),
+          {'Content-Type': contentType},
         );
       } catch (e) {
         debugPrint('Error en PUT directo a R2: $e');
@@ -614,35 +731,6 @@ class StorageService {
         .toSet();
     if (uniqueKeys.isEmpty) return;
     await Future.wait(uniqueKeys.map(deleteMediaUrl));
-  }
-
-  static Future<http.Response> _putBytesWithProgress({
-    required Uri uri,
-    required Uint8List bytes,
-    required Map<String, String> headers,
-    void Function(double progress)? onProgress,
-  }) async {
-    if (onProgress == null || bytes.isEmpty) {
-      return http.put(uri, headers: headers, body: bytes);
-    }
-
-    // Estima el progreso de red de forma fluida mientras esperamos la confirmación
-    // real del servidor, sin retroceder nunca ni quedarse congelado.
-    double displayed = 0.15;
-    onProgress(displayed);
-    final timer = Timer.periodic(const Duration(milliseconds: 140), (_) {
-      final remaining = 0.94 - displayed;
-      if (remaining > 0.005) {
-        displayed += remaining * 0.18;
-        onProgress(displayed);
-      }
-    });
-
-    try {
-      return await http.put(uri, headers: headers, body: bytes);
-    } finally {
-      timer.cancel();
-    }
   }
 
   static String _extractExtension(String name) {

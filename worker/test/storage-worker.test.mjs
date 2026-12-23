@@ -577,3 +577,124 @@ test('DELETE /images/<key> elimina archivos propios y bloquea a terceros o anón
   const repeatBody = await repeatRes.json();
   assert.equal(repeatBody.deleted, false);
 });
+
+test('PUT /upload-direct hace streaming con FixedLengthStream y valida magic bytes antes de R2', async () => {
+  resetRateLimitsForTest();
+  const bucket = createMemoryR2();
+  const origPut = bucket.put.bind(bucket);
+  let putCalls = 0;
+  bucket.put = async (key, value, options = {}) => {
+    putCalls += 1;
+    if (value && typeof value.getReader === 'function') {
+      const reader = value.getReader();
+      const chunks = [];
+      let total = 0;
+      while (true) {
+        const { value: chunk, done } = await reader.read();
+        if (done) break;
+        const arr = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
+        chunks.push(arr);
+        total += arr.byteLength;
+      }
+      const merged = new Uint8Array(total);
+      let off = 0;
+      for (const c of chunks) {
+        merged.set(c, off);
+        off += c.byteLength;
+      }
+      return origPut(key, merged, options);
+    }
+    return origPut(key, value, options);
+  };
+
+  class MockFixedLengthStream extends TransformStream {
+    constructor(expectedLength) {
+      let seen = 0;
+      super({
+        transform(chunk, controller) {
+          const arr = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk);
+          seen += arr.byteLength;
+          if (seen > expectedLength) {
+            throw new Error('exceeded');
+          }
+          controller.enqueue(arr);
+        },
+        flush() {
+          if (seen !== expectedLength) {
+            throw new Error('short');
+          }
+        },
+      });
+    }
+  }
+
+  const prevFixed = globalThis.FixedLengthStream;
+  globalThis.FixedLengthStream = MockFixedLengthStream;
+  try {
+    const worker = createWorker({ fetchImpl: makeFakeFetch() });
+    const env = makeEnv(bucket);
+
+    const payload = new Uint8Array(64);
+    payload.set(VALID_MP4, 0);
+    payload.fill(0x42, VALID_MP4.byteLength);
+
+    const signRes = await worker.fetch(
+      new Request('https://worker.test/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer valid-token' },
+        body: JSON.stringify({
+          folder: 'forum_videos',
+          filename: 'streamed.mp4',
+          contentType: 'video/mp4',
+          size: payload.byteLength,
+        }),
+      }),
+      env
+    );
+    assert.equal(signRes.status, 200);
+    const { directUploadUrl, key } = await signRes.json();
+
+    // 1. Magic bytes inválidos deben rechazarse con 415 sin tocar R2
+    const badPayload = new Uint8Array(32).fill(0x00);
+    const badRes = await worker.fetch(
+      new Request(directUploadUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'video/mp4',
+          'Content-Length': String(badPayload.byteLength),
+          Authorization: 'Bearer valid-token',
+        },
+        body: badPayload,
+      }),
+      env
+    );
+    assert.equal(badRes.status, 415);
+    assert.equal(putCalls, 0);
+
+    // 2. MP4 válido se sube por streaming íntegro a R2
+    const okRes = await worker.fetch(
+      new Request(directUploadUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'video/mp4',
+          'Content-Length': String(payload.byteLength),
+          Authorization: 'Bearer valid-token',
+        },
+        body: payload,
+      }),
+      env
+    );
+    assert.equal(okRes.status, 200);
+    assert.equal(putCalls, 1);
+    const stored = bucket.store.get(key);
+    assert.ok(stored);
+    assert.equal(stored.size, payload.byteLength);
+    assert.deepEqual(stored.bytes, payload);
+  } finally {
+    if (prevFixed === undefined) {
+      delete globalThis.FixedLengthStream;
+    } else {
+      globalThis.FixedLengthStream = prevFixed;
+    }
+  }
+});
