@@ -45,5 +45,6 @@ flutter {
 }
 
 dependencies {
-    implementation("com.otaliastudios:transcoder:0.10.5")
+    implementation("androidx.media3:media3-transformer:1.9.2")
+    implementation("androidx.media3:media3-effect:1.9.2")
 }
