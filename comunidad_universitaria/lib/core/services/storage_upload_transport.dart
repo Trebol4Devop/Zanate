@@ -15,6 +15,20 @@ class StoragePutResult {
   });
 }
 
+class WebCompressedVideoResult {
+  final Uint8List bytes;
+  final String ext;
+  final String contentType;
+  final int elapsedMs;
+
+  const WebCompressedVideoResult({
+    required this.bytes,
+    required this.ext,
+    required this.contentType,
+    required this.elapsedMs,
+  });
+}
+
 /// Ejecuta un HTTP PUT con progreso real de subida.
 /// En IO (Android/iOS/Desktop) hace streaming por chunks desde [filePath] o [bytes]
 /// sin cargar el archivo completo en RAM; en Web usa XMLHttpRequest con `upload.onprogress`.
@@ -30,6 +44,38 @@ Future<StoragePutResult> uploadPutWithProgress({
     bytes: bytes,
     filePath: filePath,
     headers: headers,
+    onProgress: onProgress,
+  );
+}
+
+/// Comprime una imagen en navegador vía `<canvas>` + `createImageBitmap` (no-op en IO).
+Future<Uint8List?> compressImageOnWeb(
+  Uint8List rawBytes, {
+  int maxDimension = 1280,
+  double quality = 0.78,
+  int maxOutputBytes = 2 * 1024 * 1024,
+}) {
+  return impl.compressImageOnWebImpl(
+    rawBytes,
+    maxDimension: maxDimension,
+    quality: quality,
+    maxOutputBytes: maxOutputBytes,
+  );
+}
+
+/// Comprime un video en navegador vía WebCodecs + Mediabunny (no-op en IO).
+Future<WebCompressedVideoResult?> compressVideoOnWeb(
+  Uint8List rawBytes, {
+  int videoBitrate = 1100000,
+  int maxMinor = 540,
+  int frameRate = 24,
+  void Function(double progress)? onProgress,
+}) {
+  return impl.compressVideoOnWebImpl(
+    rawBytes,
+    videoBitrate: videoBitrate,
+    maxMinor: maxMinor,
+    frameRate: frameRate,
     onProgress: onProgress,
   );
 }
