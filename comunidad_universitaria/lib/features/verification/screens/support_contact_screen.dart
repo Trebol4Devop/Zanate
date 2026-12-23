@@ -74,7 +74,7 @@ class _SupportContactScreenState extends State<SupportContactScreen> {
       body.writeln('Correo de la cuenta: $account');
     }
     if (carne.isNotEmpty) {
-      body.writeln('Carné USAC (opcional): $carne');
+      body.writeln('Carné USAC: $carne');
     }
 
     body

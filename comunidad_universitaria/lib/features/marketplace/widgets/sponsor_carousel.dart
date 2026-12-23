@@ -37,44 +37,22 @@ class SponsorCarousel extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.25),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: PhosphorIcon(
-                PhosphorIconsBold.megaphoneSimple,
-                color: isDark
-                    ? ZanateColors.zanateEyeYellow
-                    : ZanateColors.zanateBlack,
-                size: 22,
-              ),
+            PhosphorIcon(
+              PhosphorIconsBold.megaphoneSimple,
+              color: isDark
+                  ? ZanateColors.zanateEyeYellow
+                  : ZanateColors.zanateBlack,
+              size: 22,
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Espacio para Patrocinadores y Emprendimientos',
-                    style: GoogleFonts.outfit(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
-                      color: isDark ? Colors.white : ZanateColors.zanateBlack,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Llega a miles de estudiantes en primera plana con fotos y video.',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: isDark
-                          ? const Color(0xFF94A3B8)
-                          : ZanateColors.subtleText,
-                    ),
-                  ),
-                ],
+              child: Text(
+                'Patrocinadores',
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: isDark ? Colors.white : ZanateColors.zanateBlack,
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -105,10 +83,50 @@ class SponsorCarousel extends StatelessWidget {
       );
     }
 
-    final item = sponsoredItems.first;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (int i = 0; i < sponsoredItems.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            _buildSponsoredCard(context, sponsoredItems[i], isDark, theme),
+          ],
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: onRequestSponsor,
+              icon: PhosphorIcon(
+                PhosphorIconsRegular.plusCircle,
+                size: 16,
+                color: ZanateColors.textSecondary(isDark),
+              ),
+              label: Text(
+                'Anunciarme aquí',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: ZanateColors.textSecondary(isDark),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(44, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
+  Widget _buildSponsoredCard(
+    BuildContext context,
+    MarketplaceItem item,
+    bool isDark,
+    ThemeData theme,
+  ) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 14),
       decoration: BoxDecoration(
         color: ZanateColors.card(isDark),
         borderRadius: BorderRadius.circular(16),
@@ -117,204 +135,122 @@ class SponsorCarousel extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SponsoredContentControls(
-                  item: item,
-                  onHide: () => onHideSponsored(item),
-                  onReport: (reason) => onReportSponsored(item, reason),
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: onRequestSponsor,
-                    icon: PhosphorIcon(
-                      PhosphorIconsRegular.plusCircle,
-                      size: 16,
-                      color: isDark
-                          ? ZanateColors.zanateEyeYellow
-                          : ZanateColors.zanateBlack,
-                    ),
-                    label: Text(
-                      'Anunciarme aquí',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark
-                            ? ZanateColors.zanateEyeYellow
-                            : ZanateColors.zanateBlack,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(14, 6, 4, 4),
+            child: SponsoredContentControls(
+              item: item,
+              onHide: () => onHideSponsored(item),
+              onReport: (reason) => onReportSponsored(item, reason),
             ),
           ),
 
           // Sponsor details & multimedia
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Thumbnail or gallery preview
-                if (item.imageUrls.isNotEmpty)
+                if (item.imageUrls.isNotEmpty) ...[
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      width: 100,
-                      height: 100,
+                      width: 96,
+                      height: 96,
                       color: ZanateColors.surface(isDark),
                       child: ZanateNetworkImage(
                         item.imageUrls.first,
-                        logicalWidth: 100,
+                        logicalWidth: 96,
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
                             PhosphorIcon(
                               PhosphorIconsRegular.storefront,
-                              size: 36,
-                              color: ZanateColors.textMuted(
-                                Theme.of(context).brightness == Brightness.dark,
-                              ),
+                              size: 32,
+                              color: ZanateColors.textMuted(isDark),
                             ),
                       ),
                     ),
                   ),
-                const SizedBox(width: 14),
-
-                // Text info & actions
+                  const SizedBox(width: 12),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 6,
-                        runSpacing: 2,
-                        children: [
-                          Text(
-                            (item.sellerBusinessName != null && item.sellerBusinessName!.trim().isNotEmpty)
-                                ? item.sellerBusinessName!
-                                : (item.normalizedSponsorBrandName ?? item.authorAlias),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: isDark
-                                  ? ZanateColors.zanateEyeYellow
-                                  : ZanateColors.zanateBlack,
-                            ),
-                          ),
-                          if (item.sellerBadgeText != null && item.sellerBadgeText!.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: ZanateColors.zanateEyeYellow
-                                    .withValues(alpha: 0.28),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                item.sellerBadgeText!,
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDark
-                                      ? ZanateColors.zanateEyeYellow
-                                      : ZanateColors.zanateBlack,
-                                ),
-                              ),
-                            ),
-                        ],
+                      Text(
+                        (item.sellerBusinessName != null &&
+                                item.sellerBusinessName!.trim().isNotEmpty)
+                            ? item.sellerBusinessName!
+                            : (item.normalizedSponsorBrandName ??
+                                item.authorAlias),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: ZanateColors.textSecondary(isDark),
+                        ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 2),
                       Text(
                         item.title,
                         style: GoogleFonts.outfit(
                           fontWeight: FontWeight.w700,
-                          fontSize: 15.5,
-                          color: isDark
-                              ? Colors.white
-                              : ZanateColors.zanateBlack,
+                          fontSize: 15,
+                          color: ZanateColors.textPrimary(isDark),
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         item.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontSize: 12,
                           height: 1.3,
                         ),
                       ),
                       const SizedBox(height: 8),
-
-                      // Location & Video button & WhatsApp Button
                       Wrap(
                         spacing: 8,
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           if (item.buildingCode.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: ZanateColors.surface(isDark),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                'Ubicación: ${item.buildingCode}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDark
-                                      ? Colors.white
-                                      : ZanateColors.zanateBlack,
-                                ),
+                            Text(
+                              item.buildingCode,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: ZanateColors.textMuted(isDark),
                               ),
                             ),
-
                           if (item.videoUrl != null &&
                               item.videoUrl!.isNotEmpty)
-                            ActionChip(
-                              avatar: PhosphorIcon(
-                                PhosphorIconsFill.playCircle,
+                            TextButton.icon(
+                              onPressed: () =>
+                                  UrlUtils.openUrl(context, item.videoUrl!),
+                              style: TextButton.styleFrom(
+                                foregroundColor: ZanateColors.textPrimary(isDark),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              icon: const PhosphorIcon(
+                                PhosphorIconsRegular.playCircle,
                                 size: 15,
-                                color: Theme.of(context).brightness ==
-                                        Brightness.dark
-                                    ? const Color(0xFFF87171)
-                                    : Colors.red,
                               ),
                               label: const Text(
                                 'Ver Video',
                                 style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              onPressed: () =>
-                                  UrlUtils.openUrl(context, item.videoUrl!),
-                              padding: EdgeInsets.zero,
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.shrinkWrap,
                             ),
-
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF25D366),
-                              foregroundColor: Colors.white,
+                              backgroundColor: ZanateColors.ctaBg(isDark),
+                              foregroundColor: ZanateColors.ctaFg(isDark),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 8,
@@ -325,12 +261,15 @@ class SponsorCarousel extends StatelessWidget {
                               ),
                               elevation: 0,
                             ),
-                            icon: const Icon(PhosphorIconsFill.whatsappLogo, size: 14),
+                            icon: const Icon(
+                              PhosphorIconsFill.whatsappLogo,
+                              size: 14,
+                            ),
                             label: const Text(
                               'Contactar por WhatsApp',
                               style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             onPressed: () {

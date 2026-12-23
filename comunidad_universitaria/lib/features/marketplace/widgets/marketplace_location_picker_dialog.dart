@@ -191,7 +191,6 @@ class _MarketplaceLocationPickerDialogState
     final isMobile = Responsive.isMobile(context);
     final textPrimary = ZanateColors.textPrimary(isDark);
     final textMuted = ZanateColors.textMuted(isDark);
-    final borderColor = ZanateColors.border(isDark);
     final screenSize = MediaQuery.of(context).size;
 
     final q = _searchQuery.trim().toLowerCase();
@@ -302,11 +301,11 @@ class _MarketplaceLocationPickerDialogState
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: borderColor),
+              borderSide: BorderSide.none,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: borderColor),
+              borderSide: BorderSide.none,
             ),
           ),
         ),
@@ -418,7 +417,6 @@ class _MarketplaceLocationPickerDialogState
       backgroundColor: ZanateColors.bg(isDark),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: borderColor),
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -441,24 +439,13 @@ class _MarketplaceLocationPickerDialogState
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Elegir ubicación en el mapa',
-                          style: GoogleFonts.outfit(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: textPrimary,
-                          ),
-                        ),
-                        Text(
-                          widget.allowClearAll
-                              ? 'Selecciona un edificio o sede para filtrar publicaciones'
-                              : 'Toca un edificio en el mapa o selecciona una sede de entrega',
-                          style: TextStyle(fontSize: 12, color: textMuted),
-                        ),
-                      ],
+                    child: Text(
+                      'Ubicación',
+                      style: GoogleFonts.outfit(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary,
+                      ),
                     ),
                   ),
                   IconButton(

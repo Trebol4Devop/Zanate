@@ -69,8 +69,7 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
       _subscription = widget.initialSubscription;
       _isLoading = false;
       if (_plans.isEmpty) {
-        _errorMessage =
-            'No pudimos cargar los planes. Revisa tu conexión e inténtalo de nuevo.';
+        _errorMessage = 'No se pudieron cargar los planes.';
       }
     } else {
       _loadPlansAndStatus();
@@ -114,8 +113,7 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
         _subscription = fetchedSub;
         _isLoading = false;
         if (fetchedPlans.isEmpty) {
-          _errorMessage =
-              'No pudimos cargar los planes. Revisa tu conexión e inténtalo de nuevo.';
+          _errorMessage = 'No se pudieron cargar los planes.';
         }
       });
     } catch (e) {
@@ -123,8 +121,7 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
       setState(() {
         _plans = const [];
         _isLoading = false;
-        _errorMessage =
-            'No pudimos cargar los planes desde el servidor. Revisa tu conexión e inténtalo de nuevo.';
+        _errorMessage = 'No se pudieron cargar los planes.';
       });
     }
   }
@@ -326,21 +323,12 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Más visibilidad, más catálogo, más herramientas. Sin comisiones por venta.',
+                            'Sin comisiones por venta.',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: isDark
                                   ? const Color(0xFF94A3B8)
                                   : ZanateColors.mutedText,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Container(
-                            width: 44,
-                            height: 4,
-                            decoration: BoxDecoration(
-                              color: ZanateColors.zanateEyeYellow,
-                              borderRadius: BorderRadius.circular(2),
                             ),
                           ),
                         ],
@@ -370,7 +358,7 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Tu plan se activa automáticamente cuando la pasarela confirma el pago. La plataforma no cobra comisiones por tus ventas.',
+                          'Activación automática al confirmar el pago. La plataforma no cobra comisiones por tus ventas.',
                           style: TextStyle(
                             fontSize: 11,
                             color: ZanateColors.textSecondary(isDark),
@@ -470,9 +458,6 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
             ? const Color(0xFF450A0A).withValues(alpha: 0.55)
             : const Color(0xFFFEF2F2),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? const Color(0xFF991B1B) : const Color(0xFFFCA5A5),
-        ),
       ),
       child: Row(
         children: [
@@ -484,7 +469,7 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Tu suscripción está pendiente de pago. Actualiza tu tarjeta para mantener tus beneficios.',
+              'Pago pendiente. Actualiza tu tarjeta.',
               style: TextStyle(
                 fontSize: 12,
                 color: textColor,
@@ -509,7 +494,6 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
       decoration: BoxDecoration(
         color: ZanateColors.surface(isDark),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ZanateColors.zanateEyeYellow),
       ),
       child: Row(
         children: [

@@ -122,7 +122,7 @@ void main() {
       // Ingresar título válido
       final titleField = find.widgetWithText(
         TextFormField,
-        'Título del producto o servicio',
+        'Título',
       );
       expect(titleField, findsOneWidget);
       await tester.enterText(titleField, 'Calculadora Científica HP 50g');
@@ -130,7 +130,7 @@ void main() {
       // Ingresar descripción válida
       final descField = find.widgetWithText(
         TextFormField,
-        'Descripción detallada',
+        'Descripción',
       );
       expect(descField, findsOneWidget);
       await tester.enterText(
@@ -141,7 +141,7 @@ void main() {
       // Ingresar precio
       final priceField = find.widgetWithText(
         TextFormField,
-        'Precio en Quetzales',
+        'Precio',
       );
       expect(priceField, findsOneWidget);
       await tester.enterText(priceField, '450.00');
@@ -149,7 +149,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Encontrar y pulsar botón de publicar
-      final publishBtn = find.text('Publicar Anuncio');
+      final publishBtn = find.widgetWithText(ElevatedButton, 'Publicar');
       await tester.ensureVisible(publishBtn);
       await tester.tap(publishBtn);
       await tester.pumpAndSettle();

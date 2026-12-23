@@ -9,14 +9,16 @@ class EmptyStateWidget extends StatelessWidget {
   final String description;
   final String? buttonText;
   final VoidCallback? onButtonPressed;
+  final bool showIconBackground;
 
   const EmptyStateWidget({
     super.key,
     this.icon,
     required this.title,
-    required this.description,
+    this.description = '',
     this.buttonText,
     this.onButtonPressed,
+    this.showIconBackground = true,
   });
 
   @override
@@ -28,6 +30,17 @@ class EmptyStateWidget extends StatelessWidget {
     final subtitleColor = ZanateColors.textSecondary(isDark);
     final circleBg = ZanateColors.surface(isDark);
 
+    final iconVisual = icon != null
+        ? Icon(icon, size: 34, color: titleColor)
+        : Text(
+            '#',
+            style: GoogleFonts.outfit(
+              fontSize: 36,
+              fontWeight: FontWeight.w800,
+              color: titleColor,
+            ),
+          );
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
@@ -35,26 +48,18 @@ class EmptyStateWidget extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: circleBg,
-              ),
-              child: Center(
-                child: icon != null
-                    ? Icon(icon, size: 34, color: titleColor)
-                    : Text(
-                        '#',
-                        style: GoogleFonts.outfit(
-                          fontSize: 36,
-                          fontWeight: FontWeight.w800,
-                          color: titleColor,
-                        ),
-                      ),
-              ),
-            ),
+            if (showIconBackground)
+              Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: circleBg,
+                ),
+                child: Center(child: iconVisual),
+              )
+            else
+              iconVisual,
             const SizedBox(height: 16),
             Text(
               title,
@@ -66,19 +71,21 @@ class EmptyStateWidget extends StatelessWidget {
                 color: titleColor,
               ),
             ),
-            const SizedBox(height: 6),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
-              child: Text(
-                description,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.4,
-                  color: subtitleColor,
+            if (description.trim().isNotEmpty) ...[
+              const SizedBox(height: 6),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Text(
+                  description,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    height: 1.4,
+                    color: subtitleColor,
+                  ),
                 ),
               ),
-            ),
+            ],
             if (onButtonPressed != null) ...[
               const SizedBox(height: 20),
               ElevatedButton.icon(

@@ -61,29 +61,19 @@ void main() {
         await tester.pumpWidget(buildTestScreen());
         await tester.pumpAndSettle();
 
-        // Banner de cabecera
-        expect(
-          find.text('Marketplace Estudiantil'),
-          findsOneWidget,
-        );
-        expect(
-          find.textContaining(
-            'Espacio libre para emprendimientos sancarlistas',
-          ),
-          findsOneWidget,
-        );
+        // Cabecera limpia sin banner promocional largo
+        expect(find.text('Marketplace'), findsOneWidget);
+        expect(find.text('Marketplace Estudiantil'), findsNothing);
+        expect(find.text('Planes'), findsOneWidget);
 
         // SponsorCarousel está presente
         expect(find.byType(SponsorCarousel), findsOneWidget);
 
         // Campo de búsqueda en móvil
-        expect(
-          find.text('Buscar postres, almuerzos, tutorías o libros...'),
-          findsOneWidget,
-        );
+        expect(find.text('Buscar...'), findsOneWidget);
 
-        // Filtro de Solo Gratuitos
-        expect(find.text('Solo Gratuitos'), findsOneWidget);
+        // Filtro de gratuitos
+        expect(find.text('Gratis'), findsOneWidget);
 
         // En entorno de test sin Supabase ni caché, el catch activa OfflineBanner
         expect(find.byType(OfflineBanner), findsOneWidget);
@@ -111,19 +101,16 @@ void main() {
         await tester.pumpWidget(buildTestScreen());
         await tester.pumpAndSettle();
 
-        expect(
-          find.text('Marketplace Estudiantil'),
-          findsOneWidget,
-        );
+        expect(find.text('Marketplace'), findsOneWidget);
 
-        // En desktop conserva botón 'Publicar Anuncio' en la barra lateral además del botón 'Buscar'
+        // En desktop conserva botón 'Publicar Anuncio' además del botón 'Buscar'
         expect(find.byTooltip('Publicar Anuncio'), findsOneWidget);
         expect(find.text('Buscar'), findsOneWidget);
         expect(find.text('Más recientes'), findsOneWidget);
 
         // Barra lateral contraíble con ubicación en mapa y accesos abajo
-        expect(find.text('Elegir ubicación en el mapa'), findsOneWidget);
-        expect(find.text('Productos guardados'), findsOneWidget);
+        expect(find.text('Ubicación'), findsOneWidget);
+        expect(find.text('Guardados'), findsOneWidget);
         expect(find.text('Mis ventas'), findsOneWidget);
         expect(find.text('Configuración'), findsOneWidget);
 
@@ -133,10 +120,10 @@ void main() {
         // Se puede contraer y expandir la barra lateral
         await tester.tap(find.byTooltip('Contraer barra lateral'));
         await tester.pumpAndSettle();
-        expect(find.text('Productos guardados'), findsNothing);
+        expect(find.text('Guardados'), findsNothing);
         await tester.tap(find.byTooltip('Expandir barra lateral'));
         await tester.pumpAndSettle();
-        expect(find.text('Productos guardados'), findsOneWidget);
+        expect(find.text('Guardados'), findsOneWidget);
       },
     );
 
@@ -155,10 +142,7 @@ void main() {
 
         // Debe mostrar el EmptyStateWidget real sin botón de crear primera publicación
         expect(find.byType(EmptyStateWidget), findsOneWidget);
-        expect(
-          find.text('No hay publicaciones en esta categoría aún'),
-          findsOneWidget,
-        );
+        expect(find.text('Sin publicaciones'), findsOneWidget);
         expect(find.text('Crear Primera Publicación'), findsNothing);
       },
     );
@@ -220,7 +204,7 @@ void main() {
         // el usuario está habilitado para vender. La ventana ofrece verificación
         // automática, soporte y comerciante.
         expect(find.byType(CreateListingDialog), findsNothing);
-        expect(find.text('Verifica tu cuenta para publicar'), findsOneWidget);
+        expect(find.text('Verifica tu cuenta'), findsOneWidget);
         expect(find.text('Verificación automática'), findsOneWidget);
         expect(find.text('Contactar con soporte'), findsOneWidget);
         expect(find.text('Comerciante del campus'), findsOneWidget);
@@ -238,7 +222,7 @@ void main() {
       await tester.pumpWidget(buildTestScreen());
       await tester.pumpAndSettle();
 
-      final freeChip = find.text('Solo Gratuitos');
+      final freeChip = find.text('Gratis');
       expect(freeChip, findsOneWidget);
 
       await tester.tap(freeChip);

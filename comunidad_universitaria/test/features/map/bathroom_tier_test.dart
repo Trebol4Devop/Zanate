@@ -77,8 +77,8 @@ void main() {
       expect(find.text('🏛️'), findsOneWidget);
       expect(find.text('Templo de los dioses'), findsOneWidget);
       expect(find.text('4.8 ★'), findsOneWidget);
-      expect(find.text('💧 Agua (10)'), findsOneWidget);
-      expect(find.text('🧼 Jabón (8)'), findsOneWidget);
+      expect(find.text('💧 Agua · 10'), findsOneWidget);
+      expect(find.text('🧼 Jabón · 8'), findsOneWidget);
     });
 
     testWidgets('Renderiza en modo compacto', (tester) async {

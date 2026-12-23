@@ -224,7 +224,7 @@ void main() {
 
       // Debe mostrar mensaje de error de carga vacía y botón de reintento
       expect(
-        find.text('No pudimos cargar los planes. Revisa tu conexión e inténtalo de nuevo.'),
+        find.text('No se pudieron cargar los planes.'),
         findsOneWidget,
       );
       expect(find.text('Reintentar'), findsOneWidget);

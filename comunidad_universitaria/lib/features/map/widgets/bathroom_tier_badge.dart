@@ -119,7 +119,6 @@ class BathroomTierBadge extends StatelessWidget {
           ),
           if (tagsSummary.isNotEmpty) ...[
             const SizedBox(height: 10.0),
-            const SizedBox(height: 8.0),
             Wrap(
               spacing: 6.0,
               runSpacing: 4.0,
@@ -127,7 +126,7 @@ class BathroomTierBadge extends StatelessWidget {
                 final label = _getTagLabel(entry.key);
                 return Chip(
                   label: Text(
-                    '$label (${entry.value})',
+                    '$label · ${entry.value}',
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
