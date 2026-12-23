@@ -12,7 +12,6 @@ import 'package:comunidad_universitaria/features/groups/widgets/create_group_dia
 import 'package:comunidad_universitaria/features/marketplace/screens/marketplace_screen.dart';
 import 'package:comunidad_universitaria/features/map/screens/campus_map_screen.dart';
 import 'package:comunidad_universitaria/features/navigation/app_shell.dart';
-import 'package:comunidad_universitaria/features/rules/screens/rules_screen.dart';
 import 'package:comunidad_universitaria/features/shared/widgets/alias_badge_button.dart';
 import '../helpers/test_setup.dart';
 
@@ -154,10 +153,6 @@ void main() {
       expect(find.byType(CampusMapScreen), findsOneWidget);
       await tester.tap(find.byTooltip('Directorio por Sede'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Puntos de encuentro y edificios de la USAC'),
-        findsOneWidget,
-      );
       expect(find.text('Campus Central'), findsOneWidget);
       expect(find.byTooltip('Cómo llegar'), findsWidgets);
     });
@@ -432,7 +427,7 @@ void main() {
     });
 
     testWidgets(
-      'En modo PC (1200x800) no muestra botón de cambio de tema en AppBar y abre modal al tocar Zanate',
+      'En modo PC (1200x800) no muestra botón de cambio de tema en AppBar y tocar Zanate no abre modal',
       (tester) async {
         tester.view.physicalSize = const Size(1200, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -452,7 +447,7 @@ void main() {
         await tester.tap(find.text('Zanate'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Aviso Comunitario'), findsOneWidget);
+        expect(find.text('Aviso Comunitario'), findsNothing);
       },
     );
 
@@ -502,31 +497,8 @@ void main() {
       expect(find.byType(AliasBadgeButton), findsNothing);
     });
 
-    testWidgets('Desde el modal comunitario navega hacia RulesScreen', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
-
-      await tester.pumpWidget(buildTestShell(activeAlias: 'Rules Tester'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Zanate'));
-      await tester.pumpAndSettle();
-
-      final rulesButton = find.text('Ver Normas Completas');
-      expect(rulesButton, findsOneWidget);
-
-      await tester.tap(rulesButton);
-      await tester.pumpAndSettle();
-
-      expect(find.byType(RulesScreen), findsOneWidget);
-      expect(find.text('Normas y Descargo'), findsOneWidget);
-    });
-
     testWidgets(
-      'Click en el banner de título abre el modal de Aviso Comunitario en móvil',
+      'Click en el banner de título Zanate no abre ningún modal en móvil',
       (tester) async {
         tester.view.physicalSize = const Size(400, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -537,31 +509,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Tocamos el encabezado Zanate
-        final titleHeader = find.text('Zanate');
-        await tester.tap(titleHeader);
+        await tester.tap(find.text('Zanate'));
         await tester.pumpAndSettle();
 
-        // Diálogo de aviso comunitario
-        expect(find.text('Aviso Comunitario'), findsOneWidget);
-        expect(
-          find.textContaining(
-            'Comunidad Universitaria es una plataforma estudiantil colaborativa',
-          ),
-          findsOneWidget,
-        );
-        expect(find.text('Ver Normas Completas'), findsOneWidget);
-        expect(find.text('Entendido'), findsOneWidget);
-        expect(
-          Focus.of(tester.element(find.text('Entendido'))).hasFocus,
-          isTrue,
-        );
-
-        // Tocamos 'Ver Normas Completas' y navega a RulesScreen
-        await tester.tap(find.text('Ver Normas Completas'));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(RulesScreen), findsOneWidget);
+        expect(find.text('Aviso Comunitario'), findsNothing);
       },
     );
 

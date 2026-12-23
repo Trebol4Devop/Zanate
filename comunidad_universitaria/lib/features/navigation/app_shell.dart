@@ -14,7 +14,6 @@ import '../groups/screens/groups_screen.dart';
 import '../marketplace/marketplace_theme.dart';
 import '../marketplace/screens/marketplace_screen.dart';
 import '../map/screens/campus_map_screen.dart';
-import '../rules/screens/rules_screen.dart';
 
 /// Permite que las pantallas hijas abran un `Drawer` en el `Scaffold` raíz de
 /// `AppShell`, manteniéndolo en primer plano sobre la cabecera y la navbar.
@@ -167,124 +166,6 @@ class _AppShellState extends State<AppShell> {
     return KeyEventResult.handled;
   }
 
-  void _navigateToRules() {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const RulesScreen()));
-  }
-
-  void _showDisclaimerModal() {
-    showDialog(
-      context: context,
-      requestFocus: true,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        final bg = ZanateColors.card(isDark);
-        final titleColor = ZanateColors.textPrimary(isDark);
-        final bodyColor = ZanateColors.textSecondary(isDark);
-        return AlertDialog(
-          backgroundColor: bg,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: ZanateColors.zanateEyeYellow.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      PhosphorIconsFill.info,
-                      color: isDark
-                          ? ZanateColors.zanateEyeYellow
-                          : ZanateColors.zanateBlack,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Aviso Comunitario',
-                      style: GoogleFonts.outfit(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: titleColor,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: ZanateColors.zanateEyeYellow,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-            ],
-          ),
-          content: Text(
-            'Comunidad Universitaria es una plataforma estudiantil colaborativa, autónoma y sin fines de lucro. No representa formalmente a la administración ni a las autoridades de la Universidad de San Carlos de Guatemala. Los datos académicos, pensums y directorios son informativos y compartidos entre compañeros.',
-            style: TextStyle(fontSize: 13.5, height: 1.45, color: bodyColor),
-          ),
-          actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-          actions: [
-            TextButton(
-              style: TextButton.styleFrom(
-                foregroundColor: titleColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                _navigateToRules();
-              },
-              child: const Text(
-                'Ver Normas Completas',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-            ElevatedButton(
-              autofocus: true,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: isDark
-                    ? ZanateColors.zanateEyeYellow
-                    : ZanateColors.zanateBlack,
-                foregroundColor: isDark
-                    ? ZanateColors.zanateBlack
-                    : Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 11,
-                ),
-              ),
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text(
-                'Entendido',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -342,11 +223,7 @@ class _AppShellState extends State<AppShell> {
               titleSpacing: 16,
               title: Row(
                 children: [
-                  InkWell(
-                    onTap: _showDisclaimerModal,
-                    borderRadius: BorderRadius.circular(8),
-                    child: brandTitle,
-                  ),
+                  brandTitle,
                   const SizedBox(width: 20),
                   Expanded(
                     child: Align(
@@ -613,24 +490,21 @@ class _AppShellState extends State<AppShell> {
       height: 60,
       alignment: Alignment.center,
       color: ZanateColors.card(isDark),
-      child: InkWell(
-        onTap: _showDisclaimerModal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildBrandMark(context),
-            const SizedBox(width: 8),
-            Text(
-              'Zanate',
-              style: GoogleFonts.croissantOne(
-                fontSize: 21,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.5,
-                color: ZanateColors.textPrimary(isDark),
-              ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildBrandMark(context),
+          const SizedBox(width: 8),
+          Text(
+            'Zanate',
+            style: GoogleFonts.croissantOne(
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+              color: ZanateColors.textPrimary(isDark),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
