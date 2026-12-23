@@ -319,20 +319,15 @@ class RulesScreen extends StatelessWidget {
             childrenPadding: const EdgeInsets.fromLTRB(54, 0, 14, 14),
             iconColor: textSecondary,
             collapsedIconColor: textSecondary,
-            leading: Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                color: ZanateColors.ctaBg(isDark),
-                borderRadius: BorderRadius.circular(8),
-              ),
+            leading: SizedBox(
+              width: 22,
               child: Center(
                 child: Text(
                   number,
                   style: GoogleFonts.outfit(
                     fontWeight: FontWeight.w700,
-                    color: ZanateColors.ctaFg(isDark),
-                    fontSize: 12.5,
+                    color: textSecondary,
+                    fontSize: 13.5,
                   ),
                 ),
               ),
