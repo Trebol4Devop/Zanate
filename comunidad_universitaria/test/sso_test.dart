@@ -328,6 +328,10 @@ void main() {
       expect(SsoSecurityValidator.isValidClientId('otro'), isFalse);
       expect(SsoSecurityValidator.isValidClientId(null), isFalse);
       expect(SsoSecurityValidator.resolveClient('pemtree')?.displayName, 'PEMTREE');
+      expect(
+        SsoSecurityValidator.resolveClient('pemtree')?.logoAssetPath,
+        'assets/images/Logo Trébol Asociados_sinFondo.png',
+      );
     });
 
     test('Exige redirect_uri obligatorio cuando allowEmptyDefault es false', () {
@@ -492,6 +496,7 @@ void main() {
       expect(find.text('test.alumno@ingenieria.usac.edu.gt'), findsOneWidget);
       expect(find.text('Autorizar'), findsOneWidget);
       expect(find.text('Cancelar'), findsOneWidget);
+      expect(find.byType(Image), findsNWidgets(2));
 
       // Permisos ocultos por defecto hasta tocar "Ver permisos"
       expect(
@@ -529,6 +534,7 @@ void main() {
 
         expect(find.text('Inicia sesión para continuar'), findsOneWidget);
         expect(find.text('Continuar con Google'), findsOneWidget);
+        expect(find.byType(Image), findsNWidgets(2));
       }
     });
 

@@ -8,6 +8,7 @@ class SsoClientConfig {
   final String? defaultLocalRedirectUri;
   final List<String> permissions;
   final bool allowNetlifyDeployPreviews;
+  final String? logoAssetPath;
 
   const SsoClientConfig({
     required this.clientId,
@@ -18,6 +19,7 @@ class SsoClientConfig {
     this.defaultLocalRedirectUri,
     required this.permissions,
     this.allowNetlifyDeployPreviews = false,
+    this.logoAssetPath,
   });
 }
 
@@ -54,6 +56,7 @@ class SsoSecurityValidator {
       productionCallbackPath: productionCallbackPath,
       defaultLocalRedirectUri: defaultLocalRedirectUri,
       allowNetlifyDeployPreviews: true,
+      logoAssetPath: 'assets/images/Logo Trébol Asociados_sinFondo.png',
       permissions: [
         'Ver tu identificador y alias verificado',
         'Emitir votos y evaluaciones de secciones',
