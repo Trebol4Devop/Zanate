@@ -35,7 +35,7 @@ class BathroomTierConfig {
         label: 'Templo de los dioses',
         emoji: '🏛️',
         colorHex: 0xFFF59E0B, // Dorado / Ámbar
-        description: 'Impecable, papel garantizado, agua constante y aromatizado.',
+        description: 'Impecable, con agua y papel.',
         minRating: 4.60,
       );
     } else if (avg >= 4.00) {
@@ -44,7 +44,7 @@ class BathroomTierConfig {
         label: 'Disfrutable',
         emoji: '✨',
         colorHex: 0xFF10B981, // Esmeralda
-        description: 'Muy limpio, agua corriente, jabón y pestillo seguro.',
+        description: 'Limpio, con agua y jabón.',
         minRating: 4.00,
       );
     } else if (avg >= 3.00) {
@@ -53,7 +53,7 @@ class BathroomTierConfig {
         label: 'Cacada limpia',
         emoji: '🧼',
         colorHex: 0xFF84CC16, // Lima
-        description: 'Aceptable: inodoros higiénicos y agua disponible.',
+        description: 'Aceptable y con agua.',
         minRating: 3.00,
       );
     } else if (avg >= 2.00) {
@@ -62,7 +62,7 @@ class BathroomTierConfig {
         label: 'Cacada tolerable',
         emoji: '⚠️',
         colorHex: 0xFFEA580C, // Naranja
-        description: 'Solo emergencias: falta papel higiénico o jabón.',
+        description: 'Falta papel o jabón.',
         minRating: 2.00,
       );
     } else {
@@ -71,7 +71,7 @@ class BathroomTierConfig {
         label: 'Cacada',
         emoji: '💩',
         colorHex: 0xFFDC2626, // Rojo Crítico
-        description: 'Sin agua ni insumos, higiene deficiente. Evitar a toda costa.',
+        description: 'Sin agua ni insumos.',
         minRating: 0.00,
       );
     }
