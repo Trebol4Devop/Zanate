@@ -195,8 +195,8 @@ class _ForumScreenState extends State<ForumScreen> {
       final catalog = results[2] as ForumServerCatalog;
       final savedServers = results[3] as List<ForumServer>;
 
-      if (mounted) {
-        setState(() {
+      if (!mounted) return;
+      setState(() {
           _channels = channels;
           _faculties = faculties;
           _groupsSubservers = catalog.groups.isEmpty
@@ -237,7 +237,6 @@ class _ForumScreenState extends State<ForumScreen> {
             );
           }
         });
-      }
       await _applyServerScope();
     } catch (e) {
       debugPrint('Error cargando estructura del foro desde DB: $e');
@@ -414,6 +413,7 @@ class _ForumScreenState extends State<ForumScreen> {
 
   /// Selecciona el subservidor indicado (o ninguno para mostrar el servidor padre).
   Future<void> _applyServerScope({ForumServer? subserver}) async {
+    if (!mounted) return;
     final children = _subserversByParent[_activeServer.id] ?? const <ForumServer>[];
     setState(() {
       _subservers = List<ForumServer>.from(children);

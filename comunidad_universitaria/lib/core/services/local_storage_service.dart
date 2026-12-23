@@ -52,6 +52,13 @@ class LocalStorageService {
     }
   }
 
+  static Future<String?> getSavedAlias() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_keyAlias)?.trim();
+    if (saved == null || saved.isEmpty) return null;
+    return saved;
+  }
+
   static Future<String> getOrGenerateAlias() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_keyAlias);
@@ -78,7 +85,7 @@ class LocalStorageService {
 
   static Future<UserProfile> getUserProfile() async {
     final prefs = await SharedPreferences.getInstance();
-    final alias = await getOrGenerateAlias();
+    final alias = prefs.getString(_keyAlias)?.trim() ?? '';
     final facultad = prefs.getString(_keySelectedFacultad) ?? '08';
     final carrera = prefs.getString(_keySelectedCarrera) ?? 'sistemas';
     final sede = prefs.getString(_keySelectedSede) ?? 'central';
