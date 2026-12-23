@@ -224,7 +224,10 @@ test('Flujo completo de imagen: /upload -> PUT /upload-direct -> GET /images con
   resetRateLimitsForTest();
   const bucket = createMemoryR2();
   const worker = createWorker({
-    fetchImpl: makeFakeFetch(),
+    fetchImpl: makeFakeFetch({
+      'valid-token': { id: 'user-1', is_anonymous: false },
+      'other-token': { id: 'user-2', is_anonymous: false },
+    }),
     nowProvider: () => 1700000000000,
   });
   const env = makeEnv(bucket);
@@ -343,7 +346,10 @@ test('Flujo de video en forum_videos soporta Range 206 Partial Content', async (
   resetRateLimitsForTest();
   const bucket = createMemoryR2();
   const worker = createWorker({
-    fetchImpl: makeFakeFetch(),
+    fetchImpl: makeFakeFetch({
+      'valid-token': { id: 'user-1', is_anonymous: false },
+      'other-token': { id: 'user-2', is_anonymous: false },
+    }),
     nowProvider: () => 1700000000000,
   });
   const env = makeEnv(bucket);
@@ -392,7 +398,10 @@ test('Rate limiter bloquea con 429 al exceder 6 imágenes en 60 segundos', async
   resetRateLimitsForTest();
   const bucket = createMemoryR2();
   const worker = createWorker({
-    fetchImpl: makeFakeFetch(),
+    fetchImpl: makeFakeFetch({
+      'valid-token': { id: 'user-1', is_anonymous: false },
+      'other-token': { id: 'user-2', is_anonymous: false },
+    }),
     nowProvider: () => 1700000000000,
   });
   const env = makeEnv(bucket);
@@ -447,8 +456,10 @@ test('cleanupOrphanObjects elimina objetos viejos sin referencia y conserva los 
     SUPABASE_SERVICE_ROLE_KEY: 'service-role-key',
   };
 
+  const requestedUrls = [];
   const mockSupabaseFetch = async (url) => {
     const u = String(url);
+    requestedUrls.push(u);
     if (u.includes('/rest/v1/posts')) {
       return new Response(
         JSON.stringify([
@@ -481,4 +492,88 @@ test('cleanupOrphanObjects elimina objetos viejos sin referencia y conserva los 
   assert.ok(bucket.store.has('forum_videos/user-1_market.mp4'));
   assert.ok(bucket.store.has('groups/user-1_recent.jpg'));
   assert.ok(!bucket.store.has('forum/user-1_orphan.jpg'));
+  assert.ok(
+    requestedUrls.every((u) => u.includes('or=(deleted_at.is.null,is_legal_hold.eq.true)'))
+  );
+});
+
+test('DELETE /images/<key> elimina archivos propios y bloquea a terceros o anónimos', async () => {
+  resetRateLimitsForTest();
+  const bucket = createMemoryR2();
+  const worker = createWorker({
+    fetchImpl: makeFakeFetch({
+      'valid-token': { id: 'user-1', is_anonymous: false },
+      'other-token': { id: 'user-2', is_anonymous: false },
+    }),
+    nowProvider: () => 1700000000000,
+  });
+  const env = makeEnv(bucket);
+
+  const signRes = await worker.fetch(
+    new Request('https://worker.test/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer valid-token' },
+      body: JSON.stringify({
+        folder: 'forum_videos',
+        filename: 'borrar.mp4',
+        contentType: 'video/mp4',
+        size: VALID_MP4.byteLength,
+      }),
+    }),
+    env
+  );
+  assert.equal(signRes.status, 200);
+  const { directUploadUrl, publicUrl, key } = await signRes.json();
+
+  const putRes = await worker.fetch(
+    new Request(directUploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'video/mp4', Authorization: 'Bearer valid-token' },
+      body: VALID_MP4,
+    }),
+    env
+  );
+  assert.equal(putRes.status, 200);
+  assert.ok(bucket.store.has(key));
+
+  // Sin token -> 401
+  const anonRes = await worker.fetch(new Request(publicUrl, { method: 'DELETE' }), env);
+  assert.equal(anonRes.status, 401);
+  assert.ok(bucket.store.has(key));
+
+  // Otro usuario -> 403
+  const otherRes = await worker.fetch(
+    new Request(publicUrl, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer other-token' },
+    }),
+    env
+  );
+  assert.equal(otherRes.status, 403);
+  assert.ok(bucket.store.has(key));
+
+  // Dueño -> 200 y borrado de R2
+  const ownerRes = await worker.fetch(
+    new Request(publicUrl, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer valid-token' },
+    }),
+    env
+  );
+  assert.equal(ownerRes.status, 200);
+  const body = await ownerRes.json();
+  assert.equal(body.deleted, true);
+  assert.ok(!bucket.store.has(key));
+
+  // Repetir DELETE -> idempotente 200 (deleted: false)
+  const repeatRes = await worker.fetch(
+    new Request(publicUrl, {
+      method: 'DELETE',
+      headers: { Authorization: 'Bearer valid-token' },
+    }),
+    env
+  );
+  assert.equal(repeatRes.status, 200);
+  const repeatBody = await repeatRes.json();
+  assert.equal(repeatBody.deleted, false);
 });

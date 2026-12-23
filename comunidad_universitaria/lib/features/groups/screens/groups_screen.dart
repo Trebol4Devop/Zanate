@@ -393,7 +393,6 @@ class GroupsScreenState extends State<GroupsScreen> {
   void _showPreferencesSheet(BuildContext context, bool isDark) {
     String tempFacultad = _selectedFacultad;
     final textPrimary = ZanateColors.textPrimary(isDark);
-    final textSecondary = ZanateColors.textSecondary(isDark);
     final borderColor = ZanateColors.border(isDark);
 
     showModalBottomSheet<void>(

@@ -11,6 +11,7 @@ import '../../../core/models/post.dart';
 import '../../../core/services/forum_service.dart';
 import '../../../core/services/publish_cooldown_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../shared/widgets/media_upload_vessel.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../legal/widgets/terms_consent_modal.dart';
@@ -111,6 +112,8 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
   late String _selectedCarrera;
   late String _authorAlias;
   bool _isSubmitting = false;
+  double? _uploadProgress;
+  String _uploadLabel = 'Publicando';
   bool _isEphemeral = false;
 
   bool get _canSelectCarrera =>
@@ -320,8 +323,26 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
+    FocusScope.of(context).unfocus();
+    final hasUploadMedia = _pendingImage != null || _pendingVideo != null;
+    if (hasUploadMedia) {
+      setState(() {
+        _isSubmitting = true;
+        _uploadProgress = 0.05;
+        _uploadLabel = 'Publicando';
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (!mounted) return;
+    }
+
     if (SupabaseConfig.isConfigured) {
       if (!SupabaseService.isAuthenticated) {
+        if (hasUploadMedia) {
+          setState(() {
+            _isSubmitting = false;
+            _uploadProgress = null;
+          });
+        }
         AuthModal.show(
           context,
           title: 'Inicia Sesión para Publicar',
@@ -335,8 +356,21 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
       final hasAccepted = await ProfileService.hasAcceptedTerms();
       if (!hasAccepted) {
         if (!mounted) return;
+        if (hasUploadMedia) {
+          setState(() {
+            _isSubmitting = false;
+            _uploadProgress = null;
+          });
+        }
         final accepted = await TermsConsentModal.show(context);
         if (!accepted) return;
+        if (hasUploadMedia && mounted) {
+          setState(() {
+            _isSubmitting = true;
+            _uploadProgress = 0.05;
+            _uploadLabel = 'Publicando';
+          });
+        }
       }
     }
 
@@ -345,6 +379,12 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
     );
     if (cooldownRemaining != null) {
       if (mounted) {
+        if (hasUploadMedia) {
+          setState(() {
+            _isSubmitting = false;
+            _uploadProgress = null;
+          });
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -356,11 +396,22 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
       return;
     }
 
-    setState(() => _isSubmitting = true);
+    if (!hasUploadMedia && mounted) {
+      setState(() => _isSubmitting = true);
+    }
 
     try {
       String? uploadedImageUrl;
       String? uploadedVideoUrl;
+
+      void updateUploadProgress(double p) {
+        if (!mounted) return;
+        final clamped = p.clamp(0.0, 1.0);
+        final current = _uploadProgress ?? 0.0;
+        if (clamped > current) {
+          setState(() => _uploadProgress = clamped);
+        }
+      }
 
       if (_pendingImage != null) {
         uploadedImageUrl = await StorageService.uploadImageFile(
@@ -368,12 +419,20 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
           folder: 'forum',
           preloadedBytes: _pendingImage!.bytes,
           throwOnError: true,
+          onProgress: updateUploadProgress,
         );
       } else if (_pendingVideo != null) {
         uploadedVideoUrl = await StorageService.uploadVideoFile(
           _pendingVideo!.file,
           folder: 'forum_videos',
+          onProgress: updateUploadProgress,
         );
+      }
+      if (mounted && _uploadProgress != null) {
+        setState(() {
+          _uploadProgress = 1.0;
+          _uploadLabel = 'Publicando';
+        });
       }
 
       String? pollQuestion;
@@ -426,7 +485,10 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
       );
 
       if (mounted) {
-        setState(() => _isSubmitting = false);
+        setState(() {
+          _isSubmitting = false;
+          _uploadProgress = null;
+        });
         if (newPost != null) {
           widget.onPostCreated(newPost);
           Navigator.of(context).pop();
@@ -439,7 +501,10 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isSubmitting = false);
+        setState(() {
+          _isSubmitting = false;
+          _uploadProgress = null;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -822,8 +887,8 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                   hintText: 'Escribe tu consulta o aporte...',
                 ),
                 validator: (val) {
-                  if (val == null || val.trim().length < 10) {
-                    return 'El contenido debe tener al menos 10 caracteres.';
+                  if (val == null || val.trim().isEmpty) {
+                    return 'Escribe una descripción.';
                   }
                   return null;
                 },
@@ -1236,8 +1301,8 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                 ),
               ],
 
-              // Attached Local Video Preview
-              if (_pendingVideo != null) ...[
+              // Attached Local Video Preview (se desmonta al subir para liberar el codec)
+              if (_pendingVideo != null && _uploadProgress == null) ...[
                 const SizedBox(height: 14),
                 _PendingVideoPreview(
                   video: _pendingVideo!,
@@ -1398,7 +1463,7 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
             color: primaryTextColor,
             size: 22,
           ),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
         ),
         title: Text(
           pageTitle,
@@ -1409,7 +1474,37 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
           ),
         ),
       ),
-      body: SafeArea(child: content),
+      body: SafeArea(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            content,
+            if (_uploadProgress != null)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.72),
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 32,
+                        vertical: 28,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ZanateColors.card(isDark),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: MediaUploadVessel(
+                        progress: _uploadProgress!,
+                        label: _uploadLabel,
+                        size: 112,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

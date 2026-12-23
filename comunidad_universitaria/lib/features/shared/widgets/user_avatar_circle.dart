@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/avatar_presets.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/profile_service.dart';
 
-/// Avatar circular de usuario que respeta los índices elegidos en perfil
-/// o deriva de forma determinista el avatar del autor según su hash/alias.
+/// Avatar circular persistente de usuario.
+/// Muestra siempre los índices guardados en el perfil; nunca genera colores
+/// ni íconos aleatorios al renderizar publicaciones o comentarios.
 class UserAvatarCircle extends StatefulWidget {
   final String authorAlias;
   final String? authorHash;
@@ -30,6 +32,8 @@ class UserAvatarCircle extends StatefulWidget {
 }
 
 class _UserAvatarCircleState extends State<UserAvatarCircle> {
+  static const Color _placeholderBg = Color(0xFF64748B);
+
   int? _myColorIndex;
   int? _myIconIndex;
 
@@ -55,6 +59,11 @@ class _UserAvatarCircleState extends State<UserAvatarCircle> {
   @override
   void didUpdateWidget(covariant UserAvatarCircle oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!widget.isMine && oldWidget.isMine) {
+      _myColorIndex = null;
+      _myIconIndex = null;
+      return;
+    }
     if (widget.isMine && (!oldWidget.isMine || _myColorIndex == null)) {
       _loadMyAvatarIfNeeded();
     }
@@ -75,30 +84,22 @@ class _UserAvatarCircleState extends State<UserAvatarCircle> {
         _myIconIndex = profile.avatarIconIndex;
       });
     } catch (_) {
-      // Fallback determinista si no hay almacenamiento local disponible en tests.
+      // Sin almacenamiento local disponible en tests.
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final trimmedAlias = widget.authorAlias.trim();
-    final hasNamedAlias =
-        trimmedAlias.isNotEmpty && trimmedAlias.toLowerCase() != 'anónimo';
-    final seed = hasNamedAlias
-        ? trimmedAlias
-        : ((widget.authorHash != null && widget.authorHash!.trim().isNotEmpty)
-            ? widget.authorHash!.trim()
-            : widget.authorAlias);
+    final int? colorIdx =
+        (widget.isMine ? _myColorIndex : null) ?? widget.avatarColorIndex;
+    final int? iconIdx =
+        (widget.isMine ? _myIconIndex : null) ?? widget.avatarIconIndex;
 
-    final int colorIdx = (widget.isMine ? _myColorIndex : null) ??
-        widget.avatarColorIndex ??
-        AvatarPresets.deterministicColorIndex(seed);
-    final int iconIdx = (widget.isMine ? _myIconIndex : null) ??
-        widget.avatarIconIndex ??
-        AvatarPresets.deterministicIconIndex(seed);
-
-    final bgColor = AvatarPresets.colorAt(colorIdx);
-    final iconData = AvatarPresets.iconAt(iconIdx);
+    final Color bgColor =
+        colorIdx != null ? AvatarPresets.colorAt(colorIdx) : _placeholderBg;
+    final IconData iconData = iconIdx != null
+        ? AvatarPresets.iconAt(iconIdx)
+        : PhosphorIconsRegular.user;
 
     return Container(
       width: widget.size,

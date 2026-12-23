@@ -472,14 +472,16 @@ class PostCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          PhosphorIcon(
-                            PhosphorIconsRegular.quotes,
-                            size: 14,
-                            color: isDark
-                                ? ZanateColors.zanateEyeYellow
-                                : ZanateColors.zanateBlack,
+                          UserAvatarCircle(
+                            authorAlias: post.quotedPost!.authorAlias,
+                            authorHash: post.quotedPost!.authorHash,
+                            avatarColorIndex: post.quotedPost!.avatarColorIndex,
+                            avatarIconIndex: post.quotedPost!.avatarIconIndex,
+                            isMine: post.quotedPost!.isMine,
+                            size: 20,
+                            iconSize: 11,
                           ),
-                          const SizedBox(width: 5),
+                          const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               post.quotedPost!.authorAlias,

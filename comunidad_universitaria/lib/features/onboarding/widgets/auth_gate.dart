@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/local_storage_service.dart';
+import '../../../core/services/profile_service.dart';
 import '../../verification/screens/verification_flow_screen.dart';
 import '../../verification/services/verification_service.dart';
 import '../../verification/state/verification_controller.dart';
@@ -8,6 +9,7 @@ import '../../verification/utils/verification_validators.dart';
 import '../../verification/widgets/verification_gate.dart';
 import '../screens/merchant_support_screen.dart';
 import '../screens/no_institutional_email_screen.dart';
+import '../screens/profile_setup_screen.dart';
 import '../screens/welcome_screen.dart';
 import '../state/session_controller.dart';
 
@@ -21,6 +23,7 @@ class AuthGate extends StatefulWidget {
   final Future<String?> Function()? getPendingIntent;
   final Future<void> Function()? clearPendingIntent;
   final Future<bool> Function(User user)? checkIsVerified;
+  final Future<ProfileSetupStatus?> Function()? fetchProfileSetupStatus;
 
   const AuthGate({
     super.key,
@@ -30,6 +33,7 @@ class AuthGate extends StatefulWidget {
     this.getPendingIntent,
     this.clearPendingIntent,
     this.checkIsVerified,
+    this.fetchProfileSetupStatus,
   });
 
   static int _activeInstances = 0;
@@ -43,6 +47,9 @@ class AuthGate extends StatefulWidget {
 
 class _AuthGateState extends State<AuthGate> {
   bool _isDispatching = false;
+  bool _isCheckingSetup = false;
+  String? _checkedSetupUserId;
+  ProfileSetupStatus? _pendingSetupStatus;
 
   @override
   void initState() {
@@ -72,7 +79,36 @@ class _AuthGateState extends State<AuthGate> {
   }
 
   void _onSessionStateChanged() {
+    if (widget.sessionController.phase == SessionPhase.unauthenticated) {
+      _checkedSetupUserId = null;
+      _pendingSetupStatus = null;
+    }
     _checkAndDispatch();
+  }
+
+  Future<void> _ensureProfileSetupChecked(User user) async {
+    if (_isCheckingSetup || _checkedSetupUserId == user.id) return;
+    setState(() => _isCheckingSetup = true);
+    try {
+      final fetcher = widget.fetchProfileSetupStatus ??
+          ProfileService.fetchProfileSetupStatus;
+      final status = await fetcher();
+      if (!mounted) return;
+      setState(() {
+        _checkedSetupUserId = user.id;
+        _isCheckingSetup = false;
+        if (status != null && status.needsSetup) {
+          _pendingSetupStatus = status;
+        }
+      });
+    } catch (e) {
+      debugPrint('[AuthGate] Error verificando configuración de perfil: $e');
+      if (!mounted) return;
+      setState(() {
+        _checkedSetupUserId = user.id;
+        _isCheckingSetup = false;
+      });
+    }
   }
 
   /// Despachador post-login en web (normativo §4.1).
@@ -84,6 +120,9 @@ class _AuthGateState extends State<AuthGate> {
     final user = widget.sessionController.currentUser;
     // No disparar para invitados ni usuarios anónimos
     if (user == null || user.isAnonymous) return;
+
+    await _ensureProfileSetupChecked(user);
+    if (!mounted || _pendingSetupStatus != null) return;
 
     final nav = Navigator.maybeOf(context);
     if (nav == null) return;
@@ -203,6 +242,29 @@ class _AuthGateState extends State<AuthGate> {
                 ),
               );
             case SessionPhase.authenticated:
+              if (_isCheckingSetup) {
+                return const Scaffold(
+                  body: Center(
+                    child: CircularProgressIndicator(),
+                  ),
+                );
+              }
+              if (_pendingSetupStatus != null) {
+                return ProfileSetupScreen(
+                  initialStatus: _pendingSetupStatus!,
+                  onCompleted: (alias, colorIndex, iconIndex) {
+                    if (!mounted) return;
+                    setState(() {
+                      _pendingSetupStatus = null;
+                    });
+                    ProfileService.profileRevision.value++;
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      _checkAndDispatch();
+                    });
+                  },
+                );
+              }
+              return widget.child;
             case SessionPhase.guest:
               return widget.child;
             case SessionPhase.unauthenticated:

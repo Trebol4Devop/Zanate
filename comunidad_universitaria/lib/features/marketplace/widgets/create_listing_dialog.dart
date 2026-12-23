@@ -9,6 +9,7 @@ import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/marketplace_service.dart';
 import '../../../core/services/publish_cooldown_service.dart';
 import '../../../core/services/storage_service.dart';
+import '../../shared/widgets/media_upload_vessel.dart';
 import '../../../core/utils/responsive.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../profile/widgets/carne_validation_modal.dart';
@@ -78,6 +79,8 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
 
   bool _isFree = false;
   bool _isSubmitting = false;
+  double? _uploadProgress;
+  String _uploadLabel = 'Publicando';
   bool _isPickingImage = false;
   bool _isLoadingProfile = true;
   UserProfile? _userProfile;
@@ -229,7 +232,11 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
       return;
     }
 
-    setState(() => _isSubmitting = true);
+    setState(() {
+      _isSubmitting = true;
+      _uploadProgress = _pendingImages.isNotEmpty ? 0.08 : null;
+      _uploadLabel = 'Publicando';
+    });
 
     final priceVal = _isFree
         ? 0.0
@@ -237,16 +244,29 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
 
     try {
       final List<String> uploadedUrls = [];
-      for (final item in _pendingImages) {
+      final total = _pendingImages.length;
+      for (int i = 0; i < total; i++) {
+        final item = _pendingImages[i];
         final url = await StorageService.uploadImageFile(
           item.file,
           folder: 'listings',
           preloadedBytes: item.bytes,
           throwOnError: true,
+          onProgress: (p) {
+            if (!mounted) return;
+            final combined = total > 0 ? (i + p) / total : p;
+            setState(() => _uploadProgress = combined);
+          },
         );
         if (url != null && url.isNotEmpty) {
           uploadedUrls.add(url);
         }
+      }
+      if (mounted && _uploadProgress != null) {
+        setState(() {
+          _uploadProgress = 1.0;
+          _uploadLabel = 'Publicando';
+        });
       }
 
       final created = await MarketplaceService.createListing(
@@ -272,7 +292,10 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
       );
 
       if (mounted) {
-        setState(() => _isSubmitting = false);
+        setState(() {
+          _isSubmitting = false;
+          _uploadProgress = null;
+        });
         if (created != null) {
           widget.onListingCreated(created);
           Navigator.of(context).pop();
@@ -295,7 +318,10 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
       }
     } on MarketplaceException catch (e) {
       if (mounted) {
-        setState(() => _isSubmitting = false);
+        setState(() {
+          _isSubmitting = false;
+          _uploadProgress = null;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.message),
@@ -306,7 +332,10 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isSubmitting = false);
+        setState(() {
+          _isSubmitting = false;
+          _uploadProgress = null;
+        });
         final msg = e is StateError
             ? e.toString().replaceFirst('Bad state: ', '')
             : (e.toString().startsWith('Exception: ')
@@ -1184,7 +1213,37 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
             ),
           ),
         ),
-        body: SafeArea(child: content),
+        body: SafeArea(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              content,
+              if (_uploadProgress != null)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: Colors.black.withValues(alpha: 0.72),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 28,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ZanateColors.card(isDark),
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        child: MediaUploadVessel(
+                          progress: _uploadProgress!,
+                          label: _uploadLabel,
+                          size: 112,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

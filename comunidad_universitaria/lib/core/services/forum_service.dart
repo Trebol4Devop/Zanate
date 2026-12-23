@@ -9,6 +9,7 @@ import '../utils/input_sanitizer.dart';
 import 'cache_service.dart';
 import 'local_storage_service.dart';
 import 'publish_cooldown_service.dart';
+import 'storage_service.dart';
 import 'supabase_service.dart';
 
 enum FeedMode { hot, recent }
@@ -268,103 +269,6 @@ class ForumService {
     }
   }
 
-  /// Lee la primera página persistida (solo consultas por defecto).
-  static Future<List<Post>?> _readPersistedPosts(
-    String cacheKey, {
-    bool allowStale = false,
-  }) async {
-    final list = await CacheService.getPersisted<List<Post>>(
-      _cacheNamespace,
-      cacheKey,
-      (data) {
-        if (data is! List) {
-          throw const FormatException('Caché de posts inválida');
-        }
-        return data
-            .whereType<Map>()
-            .map((item) => _postFromCacheMap(Map<String, dynamic>.from(item)))
-            .toList();
-      },
-      allowStale: allowStale,
-    );
-    if (list != null && list.isEmpty) {
-      return null;
-    }
-    return list;
-  }
-
-  static Map<String, dynamic> _postToCacheMap(Post post) {
-    return {
-      'id': post.id,
-      'title': post.title,
-      'category': post.category,
-      'content': post.content,
-      'author_alias': post.authorAlias,
-      'likes': post.likes,
-      'author_hash': post.authorHash,
-      'avatar_color_index': post.avatarColorIndex,
-      'avatar_icon_index': post.avatarIconIndex,
-      'created_at': post.createdAt.toIso8601String(),
-      'carrera': post.carrera,
-      'forum_server_id': post.forumServerId,
-      'image_url': post.imageUrl,
-      'gif_url': post.gifUrl,
-      'video_url': post.videoUrl,
-      'quoted_post_id': post.quotedPostId,
-      'reposts_count': post.repostsCount,
-      'shares_count': post.sharesCount,
-      'is_pinned': post.isPinned,
-      'moderation_status': post.moderationStatus,
-      'is_mine': post.isMine,
-      'is_my_post': post.isMyPost,
-      'comments_count': post.commentsCount,
-      'comment_count': post.commentCount,
-      'hot_score': post.hotScore,
-      'expires_at': post.expiresAt?.toIso8601String(),
-      'deleted_at': post.deletedAt?.toIso8601String(),
-      'is_legal_hold': post.isLegalHold,
-      'cache_liked': post.isLikedByMe,
-      'cache_bookmarked': post.isBookmarkedByMe,
-      'cache_poll': post.poll == null ? null : _pollToCacheMap(post.poll!),
-      'cache_quoted_post': post.quotedPost == null
-          ? null
-          : _postToCacheMap(post.quotedPost!),
-    };
-  }
-
-  static Post _postFromCacheMap(Map<String, dynamic> map) {
-    final rawPoll = map['cache_poll'];
-    final rawQuoted = map['cache_quoted_post'];
-    return Post.fromMap(
-      map,
-      isLikedByMe: map['cache_liked'] == true,
-      isBookmarkedByMe: map['cache_bookmarked'] == true,
-      poll: rawPoll is Map
-          ? _pollFromCacheMap(Map<String, dynamic>.from(rawPoll))
-          : null,
-      quotedPost: rawQuoted is Map
-          ? _postFromCacheMap(Map<String, dynamic>.from(rawQuoted))
-          : null,
-    );
-  }
-
-  static Map<String, dynamic> _pollToCacheMap(PostPoll poll) {
-    return {
-      'id': poll.id,
-      'post_id': poll.postId,
-      'question': poll.question,
-      'my_voted_option_id': poll.myVotedOptionId,
-      'options': poll.options.map((option) => option.toMap()).toList(),
-    };
-  }
-
-  static PostPoll _pollFromCacheMap(Map<String, dynamic> map) {
-    return PostPoll.fromMap({
-      ...map,
-      'options': map['options'] ?? const [],
-    }, myVotedOptionId: map['my_voted_option_id']?.toString());
-  }
-
   static Future<List<Post>> _hydratePosts(
     List<dynamic> data,
     String? currentUserId,
@@ -567,6 +471,27 @@ class ForumService {
       }
     }
 
+    int? myColorIndex;
+    int? myIconIndex;
+    String? myAlias;
+    final hasMinePost =
+        myPostIds.isNotEmpty ||
+        data.any(
+          (item) =>
+              item is Map &&
+              (item['is_mine'] == true || item['is_my_post'] == true),
+        );
+    if (hasMinePost) {
+      try {
+        final profile = await LocalStorageService.getUserProfile();
+        myColorIndex = profile.avatarColorIndex;
+        myIconIndex = profile.avatarIconIndex;
+        if (profile.alias.trim().isNotEmpty) {
+          myAlias = profile.alias.trim();
+        }
+      } catch (_) {}
+    }
+
     final nowUtc = DateTime.now().toUtc();
     return data
         .map((item) {
@@ -602,9 +527,9 @@ class ForumService {
           ).copyWith(
             isMine: isMine,
             commentsCount: commentCount,
-            authorAlias: lp?.alias,
-            avatarColorIndex: lp?.color,
-            avatarIconIndex: lp?.icon,
+            authorAlias: lp?.alias ?? (isMine ? myAlias : null),
+            avatarColorIndex: lp?.color ?? (isMine ? myColorIndex : null),
+            avatarIconIndex: lp?.icon ?? (isMine ? myIconIndex : null),
           );
         })
         .where(
@@ -914,16 +839,35 @@ class ForumService {
       final Map<String, PostComment> map = {};
       final List<PostComment> rootComments = [];
 
+      int? myCommentColorIndex;
+      int? myCommentIconIndex;
+      String? myCommentAlias;
+      final hasMineComment =
+          myCommentIds.isNotEmpty || allComments.any((c) => c.isMine);
+      if (hasMineComment) {
+        try {
+          final profile = await LocalStorageService.getUserProfile();
+          myCommentColorIndex = profile.avatarColorIndex;
+          myCommentIconIndex = profile.avatarIconIndex;
+          if (profile.alias.trim().isNotEmpty) {
+            myCommentAlias = profile.alias.trim();
+          }
+        } catch (_) {}
+      }
+
       for (var i = 0; i < allComments.length; i++) {
         var c = allComments[i];
         c.children = [];
+        final isMine = myCommentIds.contains(c.id) ? true : c.isMine;
         final lp = liveProfilesByCommentId[c.id];
-        if (myCommentIds.contains(c.id) || lp != null) {
+        if (isMine || lp != null) {
           c = c.copyWith(
-            isMine: myCommentIds.contains(c.id) ? true : c.isMine,
-            authorAlias: lp?.alias ?? c.authorAlias,
-            avatarColorIndex: lp?.color ?? c.avatarColorIndex,
-            avatarIconIndex: lp?.icon ?? c.avatarIconIndex,
+            isMine: isMine,
+            authorAlias: lp?.alias ?? (isMine ? myCommentAlias : null) ?? c.authorAlias,
+            avatarColorIndex:
+                lp?.color ?? (isMine ? myCommentColorIndex : null) ?? c.avatarColorIndex,
+            avatarIconIndex:
+                lp?.icon ?? (isMine ? myCommentIconIndex : null) ?? c.avatarIconIndex,
           );
           allComments[i] = c;
         }
@@ -1087,15 +1031,28 @@ class ForumService {
   }
 
   /// Soft delete de un post previa verificación de retención legal (is_legal_hold).
-  /// Retorna false si existe legal hold o si ocurre un fallo.
+  /// Si no hay retención legal, también elimina sus imágenes y videos en R2.
   static Future<bool> softDeletePost(String postId) async {
     if (!SupabaseConfig.isConfigured) return true;
     try {
-      final check = await SupabaseService.client
-          .from('posts')
-          .select('is_legal_hold')
-          .eq('id', postId)
-          .maybeSingle();
+      Map<String, dynamic>? check;
+      try {
+        check = await SupabaseService.client
+            .from('posts')
+            .select('is_legal_hold, image_url, video_url')
+            .eq('id', postId)
+            .maybeSingle();
+      } on PostgrestException catch (e) {
+        if (e.code == '42703') {
+          check = await SupabaseService.client
+              .from('posts')
+              .select('is_legal_hold, image_url')
+              .eq('id', postId)
+              .maybeSingle();
+        } else {
+          rethrow;
+        }
+      }
 
       if (check != null && check['is_legal_hold'] == true) {
         debugPrint(
@@ -1108,6 +1065,11 @@ class ForumService {
           .from('posts')
           .update({'deleted_at': DateTime.now().toUtc().toIso8601String()})
           .eq('id', postId);
+
+      await StorageService.deleteMediaUrls([
+        check?['image_url']?.toString(),
+        check?['video_url']?.toString(),
+      ]);
 
       await CacheService.invalidateAll(_cacheNamespace);
       return true;

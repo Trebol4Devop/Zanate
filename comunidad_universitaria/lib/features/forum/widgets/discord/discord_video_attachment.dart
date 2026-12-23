@@ -266,28 +266,6 @@ class _DiscordVideoAttachmentState extends State<DiscordVideoAttachment> {
                             ),
                           Positioned(
                             top: 8,
-                            left: 8,
-                            child: InkWell(
-                              onTap: _togglePlayPause,
-                              borderRadius: BorderRadius.circular(20),
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.65),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  _isPlaying
-                                      ? PhosphorIconsFill.pause
-                                      : PhosphorIconsFill.play,
-                                  color: Colors.white,
-                                  size: 16,
-                                ),
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            top: 8,
                             right: 8,
                             child: InkWell(
                           onTap: _toggleMute,
