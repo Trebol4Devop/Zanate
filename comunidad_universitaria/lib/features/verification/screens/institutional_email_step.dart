@@ -482,7 +482,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             backgroundColor: Color(0xFF059669),
-            content: Text('¡Cuenta verificada exitosamente como estudiante USAC!'),
+            content: Text('Cuenta verificada.'),
           ),
         );
         widget.onSuccess();
@@ -707,7 +707,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Analizando el carné en el dispositivo...',
+                    'Analizando carné...',
                     style: TextStyle(
                       fontSize: 12,
                       color: ZanateColors.textSecondary(isDark),
@@ -774,8 +774,8 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                           Expanded(
                             child: Text(
                               validation.passed
-                                  ? 'Verificación local aprobada'
-                                  : 'Revisa la foto de tu carné',
+                                  ? 'Carné verificado'
+                                  : 'Revisa la foto',
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
@@ -884,19 +884,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                   color: textPrimary,
                 ),
               ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: ZanateColors.zanateEyeYellow,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
 
               // Campo Carné
               TextFormField(
@@ -929,7 +917,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                 )
               else
                 ZanateSelectorField<String>(
-                  labelText: 'Carrera Universitaria',
+                  labelText: 'Carrera',
                   prefixIcon: PhosphorIconsRegular.graduationCap,
                   value: _selectedCarreraId,
                   options: _carreras
@@ -1030,7 +1018,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                   _otpSent ? TextInputAction.next : TextInputAction.done,
               style: TextStyle(color: textPrimary),
               decoration: zanateInput(
-                labelText: 'Correo Institucional USAC',
+                labelText: 'Correo institucional',
                 hintText: 'estudiante@ingenieria.usac.edu.gt',
                 prefixIcon: Icon(
                   PhosphorIconsRegular.envelopeSimple,
@@ -1115,7 +1103,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                         ),
                       )
                     : const Text(
-                        'Confirmar código y verificar',
+                        'Confirmar código',
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
               ),
@@ -1154,7 +1142,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
                       ),
                       icon: const Icon(PhosphorIconsRegular.headset, size: 16),
                       label: const Text(
-                        'Contactar con soporte',
+                        'Soporte',
                         style: TextStyle(fontSize: 12),
                       ),
                     ),

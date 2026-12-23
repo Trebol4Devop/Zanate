@@ -43,7 +43,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Tu solicitud de comerciante está en revisión. Podrás publicar cuando sea aprobada.'),
+        find.text('Solicitud de comerciante en revisión.'),
         findsOneWidget,
       );
       expect(find.text('Reintentar'), findsNothing);
@@ -64,7 +64,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Solicitud de comerciante rechazada: La fotografía del establecimiento no es clara'),
+        find.text('Solicitud rechazada: La fotografía del establecimiento no es clara'),
         findsOneWidget,
       );
 
@@ -97,7 +97,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Tu solicitud de comerciante está en revisión. Podrás publicar cuando sea aprobada.'),
+        find.text('Solicitud de comerciante en revisión.'),
         findsOneWidget,
       );
     });
@@ -111,12 +111,12 @@ void main() {
 
       // Debe mostrar el banner de estudiante pendiente
       expect(
-        find.text('Tu verificación está en revisión. Podrás publicar en el Marketplace en breve.'),
+        find.text('Verificación en revisión.'),
         findsOneWidget,
       );
       // No debe mostrar el de comerciante
       expect(
-        find.text('Tu solicitud de comerciante está en revisión. Podrás publicar cuando sea aprobada.'),
+        find.text('Solicitud de comerciante en revisión.'),
         findsNothing,
       );
     });

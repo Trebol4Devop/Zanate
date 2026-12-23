@@ -158,10 +158,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'No se pudo abrir tu app de correo. Copiamos la dirección: '
-            '${SupportConfig.email}',
-          ),
+          content: Text('Correo copiado: ${SupportConfig.email}'),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -170,9 +167,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text(
-          'Revisa y envía el correo desde tu app. Soporte te contactará para completar el alta.',
-        ),
+        content: Text('Envía el correo desde tu app.'),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -263,7 +258,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                   ),
                   Expanded(
                     child: Text(
-                      'Contactar con soporte',
+                      'Soporte',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.outfit(
                         fontSize: 17.5,
@@ -301,19 +296,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                                 color: textPrimary,
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: Container(
-                                width: 44,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: ZanateColors.zanateEyeYellow,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 18),
+                            const SizedBox(height: 16),
 
                             if (_accountEmail != null) ...[
                               Container(
@@ -335,7 +318,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(
-                                        'Correo de la cuenta: ${_accountEmail!}',
+                                        _accountEmail!,
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w500,
@@ -355,7 +338,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                               textCapitalization: TextCapitalization.words,
                               style: TextStyle(color: textPrimary),
                               decoration: zanateInput(
-                                labelText: 'Nombre del negocio *',
+                                labelText: 'Nombre del negocio',
                                 hintText: 'Ej. Cafetería El Sancarlista',
                                 prefixIcon: Icon(
                                   PhosphorIconsRegular.storefront,
@@ -378,7 +361,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                               keyboardType: TextInputType.phone,
                               style: TextStyle(color: textPrimary),
                               decoration: zanateInput(
-                                labelText: 'Teléfono / WhatsApp *',
+                                labelText: 'Teléfono / WhatsApp',
                                 hintText: 'Ej. +502 2345 6789 o 23456789',
                                 prefixIcon: Icon(
                                   PhosphorIconsRegular.phone,
@@ -396,7 +379,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                               textCapitalization: TextCapitalization.sentences,
                               style: TextStyle(color: textPrimary),
                               decoration: zanateInput(
-                                labelText: 'Ubicación en el campus *',
+                                labelText: 'Ubicación en el campus',
                                 hintText:
                                     'Ej. Frente al edificio T-3, pasillo principal',
                                 prefixIcon: Icon(
@@ -420,7 +403,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
 
                             ZanateSelectorField<String>(
                               key: const Key('merchant_category'),
-                              labelText: 'Categoría *',
+                              labelText: 'Categoría',
                               placeholder: 'Selecciona una categoría',
                               prefixIcon: PhosphorIconsRegular.tag,
                               value: _selectedCategoryId.isEmpty
@@ -487,7 +470,7 @@ class _MerchantSupportScreenState extends State<MerchantSupportScreen> {
                                       size: 19,
                                     ),
                               label: const Text(
-                                'Enviar solicitud',
+                                'Enviar',
                                 style: TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w700,
