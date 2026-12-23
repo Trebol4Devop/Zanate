@@ -49,13 +49,50 @@ class PickedVideoData {
 
 class _CompressedImageResult {
   final Uint8List bytes;
-  final bool reencodedAsJpeg;
+  final String? extOverride;
+  final String? contentTypeOverride;
 
   const _CompressedImageResult({
     required this.bytes,
-    required this.reencodedAsJpeg,
+    this.extOverride,
+    this.contentTypeOverride,
   });
 }
+
+String? _detectWorkerImageContentType(Uint8List bytes) {
+  if (bytes.length >= 3 &&
+      bytes[0] == 0xFF &&
+      bytes[1] == 0xD8 &&
+      bytes[2] == 0xFF) {
+    return 'image/jpeg';
+  }
+  if (bytes.length >= 8 &&
+      bytes[0] == 0x89 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x4E &&
+      bytes[3] == 0x47 &&
+      bytes[4] == 0x0D &&
+      bytes[5] == 0x0A &&
+      bytes[6] == 0x1A &&
+      bytes[7] == 0x0A) {
+    return 'image/png';
+  }
+  if (bytes.length >= 12 &&
+      bytes[0] == 0x52 &&
+      bytes[1] == 0x49 &&
+      bytes[2] == 0x46 &&
+      bytes[3] == 0x46 &&
+      bytes[8] == 0x57 &&
+      bytes[9] == 0x45 &&
+      bytes[10] == 0x42 &&
+      bytes[11] == 0x50) {
+    return 'image/webp';
+  }
+  return null;
+}
+
+bool _isWorkerSupportedImageBytes(Uint8List bytes) =>
+    _detectWorkerImageContentType(bytes) != null;
 
 _CompressedImageResult _compressImageIsolate(Uint8List rawBytes) {
   if (rawBytes.length > StorageService.maxRawImageBytes) {
@@ -67,7 +104,7 @@ _CompressedImageResult _compressImageIsolate(Uint8List rawBytes) {
   final decoded = img.decodeImage(rawBytes);
   if (decoded == null) {
     if (rawBytes.length <= StorageService.maxCompressedImageBytes) {
-      return _CompressedImageResult(bytes: rawBytes, reencodedAsJpeg: false);
+      return _CompressedImageResult(bytes: rawBytes);
     }
     throw const StorageUploadException(
       'No se pudo procesar la imagen seleccionada. Intenta con otra foto.',
@@ -75,8 +112,10 @@ _CompressedImageResult _compressImageIsolate(Uint8List rawBytes) {
   }
 
   img.Image working = decoded;
-  if (working.width > StorageService.maxImageDimension ||
-      working.height > StorageService.maxImageDimension) {
+  final bool needsResize =
+      working.width > StorageService.maxImageDimension ||
+      working.height > StorageService.maxImageDimension;
+  if (needsResize) {
     if (working.width >= working.height) {
       working = img.copyResize(working, width: StorageService.maxImageDimension);
     } else {
@@ -100,13 +139,25 @@ _CompressedImageResult _compressImageIsolate(Uint8List rawBytes) {
     encoded = Uint8List.fromList(img.encodeJpg(smaller, quality: 60));
   }
 
+  // Nunca inflar una imagen que ya cabe en el límite y es formato compatible.
+  if (!needsResize &&
+      encoded.length >= rawBytes.length &&
+      rawBytes.length <= StorageService.maxCompressedImageBytes &&
+      _isWorkerSupportedImageBytes(rawBytes)) {
+    return _CompressedImageResult(bytes: rawBytes);
+  }
+
   if (encoded.length > StorageService.maxCompressedImageBytes) {
     throw const StorageUploadException(
       'La imagen sigue siendo demasiado pesada después de comprimirla.',
     );
   }
 
-  return _CompressedImageResult(bytes: encoded, reencodedAsJpeg: true);
+  return _CompressedImageResult(
+    bytes: encoded,
+    extOverride: 'jpg',
+    contentTypeOverride: 'image/jpeg',
+  );
 }
 
 class StorageService {
@@ -136,12 +187,10 @@ class StorageService {
 
   static Future<XFile?> pickSingleImage() async {
     try {
-      return await _picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1600,
-        maxHeight: 1600,
-        imageQuality: 85,
-      );
+      // Sin imageQuality/maxWidth aquí para evitar doble recompresión lossy
+      // que infla imágenes ya optimizadas; la compresión real (WebP/JPEG con
+      // garantía de nunca superar el tamaño original) ocurre en uploadImageFile.
+      return await _picker.pickImage(source: ImageSource.gallery);
     } catch (e) {
       debugPrint('Error seleccionando imagen: $e');
       return null;
@@ -172,11 +221,7 @@ class StorageService {
 
   static Future<List<XFile>> pickMultipleImages({int maxImages = 3}) async {
     try {
-      final picked = await _picker.pickMultiImage(
-        maxWidth: 1600,
-        maxHeight: 1600,
-        imageQuality: 85,
-      );
+      final picked = await _picker.pickMultiImage();
       if (picked.length > maxImages) {
         return picked.sublist(0, maxImages);
       }
@@ -228,6 +273,30 @@ class StorageService {
     );
   }
 
+  static Future<_CompressedImageResult?> _compressImageOnAndroid(
+    Uint8List rawBytes,
+  ) async {
+    try {
+      final res = await _androidVideoChannel
+          .invokeMapMethod<String, dynamic>('compressImage', {
+            'bytes': rawBytes,
+            'maxDimension': maxImageDimension,
+            'quality': 76,
+            'maxOutputBytes': maxCompressedImageBytes,
+          })
+          .timeout(const Duration(seconds: 20));
+      final outBytes = res?['bytes'];
+      if (outBytes is! Uint8List || outBytes.isEmpty) return null;
+      return _CompressedImageResult(
+        bytes: outBytes,
+        extOverride: (res?['ext'] as String?) ?? 'webp',
+        contentTypeOverride: (res?['contentType'] as String?) ?? 'image/webp',
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Sube una imagen comprimida a Cloudflare R2 vía Worker autenticado.
   ///
   /// Cuando [throwOnError] es `true`, lanza [StorageUploadException] con un
@@ -256,7 +325,7 @@ class StorageService {
         );
       }
 
-      _CompressedImageResult? webResult;
+      _CompressedImageResult? nativeResult;
       if (kIsWeb) {
         final webCompressed = await compressImageOnWeb(
           rawBytes,
@@ -264,24 +333,36 @@ class StorageService {
           quality: jpegQuality / 100.0,
           maxOutputBytes: maxCompressedImageBytes,
         );
-        if (webCompressed != null && webCompressed.isNotEmpty) {
-          webResult = _CompressedImageResult(
-            bytes: webCompressed,
-            reencodedAsJpeg: true,
+        if (webCompressed != null && webCompressed.bytes.isNotEmpty) {
+          nativeResult = _CompressedImageResult(
+            bytes: webCompressed.bytes,
+            extOverride: webCompressed.ext,
+            contentTypeOverride: webCompressed.contentType,
           );
         }
+      } else if (defaultTargetPlatform == TargetPlatform.android) {
+        nativeResult = await _compressImageOnAndroid(rawBytes);
       }
 
-      final _CompressedImageResult compressed =
-          webResult ??
+      _CompressedImageResult compressed =
+          nativeResult ??
           ((kIsWeb || rawBytes.length < 256 * 1024)
               ? _compressImageIsolate(rawBytes)
               : await compute(_compressImageIsolate, rawBytes));
 
+      // Garantía absoluta: si el original ya cabe en el límite (<= 2 MB) y es
+      // formato compatible con el Worker, nunca subimos una versión más pesada.
+      if (compressed.bytes.length >= rawBytes.length &&
+          rawBytes.length <= maxCompressedImageBytes &&
+          _isWorkerSupportedImageBytes(rawBytes)) {
+        compressed = _CompressedImageResult(bytes: rawBytes);
+      }
+
       debugPrint(
         '[UploadImage] ${file.name}: '
         '${(rawBytes.length / 1024).toStringAsFixed(0)} KB -> '
-        '${(compressed.bytes.length / 1024).toStringAsFixed(0)} KB',
+        '${(compressed.bytes.length / 1024).toStringAsFixed(0)} KB '
+        '(${compressed.contentTypeOverride ?? 'original'})',
       );
 
       final originalExt = _extractExtension(file.name);
@@ -291,16 +372,19 @@ class StorageService {
 
       final String filename;
       final String contentType;
-      if (compressed.reencodedAsJpeg) {
+      if (compressed.extOverride != null &&
+          compressed.contentTypeOverride != null) {
         final dotIndex = safeName.lastIndexOf('.');
         final baseName = dotIndex > 0 ? safeName.substring(0, dotIndex) : safeName;
-        filename = '${userId}_${timestamp}_$baseName.jpg';
-        contentType = 'image/jpeg';
+        filename = '${userId}_${timestamp}_$baseName.${compressed.extOverride}';
+        contentType = compressed.contentTypeOverride!;
       } else {
         filename = '${userId}_${timestamp}_$safeName';
-        contentType = originalExt == 'png'
-            ? 'image/png'
-            : (originalExt == 'webp' ? 'image/webp' : 'image/jpeg');
+        contentType =
+            _detectWorkerImageContentType(compressed.bytes) ??
+            (originalExt == 'png'
+                ? 'image/png'
+                : (originalExt == 'webp' ? 'image/webp' : 'image/jpeg'));
       }
 
       return await _uploadBytes(

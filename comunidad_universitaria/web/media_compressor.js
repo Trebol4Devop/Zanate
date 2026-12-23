@@ -21,18 +21,20 @@
     return mediabunnyPromise;
   }
 
-  function encodeCanvasToJpeg(bitmap, targetWidth, targetHeight, quality) {
+  function encodeCanvas(bitmap, targetWidth, targetHeight, mimeType, quality) {
     return new Promise((resolve, reject) => {
       const canvas = document.createElement('canvas');
       canvas.width = targetWidth;
       canvas.height = targetHeight;
-      const ctx = canvas.getContext('2d', { alpha: false });
+      const ctx = canvas.getContext('2d', { alpha: mimeType === 'image/webp' });
       if (!ctx) {
         reject(new Error('No se pudo inicializar contexto 2D.'));
         return;
       }
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, targetWidth, targetHeight);
+      if (mimeType !== 'image/webp') {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetWidth, targetHeight);
+      }
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
@@ -43,11 +45,15 @@
             return;
           }
           blob.arrayBuffer().then(
-            (buf) => resolve(new Uint8Array(buf)),
+            (buf) =>
+              resolve({
+                bytes: new Uint8Array(buf),
+                actualMime: blob.type || mimeType,
+              }),
             reject
           );
         },
-        'image/jpeg',
+        mimeType,
         quality
       );
     });
@@ -78,17 +84,29 @@
       const blob = new Blob([rawBytes]);
       bitmap = await createImageBitmap(blob);
       const firstSize = fitWithinMaxDimension(bitmap.width, bitmap.height, maxDimension);
-      let encoded = await encodeCanvasToJpeg(bitmap, firstSize.width, firstSize.height, quality);
 
-      if (encoded.byteLength > maxOutputBytes) {
-        const secondSize = fitWithinMaxDimension(bitmap.width, bitmap.height, 1024);
-        encoded = await encodeCanvasToJpeg(bitmap, secondSize.width, secondSize.height, 0.6);
+      // Preferir WebP (35–50% más liviano que JPEG); si el navegador no codifica WebP, cae a JPEG.
+      let result = await encodeCanvas(bitmap, firstSize.width, firstSize.height, 'image/webp', quality);
+      let mime = result.actualMime === 'image/webp' ? 'image/webp' : 'image/jpeg';
+      if (mime !== 'image/webp') {
+        result = await encodeCanvas(bitmap, firstSize.width, firstSize.height, 'image/jpeg', quality);
       }
 
-      if (encoded.byteLength > maxOutputBytes) {
+      if (result.bytes.byteLength > maxOutputBytes) {
+        const secondSize = fitWithinMaxDimension(bitmap.width, bitmap.height, 1024);
+        result = await encodeCanvas(bitmap, secondSize.width, secondSize.height, mime, 0.6);
+      }
+
+      if (result.bytes.byteLength > maxOutputBytes) {
         return null;
       }
-      return encoded;
+
+      const ext = mime === 'image/webp' ? 'webp' : 'jpg';
+      return {
+        bytes: result.bytes,
+        ext,
+        contentType: mime,
+      };
     } catch (err) {
       console.warn('[ZanateWebMedia] Fallback de compresión de imagen:', err);
       return null;
