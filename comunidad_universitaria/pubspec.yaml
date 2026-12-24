@@ -55,6 +55,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/icono_zanate_silueta.png
     - assets/images/zanate_logo.png
     - assets/images/Logo Trébol Asociados_sinFondo.png
     - assets/images/facultades/

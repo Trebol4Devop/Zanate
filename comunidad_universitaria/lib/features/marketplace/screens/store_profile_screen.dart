@@ -115,7 +115,7 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
       Clipboard.setData(ClipboardData(text: shareText));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('El enlace de la tienda se copió al portapapeles.'),
+          content: Text('Enlace copiado'),
           backgroundColor: ZanateColors.zanateBlack,
         ),
       );
@@ -143,9 +143,7 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              ok
-                  ? 'Tienda reportada. Gracias por cuidar la comunidad.'
-                  : 'No se pudo enviar el reporte.',
+              ok ? 'Reporte enviado' : 'No se pudo enviar el reporte.',
             ),
             backgroundColor: ZanateColors.zanateBlack,
           ),
@@ -380,10 +378,8 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
                           padding: EdgeInsets.symmetric(vertical: 40),
                           child: EmptyStateWidget(
                             icon: PhosphorIconsRegular.storefront,
-                            title:
-                                'Esta tienda aún no tiene publicaciones activas',
-                            description:
-                                'Vuelve más tarde para descubrir nuevos productos o tutorías.',
+                            title: 'Sin publicaciones',
+                            description: 'Aún no hay productos activos.',
                           ),
                         ),
                       ),
@@ -923,15 +919,6 @@ class _EditStoreScreenState extends State<_EditStoreScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      width: 44,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        color: ZanateColors.zanateEyeYellow,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
                     TextField(
                       controller: _nameController,
                       style: TextStyle(color: primaryText),
@@ -960,7 +947,7 @@ class _EditStoreScreenState extends State<_EditStoreScreen> {
                         ),
                       ),
                       subtitle: Text(
-                        'Muestra un distintivo verde en tu perfil y publicaciones.',
+                        'Visible en tu perfil y publicaciones.',
                         style: TextStyle(color: ZanateColors.textMuted(isDark)),
                       ),
                       value: _isOnCampus,
@@ -994,7 +981,7 @@ class _EditStoreScreenState extends State<_EditStoreScreen> {
                         style: TextStyle(color: primaryText),
                         maxLength: 120,
                         decoration: zanateField(
-                          'Nota de ubicación (ej. Frente a fotocopiadora)',
+                          'Nota de ubicación',
                         ),
                       ),
                     ],

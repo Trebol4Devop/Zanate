@@ -401,7 +401,7 @@ class CarnetPhotoValidator {
           'QR de Registro y Estadística',
           CarnetCheckLevel.error,
           detail:
-              'El QR no pertenece a Registro y Estadística (usac.edu.gt).',
+              'El QR no pertenece a Registro y Estadística de usac.edu.gt.',
         ),
       );
     } else {

@@ -26,7 +26,7 @@ void main() {
       // Solo una vista de mapa y cabecera Zanate (sin buscador ni sheet duplicados)
       expect(find.byType(ZanatePageHeader), findsOneWidget);
       expect(find.byTooltip('Directorio por Sede'), findsOneWidget);
-      expect(find.byTooltip('Ver Modelo 3D'), findsOneWidget);
+      expect(find.byTooltip('Ver Modelo 3D'), findsNothing);
       expect(find.byType(DraggableScrollableSheet), findsNothing);
 
       // Al abrir el directorio por sede se muestran las ubicaciones

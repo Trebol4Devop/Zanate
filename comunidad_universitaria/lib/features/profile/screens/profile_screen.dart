@@ -592,18 +592,20 @@ class _ProfileScreenState extends State<ProfileScreen>
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(
-                        PhosphorIconsRegular.cloudCheck,
-                        size: 14,
-                        color: Color(0xFF059669),
+                      Icon(
+                        PhosphorIconsFill.sealCheck,
+                        size: 15,
+                        color: isDark
+                            ? ZanateColors.zanateEyeYellow
+                            : ZanateColors.zanateBlack,
                       ),
-                      const SizedBox(width: 4),
-                      const Expanded(
+                      const SizedBox(width: 5),
+                      Expanded(
                         child: Text(
                           'Cuenta verificada',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF059669),
+                            color: ZanateColors.textSecondary(isDark),
                             fontWeight: FontWeight.w500,
                           ),
                         ),

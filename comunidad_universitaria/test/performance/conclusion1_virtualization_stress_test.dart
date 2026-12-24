@@ -322,7 +322,7 @@ void main() {
         .textContaining('Producto Universitario #')
         .evaluate()
         .length;
-    expect(find.text('Mis Publicaciones (120)'), findsOneWidget);
+    expect(find.text('Mis publicaciones · 120'), findsOneWidget);
     expect(mountedRows, lessThan(25));
 
     final scrollable = find.byType(Scrollable).first;
@@ -361,7 +361,7 @@ void main() {
     swMount.stop();
 
     final mountedCards = find.byType(MarketplaceCard).evaluate().length;
-    expect(find.text('120 publicaciones guardadas'), findsOneWidget);
+    expect(find.text('120 guardados'), findsOneWidget);
     expect(mountedCards, lessThan(25));
 
     final scrollable = find.byType(Scrollable).first;

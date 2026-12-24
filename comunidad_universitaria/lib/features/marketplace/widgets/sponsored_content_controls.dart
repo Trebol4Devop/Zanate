@@ -41,30 +41,14 @@ class SponsoredContentControls extends StatelessWidget {
         backgroundColor: ZanateColors.card(isDark),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: ZanateColors.border(isDark)),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '¿Por qué veo esto?',
-              style: GoogleFonts.outfit(
-                fontWeight: FontWeight.w700,
-                fontSize: 19,
-                color: ZanateColors.textPrimary(isDark),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              width: 44,
-              height: 4,
-              decoration: BoxDecoration(
-                color: ZanateColors.zanateEyeYellow,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ],
+        title: Text(
+          '¿Por qué veo esto?',
+          style: GoogleFonts.outfit(
+            fontWeight: FontWeight.w700,
+            fontSize: 19,
+            color: ZanateColors.textPrimary(isDark),
+          ),
         ),
         content: Text(
           explanation,
@@ -125,11 +109,8 @@ class SponsoredContentControls extends StatelessWidget {
       context: context,
       backgroundColor: ZanateColors.bg(isDark),
       showDragHandle: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        side: BorderSide(
-          color: ZanateColors.border(isDark),
-        ),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) => SafeArea(
         child: Column(
@@ -181,9 +162,9 @@ class SponsoredContentControls extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final menuForeground = overImage
         ? Colors.white
-        : (isDark ? Colors.white : ZanateColors.zanateBlack);
-    final menuBackground = overImage
-        ? Colors.black.withValues(alpha: 0.72)
+        : ZanateColors.textMuted(isDark);
+    final overImageShadows = overImage
+        ? const [Shadow(color: Colors.black87, blurRadius: 4)]
         : null;
 
     return Row(
@@ -196,40 +177,31 @@ class SponsoredContentControls extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ZanateColors.zanateEyeYellow,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'Patrocinado',
-                      style: GoogleFonts.outfit(
-                        color: ZanateColors.zanateBlack,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  Text(
+                    'Patrocinado',
+                    style: GoogleFonts.outfit(
+                      color: overImage
+                          ? ZanateColors.zanateEyeYellow
+                          : ZanateColors.focusBorder(isDark),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      shadows: overImageShadows,
                     ),
                   ),
                   if (brand != null) ...[
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     Flexible(
                       child: Text(
                         'por $brand',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: overImage
                               ? Colors.white
-                              : Theme.of(context).colorScheme.onSurface,
+                              : ZanateColors.textSecondary(isDark),
                           fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          shadows: overImage
-                              ? const [
-                                  Shadow(color: Colors.black87, blurRadius: 4),
-                                ]
-                              : null,
+                          fontWeight: FontWeight.w500,
+                          shadows: overImageShadows,
                         ),
                       ),
                     ),
@@ -249,10 +221,13 @@ class SponsoredContentControls extends StatelessWidget {
                   onPressed: () => _openMobileActions(context),
                   style: IconButton.styleFrom(
                     foregroundColor: menuForeground,
-                    backgroundColor: menuBackground,
+                    backgroundColor: Colors.transparent,
                     minimumSize: const Size(48, 48),
                   ),
-                  icon: const PhosphorIcon(PhosphorIconsBold.dotsThreeVertical),
+                  icon: PhosphorIcon(
+                    PhosphorIconsBold.dotsThreeVertical,
+                    shadows: overImageShadows,
+                  ),
                 )
               : PopupMenuButton<String>(
                   tooltip: 'Opciones del contenido patrocinado',
@@ -261,14 +236,12 @@ class SponsoredContentControls extends StatelessWidget {
                   elevation: 2,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(
-                      color: ZanateColors.border(isDark),
-                    ),
                   ),
                   padding: EdgeInsets.zero,
                   icon: PhosphorIcon(
                     PhosphorIconsBold.dotsThreeVertical,
                     color: menuForeground,
+                    shadows: overImageShadows,
                   ),
                   onSelected: (action) => _selectAction(context, action),
                   itemBuilder: (menuContext) => const [

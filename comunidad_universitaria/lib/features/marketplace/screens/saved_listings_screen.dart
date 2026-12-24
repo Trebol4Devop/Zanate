@@ -70,7 +70,7 @@ class _SavedListingsScreenState extends State<SavedListingsScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Eliminado de tus guardados'),
+            content: Text('Quitado de guardados'),
             duration: Duration(seconds: 2),
           ),
         );
@@ -108,7 +108,7 @@ class _SavedListingsScreenState extends State<SavedListingsScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Productos Guardados',
+          'Guardados',
           style: GoogleFonts.outfit(
             fontWeight: FontWeight.w700,
             fontSize: 18,
@@ -127,13 +127,10 @@ class _SavedListingsScreenState extends State<SavedListingsScreen> {
                       child: SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
-                        child: EmptyStateWidget(
+                        child: const EmptyStateWidget(
                           icon: PhosphorIconsRegular.bookmarkSimple,
-                          title: 'Aún no guardaste productos',
-                          description:
-                              'Explora el catálogo y presiona el ícono de marcador en cualquier publicación para guardarla aquí.',
-                          buttonText: 'Explorar Marketplace',
-                          onButtonPressed: () => Navigator.of(context).pop(),
+                          title: 'Sin guardados',
+                          showIconBackground: false,
                         ),
                       ),
                     )
@@ -164,7 +161,7 @@ class _SavedListingsScreenState extends State<SavedListingsScreen> {
                               ),
                               sliver: SliverToBoxAdapter(
                                 child: Text(
-                                  '${_savedItems.length} publicaciones guardadas',
+                                  '${_savedItems.length} guardados',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,

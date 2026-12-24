@@ -144,7 +144,7 @@ void main() {
         );
         expect(
           VerificationValidators.mapErrorCode('invalid_phone'),
-          'El teléfono debe tener 8 dígitos (Guatemala).',
+          'El teléfono debe tener 8 dígitos de Guatemala.',
         );
         expect(
           VerificationValidators.mapErrorCode('invalid_business_name'),

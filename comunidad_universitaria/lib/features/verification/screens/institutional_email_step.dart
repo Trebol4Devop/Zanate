@@ -446,7 +446,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _inlineError = 'Código de verificación incorrecto o expirado ($e).';
+          _inlineError = 'Código de verificación incorrecto o expirado.';
         });
       }
     } finally {

@@ -45,7 +45,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Espacio para Patrocinadores y Emprendimientos'), findsOneWidget);
+      expect(find.text('Patrocinadores'), findsOneWidget);
       expect(find.text('Anunciarme'), findsOneWidget);
 
       await tester.tap(find.text('Anunciarme'));

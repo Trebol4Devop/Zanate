@@ -335,5 +335,46 @@ void main() {
       expect(find.byType(CreateGroupDialog), findsOneWidget);
       expect(find.text('Compartir grupo'), findsOneWidget);
     });
+
+    testWidgets(
+      'En web/desktop (600px) la imagen del grupo se mantiene cuadrada (1:1)',
+      (tester) async {
+        tester.view.physicalSize = const Size(1280, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final imageGroup = TestFixtures.whatsAppGroup(
+          id: 'group-square-web',
+          title: 'Grupo con banner',
+          curso: 'Física 1',
+          link: 'https://chat.whatsapp.com/Square123',
+        ).copyWith(imageUrl: 'https://example.com/banner.png');
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: Center(
+                  child: SizedBox(
+                    width: 600,
+                    child: GroupCard(group: imageGroup, onUpvote: () {}),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final clipFinder = find.descendant(
+          of: find.byType(GroupCard),
+          matching: find.byType(ClipRRect),
+        );
+        expect(clipFinder, findsOneWidget);
+        final size = tester.getSize(clipFinder);
+        expect(size.width, 600);
+        expect(size.height, 600);
+      },
+    );
   });
 }

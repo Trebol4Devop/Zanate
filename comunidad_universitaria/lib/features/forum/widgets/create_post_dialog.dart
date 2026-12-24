@@ -1178,10 +1178,11 @@ class _CreatePostDialogState extends State<CreatePostDialog> {
                       if (_pollOptionControllers.length < 5)
                         Align(
                           alignment: Alignment.centerLeft,
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: ZanateColors.surface(isDark),
                               foregroundColor: focusColor,
-                              side: BorderSide(color: borderColor, width: 1.0),
+                              elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),

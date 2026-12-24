@@ -42,7 +42,7 @@ class VerificationValidators {
     }
     final clean = normalizePhone(value);
     if (clean.length != 8 || !guatemalaPhonePattern.hasMatch(clean)) {
-      return 'El teléfono debe tener 8 dígitos (Guatemala).';
+      return 'El teléfono debe tener 8 dígitos de Guatemala.';
     }
     return null;
   }
@@ -83,7 +83,7 @@ class VerificationValidators {
     }
     if (!isValidCarne(clean)) {
       final currentYear = DateTime.now().year;
-      return 'Año de carné inválido (debe ser entre 1980 y $currentYear).';
+      return 'Año de carné inválido. Debe ser entre 1980 y $currentYear.';
     }
     return null;
   }
@@ -103,7 +103,7 @@ class VerificationValidators {
     }
     final clean = value.trim();
     if (!isValidCui(clean)) {
-      return 'El CUI debe tener 13 dígitos y un código departamental válido (01-22).';
+      return 'El CUI debe tener 13 dígitos y un código departamental válido del 01 al 22.';
     }
     return null;
   }
@@ -159,7 +159,7 @@ class VerificationValidators {
       case 'invalid_carne':
         return 'El carné debe tener 9 dígitos y corresponder a un año de matrícula válido.';
       case 'invalid_phone':
-        return 'El teléfono debe tener 8 dígitos (Guatemala).';
+        return 'El teléfono debe tener 8 dígitos de Guatemala.';
       case 'invalid_business_name':
         return 'El nombre del negocio debe tener entre 2 y 80 caracteres.';
       case 'invalid_cui':

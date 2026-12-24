@@ -16,15 +16,7 @@ class GroupCardSkeleton extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      decoration: BoxDecoration(
-        color: ZanateColors.bg(isDark),
-        border: Border(
-          bottom: BorderSide(
-            color: ZanateColors.border(isDark),
-            width: 0.8,
-          ),
-        ),
-      ),
+      color: ZanateColors.bg(isDark),
       child: ZanateShimmer(
         child: Padding(
           padding: EdgeInsets.only(top: showImage ? 0 : 14, bottom: 14),

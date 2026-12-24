@@ -1308,7 +1308,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             Icon(
                               PhosphorIconsRegular.warningCircle,
                               size: 32,
-                              color: Colors.amber.shade700,
+                              color: ZanateColors.textMuted(isDark),
                             ),
                             const SizedBox(height: 8),
                             Text(

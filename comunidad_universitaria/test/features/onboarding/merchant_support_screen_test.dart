@@ -98,7 +98,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(launches, 0);
-    expect(find.text('El teléfono debe tener 8 dígitos (Guatemala).'), findsOneWidget);
+    expect(find.text('El teléfono debe tener 8 dígitos de Guatemala.'), findsOneWidget);
     expect(find.text('Indica dónde está tu puesto o local.'), findsOneWidget);
   });
 }

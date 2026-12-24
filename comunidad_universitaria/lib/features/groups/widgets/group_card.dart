@@ -97,7 +97,7 @@ class GroupCard extends StatelessWidget {
   Widget _buildReportMenu(
     BuildContext context,
     bool isDark, {
-    bool onImage = false,
+    bool lightForeground = false,
   }) {
     if (onReport == null && !(group.isMine && onDelete != null)) {
       return const SizedBox.shrink();
@@ -113,7 +113,7 @@ class GroupCard extends StatelessWidget {
       icon: PhosphorIcon(
         PhosphorIconsBold.dotsThreeVertical,
         size: 18,
-        color: onImage
+        color: lightForeground
             ? Colors.white
             : (isDark ? Colors.white : ZanateColors.zanateBlack),
       ),
@@ -194,299 +194,235 @@ class GroupCard extends StatelessWidget {
         group.title.trim().toLowerCase() !=
             '${group.curso.trim().toLowerCase()} - ${group.section.trim().toLowerCase()}';
 
+    final overlayTextColor =
+        (hasImage || isDark) ? Colors.white : ZanateColors.zanateBlack;
+    final overlaySubTextColor =
+        (hasImage || isDark) ? Colors.white70 : ZanateColors.textSecondary(isDark);
+    final overlayPlatformColor =
+        (hasImage || isDark) ? ZanateColors.darkTextMuted : joinGray;
+    final overlayShadows = hasImage
+        ? const [
+            Shadow(
+              color: Colors.black54,
+              blurRadius: 4,
+            ),
+          ]
+        : null;
+    final placeholderBg =
+        isDark ? ZanateColors.card(isDark) : ZanateColors.pill(isDark);
+    final silhouetteColor = isDark
+        ? ZanateColors.border(isDark)
+        : ZanateColors.darkTextSecondary;
+
     return Container(
-      decoration: BoxDecoration(
-        color: ZanateColors.bg(isDark),
-        border: Border(
-          bottom: BorderSide(
-            color: ZanateColors.border(isDark).withValues(alpha: 0.35),
-            width: 0.5,
-          ),
-        ),
-      ),
+      color: ZanateColors.bg(isDark),
       child: Material(
         color: Colors.transparent,
         child: Padding(
-          padding: EdgeInsets.only(top: hasImage ? 0 : 14, bottom: 14),
+          padding: const EdgeInsets.only(bottom: 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (hasImage) ...[
-                // Imagen edge-to-edge sin bordes redondeados con autor, 3 puntos y título superpuestos
-                SizedBox(
-                  width: double.infinity,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final availableW = constraints.maxWidth.isFinite
-                          ? constraints.maxWidth
-                          : 360.0;
-                      final viewportCap =
-                          (MediaQuery.sizeOf(context).height * 0.52).clamp(
-                            180.0,
-                            440.0,
-                          );
-                      final displayHeight = availableW.clamp(
-                        180.0,
-                        viewportCap,
-                      );
-                      return SizedBox(
+              // Contenedor cuadrado edge-to-edge con foto o silueta del logo de Zanate
+              SizedBox(
+                width: double.infinity,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final availableW = constraints.maxWidth.isFinite
+                        ? constraints.maxWidth
+                        : 360.0;
+                    final displayHeight = availableW.clamp(180.0, 600.0);
+                    final silhouetteSize = (displayHeight * 0.68).clamp(
+                      140.0,
+                      400.0,
+                    );
+                    final cardContent = ClipRRect(
+                      borderRadius: BorderRadius.zero,
+                      child: Container(
                         width: double.infinity,
                         height: displayHeight,
-                        child: InkWell(
-                          onTap: () => ImageViewerDialog.show(
-                            context,
-                            imageUrl: group.imageUrl!,
-                            title: group.title,
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.zero,
-                            child: Container(
-                              width: double.infinity,
-                              height: displayHeight,
-                              color: ZanateColors.surface(isDark),
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(
-                                    child: ZanateNetworkImage(
-                                      group.imageUrl!,
-                                      width: double.infinity,
-                                      height: displayHeight,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (ctx, err, stack) =>
-                                          const SizedBox.shrink(),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 0,
-                                    left: 0,
-                                    right: 0,
-                                    height: 76,
-                                    child: IgnorePointer(
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              Colors.black.withValues(alpha: 0.65),
-                                              Colors.transparent,
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    bottom: 0,
-                                    left: 0,
-                                    right: 0,
-                                    height: 96,
-                                    child: IgnorePointer(
-                                      child: DecoratedBox(
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            begin: Alignment.bottomCenter,
-                                            end: Alignment.topCenter,
-                                            colors: [
-                                              Colors.black.withValues(alpha: 0.72),
-                                              Colors.transparent,
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 12,
-                                    left: 14,
-                                    right: 52,
-                                    child: Row(
-                                      children: [
-                                        UserAvatarCircle(
-                                          authorAlias: group.authorAlias,
-                                          avatarColorIndex:
-                                              group.avatarColorIndex,
-                                          avatarIconIndex:
-                                              group.avatarIconIndex,
-                                          isMine: group.isMine,
-                                          size: 32,
-                                          iconSize: 15,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: Text(
-                                            group.authorAlias,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 13,
-                                              color: Colors.white,
-                                              shadows: [
-                                                Shadow(
-                                                  color: Colors.black54,
-                                                  blurRadius: 4,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 4,
-                                    right: 4,
-                                    child: _buildReportMenu(
-                                      context,
-                                      isDark,
-                                      onImage: true,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    bottom: 12,
-                                    left: 14,
-                                    right: 52,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text.rich(
-                                          TextSpan(
-                                            text: primaryTitle,
-                                            children: [
-                                              const TextSpan(
-                                                text: ' • ',
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                              TextSpan(
-                                                text: platformLabel,
-                                                style: const TextStyle(
-                                                  fontSize: 12.5,
-                                                  fontWeight: FontWeight.w400,
-                                                  color: ZanateColors.darkTextMuted,
-                                                  shadows: [],
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          style: GoogleFonts.outfit(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 17,
-                                            height: 1.2,
-                                            color: Colors.white,
-                                            shadows: const [
-                                              Shadow(
-                                                color: Colors.black54,
-                                                blurRadius: 4,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        if (showSubtitle) ...[
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            group.title,
-                                            style: const TextStyle(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w500,
-                                              color: Colors.white70,
-                                            ),
-                                          ),
+                        color: hasImage
+                            ? ZanateColors.surface(isDark)
+                            : placeholderBg,
+                        child: Stack(
+                          children: [
+                            if (hasImage) ...[
+                              Positioned.fill(
+                                child: ZanateNetworkImage(
+                                  group.imageUrl!,
+                                  width: double.infinity,
+                                  height: displayHeight,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (ctx, err, stack) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              ),
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                height: 76,
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          Colors.black.withValues(alpha: 0.65),
+                                          Colors.transparent,
                                         ],
-                                      ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                left: 0,
+                                right: 0,
+                                height: 96,
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.bottomCenter,
+                                        end: Alignment.topCenter,
+                                        colors: [
+                                          Colors.black.withValues(alpha: 0.72),
+                                          Colors.transparent,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ] else
+                              Center(
+                                child: IgnorePointer(
+                                  child: Image.asset(
+                                    'assets/icono_zanate_silueta.png',
+                                    width: silhouetteSize,
+                                    height: silhouetteSize,
+                                    fit: BoxFit.contain,
+                                    color: silhouetteColor,
+                                    colorBlendMode: BlendMode.srcIn,
+                                    errorBuilder: (ctx, err, stack) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                ),
+                              ),
+                            Positioned(
+                              top: 12,
+                              left: 14,
+                              right: 52,
+                              child: Row(
+                                children: [
+                                  UserAvatarCircle(
+                                    authorAlias: group.authorAlias,
+                                    avatarColorIndex: group.avatarColorIndex,
+                                    avatarIconIndex: group.avatarIconIndex,
+                                    isMine: group.isMine,
+                                    size: 32,
+                                    iconSize: 15,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      group.authorAlias,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                        color: overlayTextColor,
+                                        shadows: overlayShadows,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ] else ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          UserAvatarCircle(
-                            authorAlias: group.authorAlias,
-                            avatarColorIndex: group.avatarColorIndex,
-                            avatarIconIndex: group.avatarIconIndex,
-                            isMine: group.isMine,
-                            size: 34,
-                            iconSize: 16,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              group.authorAlias,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                                color: isDark
-                                    ? Colors.white
-                                    : ZanateColors.zanateDark,
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: _buildReportMenu(
+                                context,
+                                isDark,
+                                lightForeground: hasImage || isDark,
                               ),
                             ),
-                          ),
-                          _buildReportMenu(context, isDark),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text.rich(
-                        TextSpan(
-                          text: primaryTitle,
-                          children: [
-                            TextSpan(
-                              text: ' • ',
-                              style: TextStyle(
-                                color: isDark
-                                    ? Colors.white
-                                    : ZanateColors.zanateBlack,
-                              ),
-                            ),
-                            TextSpan(
-                              text: platformLabel,
-                              style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w400,
-                                color: joinGray,
+                            Positioned(
+                              bottom: 12,
+                              left: 14,
+                              right: 52,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text.rich(
+                                    TextSpan(
+                                      text: primaryTitle,
+                                      children: [
+                                        TextSpan(
+                                          text: ' • ',
+                                          style: TextStyle(
+                                            color: overlayTextColor,
+                                          ),
+                                        ),
+                                        TextSpan(
+                                          text: platformLabel,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w400,
+                                            color: overlayPlatformColor,
+                                            shadows: const [],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    style: GoogleFonts.outfit(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 17,
+                                      height: 1.2,
+                                      color: overlayTextColor,
+                                      shadows: overlayShadows,
+                                    ),
+                                  ),
+                                  if (showSubtitle) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      group.title,
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: overlaySubTextColor,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
                             ),
                           ],
                         ),
-                        style: GoogleFonts.outfit(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16.5,
-                          height: 1.25,
-                          color: isDark
-                              ? Colors.white
-                              : ZanateColors.zanateBlack,
-                        ),
                       ),
-                      if (showSubtitle) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          group.title,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                    );
+
+                    return SizedBox(
+                      width: double.infinity,
+                      height: displayHeight,
+                      child: hasImage
+                          ? InkWell(
+                              onTap: () => ImageViewerDialog.show(
+                                context,
+                                imageUrl: group.imageUrl!,
+                                title: group.title,
+                              ),
+                              child: cardContent,
+                            )
+                          : cardContent,
+                    );
+                  },
                 ),
-              ],
+              ),
 
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
