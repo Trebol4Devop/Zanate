@@ -8,6 +8,7 @@ import '../../../core/constants/anonymous_aliases.dart';
 import '../../../core/constants/avatar_presets.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/services/profile_service.dart';
+import '../../shared/widgets/skeleton_widgets.dart';
 import '../../shared/widgets/user_avatar_circle.dart';
 
 enum _SetupStep { alias, avatar }
@@ -236,7 +237,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   @override
   Widget build(BuildContext context) {
     if (_steps.isEmpty) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const ProfileSetupSkeleton();
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;

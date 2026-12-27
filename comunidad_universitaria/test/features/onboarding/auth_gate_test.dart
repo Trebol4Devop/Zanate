@@ -7,6 +7,7 @@ import 'package:comunidad_universitaria/features/onboarding/screens/no_instituti
 import 'package:comunidad_universitaria/features/onboarding/screens/welcome_screen.dart';
 import 'package:comunidad_universitaria/features/onboarding/state/session_controller.dart';
 import 'package:comunidad_universitaria/features/onboarding/widgets/auth_gate.dart';
+import 'package:comunidad_universitaria/features/shared/widgets/skeleton_widgets.dart';
 import 'package:comunidad_universitaria/features/verification/screens/verification_flow_screen.dart';
 import '../../helpers/test_setup.dart';
 import 'session_controller_test.dart';
@@ -30,7 +31,7 @@ void main() {
   }
 
   group('AuthGate Widget Tests', () {
-    testWidgets('muestra CircularProgressIndicator y no revienta en loading', (tester) async {
+    testWidgets('muestra AppBootSkeleton y no revienta en loading', (tester) async {
       final fakeApi = FakeAuthApi();
       final controller = SessionController(api: fakeApi);
       // controller.phase defaults to SessionPhase.loading
@@ -38,7 +39,8 @@ void main() {
 
       await tester.pumpWidget(buildGateApp(controller));
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppBootSkeleton), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.text('MainAppChild'), findsNothing);
       expect(find.byType(WelcomeScreen), findsNothing);
     });

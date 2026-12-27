@@ -18,6 +18,7 @@ import '../marketplace_theme.dart';
 import '../../shared/widgets/auth_modal.dart';
 import '../../shared/widgets/image_viewer_dialog.dart';
 import '../../shared/widgets/report_dialog.dart';
+import '../../shared/widgets/skeleton_widgets.dart';
 import 'store_profile_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -348,7 +349,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
             title: const Text('Cargando anuncio...'),
           ),
-          body: const Center(child: CircularProgressIndicator()),
+          body: const ProductDetailSkeleton(),
         ),
       );
     }

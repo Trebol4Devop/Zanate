@@ -8,6 +8,7 @@ import '../../../core/models/marketplace_item.dart';
 import '../../../core/services/marketplace_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../shared/widgets/empty_state_widget.dart';
+import '../../shared/widgets/skeleton_widgets.dart';
 import '../marketplace_theme.dart';
 import '../widgets/marketplace_plans_sheet.dart';
 import 'product_detail_screen.dart';
@@ -241,7 +242,7 @@ class _MySalesScreenState extends State<MySalesScreen> {
       body: SafeArea(
         top: false,
         child: _isLoadingAll
-            ? const Center(child: CircularProgressIndicator())
+            ? const MySalesSkeleton()
             : RefreshIndicator(
               onRefresh: _loadData,
               child: LayoutBuilder(
@@ -640,12 +641,7 @@ class _MySalesScreenState extends State<MySalesScreen> {
           const SizedBox(height: 16),
 
           if (_isLoadingMetrics)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.all(20),
-                child: CircularProgressIndicator(),
-              ),
-            )
+            const MetricsSectionSkeleton()
           else if (_metricsError)
             Row(
               children: [

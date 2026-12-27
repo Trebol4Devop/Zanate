@@ -11,6 +11,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../core/utils/url_utils.dart';
 import '../../shared/screens/settings_screen.dart';
 import '../../shared/widgets/network_state_widgets.dart';
+import '../../shared/widgets/skeleton_widgets.dart';
 import '../../shared/widgets/zanate_ui.dart';
 import '../services/map_sync_service.dart';
 import '../services/supabase_campus_community_repository.dart';
@@ -381,7 +382,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
       ),
       builder: (context, mapWidget) {
         if (_controller.isLoading) {
-          return const Center(child: CircularProgressIndicator());
+          return const CampusMapSkeleton();
         }
         return mapWidget!;
       },

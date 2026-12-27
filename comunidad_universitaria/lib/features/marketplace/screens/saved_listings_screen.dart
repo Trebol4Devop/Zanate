@@ -8,6 +8,7 @@ import '../../../core/utils/responsive.dart';
 import '../../shared/widgets/empty_state_widget.dart';
 import '../marketplace_theme.dart';
 import '../widgets/marketplace_card.dart';
+import '../widgets/marketplace_card_skeleton.dart';
 import 'product_detail_screen.dart';
 import 'store_profile_screen.dart';
 
@@ -119,7 +120,48 @@ class _SavedListingsScreenState extends State<SavedListingsScreen> {
       body: SafeArea(
         top: false,
         child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
+            ? LayoutBuilder(
+                builder: (context, constraints) {
+                  final maxContentW = isDesktop ? 1100.0 : constraints.maxWidth;
+                  final effectiveW = constraints.maxWidth < maxContentW
+                      ? constraints.maxWidth
+                      : maxContentW;
+                  final hPad =
+                      ((constraints.maxWidth - effectiveW) / 2).clamp(
+                        0.0,
+                        double.infinity,
+                      ) +
+                      12.0;
+                  final crossAxisCount = effectiveW >= 900
+                      ? 3
+                      : (effectiveW >= 600 ? 2 : 1);
+                  if (crossAxisCount == 1) {
+                    return ListView.separated(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: hPad,
+                        vertical: 12,
+                      ),
+                      itemCount: 4,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (_, _) => const MarketplaceCardSkeleton(),
+                    );
+                  }
+                  return GridView.builder(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: hPad,
+                      vertical: 12,
+                    ),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      mainAxisExtent: 340,
+                    ),
+                    itemCount: crossAxisCount * 2,
+                    itemBuilder: (_, _) => const MarketplaceCardSkeleton(),
+                  );
+                },
+              )
             : RefreshIndicator(
               onRefresh: _loadSavedItems,
               child: _savedItems.isEmpty
