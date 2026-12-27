@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
@@ -65,6 +66,9 @@ class _ComunidadUSACAppState extends State<ComunidadUSACApp> {
     super.initState();
     _activeAlias = widget.initialAlias;
     _themeMode = widget.initialIsDarkMode ? ThemeMode.dark : ThemeMode.light;
+    SystemChrome.setSystemUIOverlayStyle(
+      AppTheme.systemUiOverlayStyleFor(widget.initialIsDarkMode),
+    );
     _sessionController = SessionController();
     _sessionController.addListener(_handleSessionChanged);
     unawaited(
@@ -150,26 +154,36 @@ class _ComunidadUSACAppState extends State<ComunidadUSACApp> {
     final nextMode = _themeMode == ThemeMode.light
         ? ThemeMode.dark
         : ThemeMode.light;
+    final isDark = nextMode == ThemeMode.dark;
+    SystemChrome.setSystemUIOverlayStyle(
+      AppTheme.systemUiOverlayStyleFor(isDark),
+    );
     setState(() => _themeMode = nextMode);
-    await LocalStorageService.saveThemeMode(nextMode == ThemeMode.dark);
+    await LocalStorageService.saveThemeMode(isDark);
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDarkMode = _themeMode == ThemeMode.dark;
+    final overlayStyle = AppTheme.systemUiOverlayStyleFor(isDarkMode);
+
     return AppShellScope(
       activeAlias: _activeAlias,
       onAliasChanged: _updateAlias,
       onToggleTheme: _toggleTheme,
-      isDarkMode: _themeMode == ThemeMode.dark,
-      child: ToastificationWrapper(
-        child: MaterialApp.router(
-          title: 'Zanate',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          darkTheme: AppTheme.darkTheme,
-          themeMode: _themeMode,
-          scrollBehavior: const AppScrollBehavior(),
-          routerConfig: _router,
+      isDarkMode: isDarkMode,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: overlayStyle,
+        child: ToastificationWrapper(
+          child: MaterialApp.router(
+            title: 'Zanate',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: _themeMode,
+            scrollBehavior: const AppScrollBehavior(),
+            routerConfig: _router,
+          ),
         ),
       ),
     );
