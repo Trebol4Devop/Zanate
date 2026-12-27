@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
-import '../../../core/utils/url_utils.dart';
 import '../../../core/config/supabase_config.dart';
+import '../../../core/utils/url_utils.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/models/whatsapp_group.dart';
@@ -305,6 +305,16 @@ class GroupsScreenState extends State<GroupsScreen> {
     );
   }
 
+  Future<void> _handleShareGroupDirect(WhatsAppGroup group) async {
+    final directUrl = group.link.trim();
+    if (directUrl.isEmpty) return;
+    await UrlUtils.shareContent(
+      context,
+      text: directUrl,
+      subject: group.title,
+    );
+  }
+
   void _openGroupDetail(WhatsAppGroup group) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -323,6 +333,7 @@ class GroupsScreenState extends State<GroupsScreen> {
     onReport: (reason) => _handleReportGroup(group, reason),
     onDelete: group.isMine ? () => _handleDeleteGroup(group) : null,
     onShare: () => _handleShareGroup(group),
+    onShareDirect: () => _handleShareGroupDirect(group),
     onTap: () => _openGroupDetail(group),
   );
 
