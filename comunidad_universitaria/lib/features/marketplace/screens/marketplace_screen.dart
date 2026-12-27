@@ -178,12 +178,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> {
     await ShareCountService.incrementShare(item.id);
     MarketplaceService.trackEvent(item.id, 'share');
 
-    final shareText =
-        '${item.title} - ${item.formattedPrice}\n\n${item.description}\n\nUbicación: ${item.locationDetail.isNotEmpty ? item.locationDetail : item.sede}\n— Publicado por ${item.authorAlias} en Zanate';
+    final shareUrl = UrlUtils.currentSiteUrl('/marketplace/${item.id}');
     if (!mounted) return;
     await UrlUtils.shareContent(
       context,
-      text: shareText,
+      text: shareUrl,
       subject: item.title,
     );
   }
