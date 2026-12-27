@@ -401,6 +401,19 @@ void main() {
           '/foro/post-xyz',
         );
         expect(find.byType(SharedPostScreen), findsOneWidget);
+
+        // No debe mostrar barras de AppShell dentro de la publicación
+        expect(find.bySemanticsLabel('Grupos'), findsNothing);
+        expect(find.bySemanticsLabel('Marketplace'), findsNothing);
+
+        // El botón volver lleva limpio a /foro cuando no hay historial previo
+        await tester.tap(find.byTooltip('Volver al foro'));
+        await tester.pumpAndSettle();
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.foro,
+        );
+        expect(find.byType(ForumScreen), findsOneWidget);
       },
     );
   });

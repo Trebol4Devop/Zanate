@@ -37,6 +37,7 @@ class PostDetailScreen extends StatefulWidget {
   final List<ForumChannel>? availableChannels;
   final List<ForumFaculty>? availableFaculties;
   final List<PostComment>? initialComments;
+  final VoidCallback? onBack;
 
   const PostDetailScreen({
     super.key,
@@ -48,6 +49,7 @@ class PostDetailScreen extends StatefulWidget {
     this.availableChannels,
     this.availableFaculties,
     this.initialComments,
+    this.onBack,
   });
 
   @override
@@ -582,7 +584,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             color: primaryTextColor,
             size: 22,
           ),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: widget.onBack ?? () => Navigator.of(context).pop(),
         ),
         actions: [
           IconButton(
