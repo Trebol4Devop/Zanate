@@ -1,5 +1,7 @@
 import 'package:comunidad_universitaria/core/config/app_theme.dart';
+import 'package:comunidad_universitaria/core/utils/url_utils.dart';
 import 'package:comunidad_universitaria/features/forum/screens/forum_screen.dart';
+import 'package:comunidad_universitaria/features/forum/screens/shared_post_screen.dart';
 import 'package:comunidad_universitaria/features/groups/screens/groups_screen.dart';
 import 'package:comunidad_universitaria/features/map/screens/campus_map_screen.dart';
 import 'package:comunidad_universitaria/features/marketplace/screens/marketplace_screen.dart';
@@ -264,6 +266,103 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(SsoAuthorizeScreen), findsOneWidget);
+      },
+    );
+
+    test('UrlUtils.buildSiteUrl usa https://zanate.pages.dev fuera de web y origen real en web', () {
+      expect(
+        UrlUtils.buildSiteUrl(
+          path: '/foro/post-123',
+          isWebOverride: false,
+          baseOverride: Uri.parse('file:///app'),
+        ),
+        'https://zanate.pages.dev/foro/post-123',
+      );
+      expect(
+        UrlUtils.buildSiteUrl(
+          path: 'foro/post-123',
+          isWebOverride: true,
+          baseOverride: Uri.parse('https://zanate.pages.dev/foro'),
+        ),
+        'https://zanate.pages.dev/foro/post-123',
+      );
+      expect(
+        UrlUtils.buildSiteUrl(
+          path: '/foro/post-123',
+          isWebOverride: true,
+          baseOverride: Uri.parse('http://localhost:8080/foro'),
+        ),
+        'http://localhost:8080/foro/post-123',
+      );
+    });
+
+    test('AppRoutes reconoce y preserva rutas /foro/:postId', () {
+      expect(AppRoutes.foroPost('abc-123'), '/foro/abc-123');
+      expect(AppRoutes.isForoPostPath('/foro/abc-123'), isTrue);
+      expect(AppRoutes.isForoPostPath('/foro'), isFalse);
+      expect(AppRoutes.isForoPostPath('/foro/a/b'), isFalse);
+      expect(
+        AppRoutes.normalizeShellTarget('/foro/abc-123'),
+        '/foro/abc-123',
+      );
+    });
+
+    testWidgets(
+      'Abrir /foro/:postId preserva redirect en /welcome y abre SharedPostScreen al continuar',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final session = SessionController(
+          api: FakeAuthApi(),
+          getGuestMode: () async => false,
+          setGuestMode: (_) async {},
+        );
+        final verification = VerificationController();
+        final router = createAppRouter(
+          sessionController: session,
+          verificationController: verification,
+          initialLocation: AppRoutes.foroPost('post-xyz'),
+        );
+        addTearDown(router.dispose);
+        addTearDown(session.dispose);
+        addTearDown(verification.dispose);
+
+        await tester.pumpWidget(buildRoutedApp(router: router));
+        await tester.pump();
+
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.loading,
+        );
+        expect(
+          router.routerDelegate.currentConfiguration.uri
+              .queryParameters['redirect'],
+          '/foro/post-xyz',
+        );
+
+        await session.bootstrap();
+        await tester.pumpAndSettle();
+
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.welcome,
+        );
+        expect(
+          router.routerDelegate.currentConfiguration.uri
+              .queryParameters['redirect'],
+          '/foro/post-xyz',
+        );
+
+        await session.continueAsGuest();
+        await tester.pumpAndSettle();
+
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          '/foro/post-xyz',
+        );
+        expect(find.byType(SharedPostScreen), findsOneWidget);
       },
     );
   });
