@@ -1127,6 +1127,31 @@ class ForumService {
     }
   }
 
+  /// Obtiene una publicación individual por ID (usado al abrir enlaces compartidos `/foro/:postId`).
+  static Future<Post?> fetchPostById(String postId) async {
+    final trimmedId = postId.trim();
+    if (trimmedId.isEmpty || !SupabaseConfig.isConfigured) return null;
+
+    final currentUserId = SupabaseService.currentUserId;
+    try {
+      final response = await SupabaseService.client
+          .from('posts')
+          .select(_postFallbackColumns)
+          .eq('id', trimmedId)
+          .isFilter('deleted_at', null)
+          .neq('moderation_status', 2)
+          .limit(1)
+          .timeout(const Duration(seconds: 10));
+      final List<dynamic> data = response as List<dynamic>;
+      if (data.isEmpty) return null;
+      final hydrated = await _hydratePosts(data, currentUserId);
+      return hydrated.isEmpty ? null : hydrated.first;
+    } catch (e) {
+      debugPrint('Error cargando publicación por ID ($trimmedId): $e');
+      return null;
+    }
+  }
+
   static Future<int?> incrementShareCount(String postId) async {
     if (!SupabaseConfig.isConfigured || postId.trim().isEmpty) return null;
     try {
