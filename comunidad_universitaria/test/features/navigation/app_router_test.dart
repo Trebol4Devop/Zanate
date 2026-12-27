@@ -2,6 +2,7 @@ import 'package:comunidad_universitaria/core/config/app_theme.dart';
 import 'package:comunidad_universitaria/core/utils/url_utils.dart';
 import 'package:comunidad_universitaria/features/forum/screens/forum_screen.dart';
 import 'package:comunidad_universitaria/features/forum/screens/shared_post_screen.dart';
+import 'package:comunidad_universitaria/features/groups/screens/group_detail_screen.dart';
 import 'package:comunidad_universitaria/features/groups/screens/groups_screen.dart';
 import 'package:comunidad_universitaria/features/map/screens/campus_map_screen.dart';
 import 'package:comunidad_universitaria/features/marketplace/screens/marketplace_screen.dart';
@@ -343,7 +344,87 @@ void main() {
         AppRoutes.normalizeShellTarget('/foro/abc-123'),
         '/foro/abc-123',
       );
+      expect(AppRoutes.grupoDetail('grp-456'), '/grupos/grp-456');
+      expect(AppRoutes.isGrupoDetailPath('/grupos/grp-456'), isTrue);
+      expect(AppRoutes.isGrupoDetailPath('/grupos'), isFalse);
+      expect(AppRoutes.isGrupoDetailPath('/grupos/a/b'), isFalse);
+      expect(
+        AppRoutes.normalizeShellTarget('/grupos/grp-456'),
+        '/grupos/grp-456',
+      );
     });
+
+    testWidgets(
+      'Abrir /grupos/:groupId preserva redirect y abre GroupDetailScreen sin barras de AppShell',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final session = SessionController(
+          api: FakeAuthApi(),
+          getGuestMode: () async => false,
+          setGuestMode: (_) async {},
+        );
+        final verification = VerificationController();
+        final router = createAppRouter(
+          sessionController: session,
+          verificationController: verification,
+          initialLocation: AppRoutes.grupoDetail('grp-xyz'),
+        );
+        addTearDown(router.dispose);
+        addTearDown(session.dispose);
+        addTearDown(verification.dispose);
+
+        await tester.pumpWidget(buildRoutedApp(router: router));
+        await tester.pump();
+
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.loading,
+        );
+        expect(
+          router.routerDelegate.currentConfiguration.uri
+              .queryParameters['redirect'],
+          '/grupos/grp-xyz',
+        );
+
+        await session.bootstrap();
+        await tester.pumpAndSettle();
+
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.welcome,
+        );
+        expect(
+          router.routerDelegate.currentConfiguration.uri
+              .queryParameters['redirect'],
+          '/grupos/grp-xyz',
+        );
+
+        await session.continueAsGuest();
+        await tester.pumpAndSettle();
+
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          '/grupos/grp-xyz',
+        );
+        expect(find.byType(GroupDetailScreen), findsOneWidget);
+
+        // No debe mostrar barras de AppShell dentro de la vista del grupo
+        expect(find.bySemanticsLabel('Foro'), findsNothing);
+        expect(find.bySemanticsLabel('Marketplace'), findsNothing);
+
+        // El botón volver lleva limpio a /grupos cuando no hay historial previo
+        await tester.tap(find.byTooltip('Volver a grupos'));
+        await tester.pumpAndSettle();
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.grupos,
+        );
+        expect(find.byType(GroupsScreen), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'Abrir /foro/:postId preserva redirect en /welcome y abre SharedPostScreen al continuar',

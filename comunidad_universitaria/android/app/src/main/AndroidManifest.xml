@@ -33,7 +33,7 @@
                     android:scheme="comunidadusac"
                     android:host="login-callback"/>
             </intent-filter>
-            <!-- Deep linking for shared forum posts -->
+            <!-- Deep linking for shared forum posts and groups -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -42,6 +42,10 @@
                     android:scheme="https"
                     android:host="zanate.pages.dev"
                     android:pathPrefix="/foro/"/>
+                <data
+                    android:scheme="https"
+                    android:host="zanate.pages.dev"
+                    android:pathPrefix="/grupos/"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
