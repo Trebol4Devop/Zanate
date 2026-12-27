@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../forum/screens/forum_screen.dart';
 import '../forum/screens/shared_post_screen.dart';
+import '../groups/screens/group_detail_screen.dart';
 import '../groups/screens/groups_screen.dart';
 import '../onboarding/screens/welcome_screen.dart';
 import '../onboarding/state/session_controller.dart';
@@ -27,11 +28,23 @@ abstract final class AppRoutes {
   /// Ruta para abrir una publicación específica compartida por enlace.
   static String foroPost(String postId) => '$foro/${Uri.encodeComponent(postId)}';
 
+  /// Ruta para abrir un grupo específico compartido por enlace.
+  static String grupoDetail(String groupId) =>
+      '$grupos/${Uri.encodeComponent(groupId)}';
+
   /// Devuelve `true` si [path] corresponde a un enlace de publicación `/foro/:postId`.
   static bool isForoPostPath(String path) {
     final segments = Uri.tryParse(path)?.pathSegments ?? const [];
     return segments.length == 2 &&
         segments.first == 'foro' &&
+        segments.last.trim().isNotEmpty;
+  }
+
+  /// Devuelve `true` si [path] corresponde a un enlace de grupo `/grupos/:groupId`.
+  static bool isGrupoDetailPath(String path) {
+    final segments = Uri.tryParse(path)?.pathSegments ?? const [];
+    return segments.length == 2 &&
+        segments.first == 'grupos' &&
         segments.last.trim().isNotEmpty;
   }
 
@@ -46,12 +59,14 @@ abstract final class AppRoutes {
     grupos,
   };
 
-  /// Normaliza un destino solicitado y devuelve una ruta válida (pestaña o `/foro/:postId`).
+  /// Normaliza un destino solicitado y devuelve una ruta válida (pestaña, `/foro/:postId` o `/grupos/:groupId`).
   static String normalizeShellTarget(String? candidate) {
     if (candidate == null || candidate.isEmpty) return foro;
     final parsed = Uri.tryParse(candidate);
     final path = parsed?.path ?? candidate;
-    if (shellPaths.contains(path) || isForoPostPath(path)) {
+    if (shellPaths.contains(path) ||
+        isForoPostPath(path) ||
+        isGrupoDetailPath(path)) {
       return path;
     }
     return foro;
@@ -181,7 +196,8 @@ GoRouter createAppRouter({
             return resolveTarget();
           }
           if (!AppRoutes.shellPaths.contains(path) &&
-              !AppRoutes.isForoPostPath(path)) {
+              !AppRoutes.isForoPostPath(path) &&
+              !AppRoutes.isGrupoDetailPath(path)) {
             return AppRoutes.foro;
           }
           return null;
@@ -201,6 +217,22 @@ GoRouter createAppRouter({
               child: SharedPostScreen(
                 postId: postId,
                 activeAlias: scope.activeAlias,
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '${AppRoutes.grupos}/:groupId',
+        builder: (context, state) {
+          final groupId = state.pathParameters['groupId'] ?? '';
+          return AuthGate(
+            sessionController: sessionController,
+            verificationController: verificationController,
+            child: VerificationGate(
+              controller: verificationController,
+              child: GroupDetailScreen(
+                groupId: groupId,
               ),
             ),
           );

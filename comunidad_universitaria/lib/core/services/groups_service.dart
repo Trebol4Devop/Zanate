@@ -291,6 +291,93 @@ class GroupsService {
     }
   }
 
+  /// Obtiene un grupo individual por ID (usado al abrir enlaces compartidos `/grupos/:groupId`).
+  static Future<WhatsAppGroup?> fetchGroupById(String groupId) async {
+    final trimmedId = groupId.trim();
+    if (trimmedId.isEmpty || !SupabaseConfig.isConfigured) return null;
+
+    try {
+      Future<List<dynamic>> queryOne(String source, String columns) async {
+        final response = await SupabaseService.client
+            .from(source)
+            .select(columns)
+            .eq('id', trimmedId)
+            .neq('moderation_status', 2)
+            .limit(1)
+            .timeout(const Duration(seconds: 10));
+        return response as List<dynamic>;
+      }
+
+      List<dynamic> data;
+      try {
+        data = await queryOne('safe_student_groups', _safeGroupColumns);
+      } on PostgrestException catch (e) {
+        if (e.code == '42P01' || e.code == '42501' || e.code == '42703') {
+          data = await queryOne('student_groups', _groupColumns);
+        } else {
+          rethrow;
+        }
+      }
+
+      if (data.isEmpty) return null;
+      final map = Map<String, dynamic>.from(data.first as Map);
+      final id = map['id'].toString();
+
+      var isUpvotedByMe = false;
+      final currentUserId = SupabaseService.currentUserId;
+      if (currentUserId != null) {
+        try {
+          final upvotesRes = await SupabaseService.client
+              .from('student_group_upvotes')
+              .select('group_id')
+              .eq('user_id', currentUserId)
+              .eq('group_id', id)
+              .limit(1);
+          isUpvotedByMe = (upvotesRes as List).isNotEmpty;
+        } catch (_) {}
+      }
+
+      var parsed = WhatsAppGroup.fromMap(map, isUpvotedByMe: isUpvotedByMe);
+
+      try {
+        final avatarsRes = await SupabaseService.client.rpc(
+          'get_student_groups_avatars',
+          params: {
+            'p_group_ids': [id],
+          },
+        );
+        if (avatarsRes is List && avatarsRes.isNotEmpty) {
+          final first = avatarsRes.first;
+          if (first is Map &&
+              first['avatar_color_index'] is int &&
+              first['avatar_icon_index'] is int) {
+            parsed = parsed.copyWith(
+              avatarColorIndex: first['avatar_color_index'] as int,
+              avatarIconIndex: first['avatar_icon_index'] as int,
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('Aviso cargando avatar de grupo ($id): $e');
+      }
+
+      if (parsed.isMine && parsed.avatarColorIndex == null) {
+        try {
+          final profile = await LocalStorageService.getUserProfile();
+          parsed = parsed.copyWith(
+            avatarColorIndex: profile.avatarColorIndex,
+            avatarIconIndex: profile.avatarIconIndex,
+          );
+        } catch (_) {}
+      }
+
+      return parsed;
+    } catch (e) {
+      debugPrint('Error cargando grupo por ID ($trimmedId): $e');
+      return null;
+    }
+  }
+
   /// Lee la primera página persistida (solo consultas por defecto).
   static Future<List<WhatsAppGroup>?> _readPersistedGroups(
     String cacheKey, {
