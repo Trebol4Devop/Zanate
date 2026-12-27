@@ -17,6 +17,7 @@ import '../../../core/utils/responsive.dart';
 import '../widgets/create_group_dialog.dart';
 import '../widgets/group_card.dart';
 import '../widgets/group_card_skeleton.dart';
+import 'group_detail_screen.dart';
 import '../../shared/widgets/auth_modal.dart';
 import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/screens/settings_screen.dart';
@@ -277,9 +278,6 @@ class GroupsScreenState extends State<GroupsScreen> {
   }
 
   Future<void> _handleShareGroup(WhatsAppGroup group) async {
-    final shareText = group.link.trim();
-    if (shareText.isEmpty) return;
-
     final optimistic = group.sharesCount + 1;
     setState(() {
       final idx = _groups.indexWhere((g) => g.id == group.id);
@@ -299,10 +297,22 @@ class GroupsScreenState extends State<GroupsScreen> {
     }
 
     if (!mounted) return;
+    final shareUrl = UrlUtils.currentSiteUrl('/grupos/${group.id}');
     await UrlUtils.shareContent(
       context,
-      text: shareText,
+      text: shareUrl,
       subject: group.title,
+    );
+  }
+
+  void _openGroupDetail(WhatsAppGroup group) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => GroupDetailScreen(
+          groupId: group.id,
+          initialGroup: group,
+        ),
+      ),
     );
   }
 
@@ -313,6 +323,7 @@ class GroupsScreenState extends State<GroupsScreen> {
     onReport: (reason) => _handleReportGroup(group, reason),
     onDelete: group.isMine ? () => _handleDeleteGroup(group) : null,
     onShare: () => _handleShareGroup(group),
+    onTap: () => _openGroupDetail(group),
   );
 
   void openCreateGroupDialog() => _openCreateGroupDialog();
