@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/config/supabase_config.dart';
@@ -248,21 +247,12 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
 
     final shareText = UrlUtils.currentSiteUrl('/foro/${_post.id}');
-    try {
-      await SharePlus.instance.share(
-        ShareParams(text: shareText, subject: _post.title),
-      );
-    } catch (_) {
-      await Clipboard.setData(ClipboardData(text: shareText));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Enlace copiado'),
-          backgroundColor: ZanateColors.zanateBlack,
-        ),
-      );
-      return;
-    }
+    if (!mounted) return;
+    await UrlUtils.shareContent(
+      context,
+      text: shareText,
+      subject: _post.title,
+    );
   }
 
   Future<void> _handleBookmark() async {

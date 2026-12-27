@@ -3,7 +3,6 @@ import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/models/whatsapp_group.dart';
 import '../../../core/utils/time_utils.dart';
@@ -68,30 +67,11 @@ class GroupCard extends StatelessWidget {
   Future<void> _shareGroup(BuildContext context) async {
     final shareText = group.link.trim();
     if (shareText.isEmpty) return;
-    try {
-      final result = await SharePlus.instance.share(
-        ShareParams(text: shareText, subject: group.title),
-      );
-      if (result.status == ShareResultStatus.unavailable) {
-        await Clipboard.setData(ClipboardData(text: shareText));
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Enlace copiado'),
-            backgroundColor: ZanateColors.zanateBlack,
-          ),
-        );
-      }
-    } catch (_) {
-      await Clipboard.setData(ClipboardData(text: shareText));
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enlace copiado'),
-          backgroundColor: ZanateColors.zanateBlack,
-        ),
-      );
-    }
+    await UrlUtils.shareContent(
+      context,
+      text: shareText,
+      subject: group.title,
+    );
   }
 
   Widget _buildReportMenu(

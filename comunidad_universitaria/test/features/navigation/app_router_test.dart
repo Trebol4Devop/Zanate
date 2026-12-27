@@ -269,6 +269,44 @@ void main() {
       },
     );
 
+    test('UrlUtils.shouldCopyInsteadOfShare evita mailto en web de escritorio', () {
+      expect(
+        UrlUtils.shouldCopyInsteadOfShare(
+          isWebOverride: true,
+          platformOverride: TargetPlatform.linux,
+        ),
+        isTrue,
+      );
+      expect(
+        UrlUtils.shouldCopyInsteadOfShare(
+          isWebOverride: true,
+          platformOverride: TargetPlatform.windows,
+        ),
+        isTrue,
+      );
+      expect(
+        UrlUtils.shouldCopyInsteadOfShare(
+          isWebOverride: true,
+          platformOverride: TargetPlatform.macOS,
+        ),
+        isTrue,
+      );
+      expect(
+        UrlUtils.shouldCopyInsteadOfShare(
+          isWebOverride: true,
+          platformOverride: TargetPlatform.android,
+        ),
+        isFalse,
+      );
+      expect(
+        UrlUtils.shouldCopyInsteadOfShare(
+          isWebOverride: false,
+          platformOverride: TargetPlatform.android,
+        ),
+        isFalse,
+      );
+    });
+
     test('UrlUtils.buildSiteUrl usa https://zanate.pages.dev fuera de web y origen real en web', () {
       expect(
         UrlUtils.buildSiteUrl(
