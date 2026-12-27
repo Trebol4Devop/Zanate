@@ -9,6 +9,7 @@ import '../../../core/services/marketplace_service.dart';
 import '../../../core/services/supabase_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../shared/widgets/auth_modal.dart';
+import '../../shared/widgets/skeleton_widgets.dart';
 import '../marketplace_theme.dart';
 
 class MarketplacePlansSheet extends StatefulWidget {
@@ -253,7 +254,7 @@ class _MarketplacePlansSheetState extends State<MarketplacePlansSheet>
 
     Widget body;
     if (_isLoading) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const PlansSheetSkeleton();
     } else if (_errorMessage != null) {
       body = Center(
         child: Padding(

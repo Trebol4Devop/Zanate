@@ -12,6 +12,7 @@ import '../../../core/utils/business_hours_helper.dart';
 import '../../../core/utils/responsive.dart';
 import '../../shared/widgets/empty_state_widget.dart';
 import '../../shared/widgets/report_dialog.dart';
+import '../../shared/widgets/skeleton_widgets.dart';
 import '../marketplace_theme.dart';
 import 'product_detail_screen.dart';
 
@@ -188,7 +189,7 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
             ),
             title: const Text('Cargando tienda...'),
           ),
-          body: const Center(child: CircularProgressIndicator()),
+          body: const StoreProfileSkeleton(),
         ),
       );
     }

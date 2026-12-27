@@ -1,13 +1,46 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class UrlUtils {
+  /// Origen público de producción usado al generar enlaces compartibles fuera de web.
+  static const String defaultSiteUrl = String.fromEnvironment(
+    'PUBLIC_SITE_URL',
+    defaultValue: 'https://zanate.pages.dev',
+  );
+
   static String currentSiteUrl([String path = '']) {
-    final base = Uri.base;
-    final origin = (base.hasScheme && base.host.isNotEmpty)
-        ? base.origin
-        : 'http://localhost';
+    final origin = _resolveOrigin();
+    if (path.isEmpty) return origin;
+    final normalized = path.startsWith('/') ? path : '/$path';
+    return '$origin$normalized';
+  }
+
+  static String _resolveOrigin({Uri? baseOverride, bool? isWebOverride}) {
+    final onWeb = isWebOverride ?? kIsWeb;
+    if (onWeb) {
+      final base = baseOverride ?? Uri.base;
+      final scheme = base.scheme.toLowerCase();
+      if ((scheme == 'http' || scheme == 'https') && base.host.isNotEmpty) {
+        return base.origin;
+      }
+    }
+    return defaultSiteUrl.endsWith('/')
+        ? defaultSiteUrl.substring(0, defaultSiteUrl.length - 1)
+        : defaultSiteUrl;
+  }
+
+  @visibleForTesting
+  static String buildSiteUrl({
+    String path = '',
+    Uri? baseOverride,
+    bool? isWebOverride,
+  }) {
+    final origin = _resolveOrigin(
+      baseOverride: baseOverride,
+      isWebOverride: isWebOverride,
+    );
     if (path.isEmpty) return origin;
     final normalized = path.startsWith('/') ? path : '/$path';
     return '$origin$normalized';

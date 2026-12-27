@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../constants/zanate_colors.dart';
@@ -24,6 +25,31 @@ class AppTheme {
   static const Color darkBorder = ZanateColors.darkBorder;
   static const Color darkTextPrimary = ZanateColors.darkTextPrimary;
   static const Color darkTextSecondary = ZanateColors.darkTextSecondary;
+
+  static const SystemUiOverlayStyle lightSystemUiOverlayStyle =
+      SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+    systemNavigationBarColor: Colors.white,
+    systemNavigationBarIconBrightness: Brightness.dark,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarContrastEnforced: false,
+  );
+
+  static const SystemUiOverlayStyle darkSystemUiOverlayStyle =
+      SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    statusBarBrightness: Brightness.dark,
+    systemNavigationBarColor: darkCard,
+    systemNavigationBarIconBrightness: Brightness.light,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarContrastEnforced: false,
+  );
+
+  static SystemUiOverlayStyle systemUiOverlayStyleFor(bool isDarkMode) =>
+      isDarkMode ? darkSystemUiOverlayStyle : lightSystemUiOverlayStyle;
 
   static ThemeData get lightTheme {
     final baseTextTheme = GoogleFonts.interTextTheme();
@@ -69,6 +95,7 @@ class AppTheme {
         elevation: 0,
         centerTitle: false,
         scrolledUnderElevation: 0,
+        systemOverlayStyle: lightSystemUiOverlayStyle,
       ),
       actionIconTheme: ActionIconThemeData(
         backButtonIconBuilder: (_) =>
@@ -238,6 +265,7 @@ class AppTheme {
         elevation: 0,
         centerTitle: false,
         scrolledUnderElevation: 0,
+        systemOverlayStyle: darkSystemUiOverlayStyle,
       ),
       actionIconTheme: ActionIconThemeData(
         backButtonIconBuilder: (_) =>

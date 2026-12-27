@@ -9,6 +9,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/constants/zanate_colors.dart';
+import '../../shared/widgets/skeleton_widgets.dart';
 import '../../shared/widgets/zanate_ui.dart';
 import '../../../core/services/supabase_service.dart';
 import '../services/ocr_service.dart';
@@ -909,12 +910,7 @@ class _InstitutionalEmailStepState extends State<InstitutionalEmailStep> {
 
               // Dropdown de Carrera
               if (_loadingCarreras)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: CircularProgressIndicator(color: focusColor),
-                  ),
-                )
+                const SkeletonFieldPlaceholder()
               else
                 ZanateSelectorField<String>(
                   labelText: 'Carrera',

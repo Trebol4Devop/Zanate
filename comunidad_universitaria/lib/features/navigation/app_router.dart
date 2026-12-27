@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../forum/screens/forum_screen.dart';
+import '../forum/screens/shared_post_screen.dart';
 import '../groups/screens/groups_screen.dart';
 import '../onboarding/screens/welcome_screen.dart';
 import '../onboarding/state/session_controller.dart';
 import '../onboarding/widgets/auth_gate.dart';
+import '../shared/widgets/skeleton_widgets.dart';
 import '../sso/screens/sso_authorize_screen.dart';
 import '../verification/state/verification_controller.dart';
 import '../verification/widgets/verification_gate.dart';
@@ -22,6 +24,17 @@ abstract final class AppRoutes {
   static const String loading = '/loading';
   static const String ssoAuthorize = '/auth/authorize';
 
+  /// Ruta para abrir una publicación específica compartida por enlace.
+  static String foroPost(String postId) => '$foro/${Uri.encodeComponent(postId)}';
+
+  /// Devuelve `true` si [path] corresponde a un enlace de publicación `/foro/:postId`.
+  static bool isForoPostPath(String path) {
+    final segments = Uri.tryParse(path)?.pathSegments ?? const [];
+    return segments.length == 2 &&
+        segments.first == 'foro' &&
+        segments.last.trim().isNotEmpty;
+  }
+
   /// Rutas correspondientes a las pestañas principales de [AppShell], en su orden visual.
   static const List<String> shellOrder = [
     foro,
@@ -33,12 +46,12 @@ abstract final class AppRoutes {
     grupos,
   };
 
-  /// Normaliza un destino solicitado y devuelve una ruta de pestaña válida.
+  /// Normaliza un destino solicitado y devuelve una ruta válida (pestaña o `/foro/:postId`).
   static String normalizeShellTarget(String? candidate) {
     if (candidate == null || candidate.isEmpty) return foro;
     final parsed = Uri.tryParse(candidate);
     final path = parsed?.path ?? candidate;
-    if (shellPaths.contains(path)) {
+    if (shellPaths.contains(path) || isForoPostPath(path)) {
       return path;
     }
     return foro;
@@ -167,7 +180,8 @@ GoRouter createAppRouter({
               path == '/') {
             return resolveTarget();
           }
-          if (!AppRoutes.shellPaths.contains(path)) {
+          if (!AppRoutes.shellPaths.contains(path) &&
+              !AppRoutes.isForoPostPath(path)) {
             return AppRoutes.foro;
           }
           return null;
@@ -175,10 +189,26 @@ GoRouter createAppRouter({
     },
     routes: [
       GoRoute(
+        path: '${AppRoutes.foro}/:postId',
+        builder: (context, state) {
+          final scope = AppShellScope.of(context);
+          final postId = state.pathParameters['postId'] ?? '';
+          return AuthGate(
+            sessionController: sessionController,
+            verificationController: verificationController,
+            child: VerificationGate(
+              controller: verificationController,
+              child: SharedPostScreen(
+                postId: postId,
+                activeAlias: scope.activeAlias,
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
         path: AppRoutes.loading,
-        builder: (context, state) => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
+        builder: (context, state) => const AppBootSkeleton(),
       ),
       GoRoute(
         path: AppRoutes.welcome,
