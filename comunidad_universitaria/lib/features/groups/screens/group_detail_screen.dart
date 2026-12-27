@@ -147,6 +147,19 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
     );
   }
 
+  Future<void> _handleShareDirect() async {
+    final current = _group;
+    if (current == null) return;
+    final directUrl = current.link.trim();
+    if (directUrl.isEmpty) return;
+
+    await UrlUtils.shareContent(
+      context,
+      text: directUrl,
+      subject: current.title,
+    );
+  }
+
   Future<void> _handleReport(String reason) async {
     final current = _group;
     if (current == null) return;
@@ -260,6 +273,7 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                       onReport: _handleReport,
                       onDelete: current.isMine ? _handleDelete : null,
                       onShare: _handleShare,
+                      onShareDirect: _handleShareDirect,
                     ),
                   ),
                 ),
