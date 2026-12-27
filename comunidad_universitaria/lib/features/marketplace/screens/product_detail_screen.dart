@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/constants/categories.dart';
@@ -14,6 +15,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../core/utils/time_utils.dart';
 import '../../../core/utils/url_utils.dart';
 import '../marketplace_theme.dart';
+import '../../navigation/app_router.dart';
 import '../../shared/widgets/auth_modal.dart';
 import '../../shared/widgets/image_viewer_dialog.dart';
 import '../../shared/widgets/report_dialog.dart';
@@ -25,6 +27,7 @@ class ProductDetailScreen extends StatefulWidget {
   final MarketplaceItem? initialItem;
   final List<MarketplaceItem>? initialSellerOtherItems;
   final List<MarketplaceItem>? initialRelatedItems;
+  final VoidCallback? onBack;
 
   const ProductDetailScreen({
     super.key,
@@ -32,6 +35,7 @@ class ProductDetailScreen extends StatefulWidget {
     this.initialItem,
     this.initialSellerOtherItems,
     this.initialRelatedItems,
+    this.onBack,
   });
 
   /// Tracks viewed item IDs in the current session to ensure debounce/once-per-session tracking.
@@ -264,15 +268,27 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     MarketplaceService.trackEvent(item.id, 'share');
 
-    final shareText =
-        '${item.title} - ${item.formattedPrice}\n\n${item.description}\n\nUbicación: ${item.locationDetail.isNotEmpty ? item.locationDetail : item.sede}\n— Vendedor: ${item.sellerBusinessName ?? item.authorAlias} en Zanate';
-
+    final shareUrl = UrlUtils.currentSiteUrl(
+      AppRoutes.marketplaceItem(item.id),
+    );
     if (!mounted) return;
     await UrlUtils.shareContent(
       context,
-      text: shareText,
+      text: shareUrl,
       subject: item.title,
     );
+  }
+
+  void _handleBack() {
+    if (widget.onBack != null) {
+      widget.onBack!();
+      return;
+    }
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      context.go(AppRoutes.marketplace);
+    }
   }
 
   void _handleReport() {
@@ -336,7 +352,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 size: 22,
                 color: ZanateColors.textPrimary(isDark),
               ),
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: _handleBack,
             ),
             title: const Text('Cargando anuncio...'),
           ),
@@ -359,7 +375,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 size: 22,
                 color: ZanateColors.textPrimary(isDark),
               ),
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: _handleBack,
             ),
             title: const Text('Publicación'),
           ),
@@ -382,7 +398,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                   const SizedBox(height: 18),
                   ElevatedButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _handleBack,
                     child: const Text('Volver'),
                   ),
                 ],
@@ -408,7 +424,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               size: 22,
               color: ZanateColors.textPrimary(isDark),
             ),
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: _handleBack,
           ),
           title: Text(
             item.title,
