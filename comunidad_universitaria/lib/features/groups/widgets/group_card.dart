@@ -17,6 +17,7 @@ class GroupCard extends StatelessWidget {
   final Function(String reason)? onReport;
   final VoidCallback? onDelete;
   final VoidCallback? onShare;
+  final VoidCallback? onShareDirect;
   final VoidCallback? onTap;
 
   const GroupCard({
@@ -26,6 +27,7 @@ class GroupCard extends StatelessWidget {
     this.onReport,
     this.onDelete,
     this.onShare,
+    this.onShareDirect,
     this.onTap,
   });
 
@@ -71,6 +73,16 @@ class GroupCard extends StatelessWidget {
     await UrlUtils.shareContent(
       context,
       text: shareUrl,
+      subject: group.title,
+    );
+  }
+
+  Future<void> _shareDirectLink(BuildContext context) async {
+    final directUrl = group.link.trim();
+    if (directUrl.isEmpty) return;
+    await UrlUtils.shareContent(
+      context,
+      text: directUrl,
       subject: group.title,
     );
   }
@@ -473,9 +485,9 @@ class GroupCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        // Share button matching forum PostCard
+                        // Share Zanate link button matching forum PostCard
                         Tooltip(
-                          message: 'Compartir',
+                          message: 'Compartir enlace de Zanate',
                           child: InkWell(
                             borderRadius: BorderRadius.circular(8),
                             onTap: onShare ?? () => _shareGroup(context),
@@ -508,6 +520,29 @@ class GroupCard extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (group.link.trim().isNotEmpty) ...[
+                          const SizedBox(width: 4),
+                          Tooltip(
+                            message: 'Compartir enlace directo del grupo',
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(8),
+                              onTap:
+                                  onShareDirect ??
+                                  () => _shareDirectLink(context),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 4,
+                                ),
+                                child: PhosphorIcon(
+                                  PhosphorIconsRegular.linkSimple,
+                                  size: 17,
+                                  color: ZanateColors.textMuted(isDark),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                         const Spacer(),
                         // Join action button: soft yellow pill in light mode (matching bottom nav), solid Zanate yellow in dark mode
                         ElevatedButton.icon(
