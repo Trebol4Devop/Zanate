@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class UrlUtils {
@@ -93,6 +94,46 @@ class UrlUtils {
         );
       }
       return false;
+    }
+  }
+
+  /// Determina si se debe copiar al portapapeles en lugar de invocar `share_plus`.
+  ///
+  /// En navegadores de escritorio (Linux/Windows/macOS), `share_plus` hace
+  /// fallback a `mailto:` cuando no hay soporte nativo de `navigator.share`.
+  @visibleForTesting
+  static bool shouldCopyInsteadOfShare({
+    bool? isWebOverride,
+    TargetPlatform? platformOverride,
+  }) {
+    final onWeb = isWebOverride ?? kIsWeb;
+    if (!onWeb) return false;
+    final platform = platformOverride ?? defaultTargetPlatform;
+    return platform != TargetPlatform.android && platform != TargetPlatform.iOS;
+  }
+
+  static Future<void> shareContent(
+    BuildContext context, {
+    required String text,
+    String? subject,
+    String copiedMessage = 'Enlace copiado al portapapeles',
+  }) async {
+    if (shouldCopyInsteadOfShare()) {
+      copyToClipboard(context, text, message: copiedMessage);
+      return;
+    }
+
+    try {
+      final result = await SharePlus.instance.share(
+        ShareParams(text: text, subject: subject),
+      );
+      if (result.status == ShareResultStatus.unavailable && context.mounted) {
+        copyToClipboard(context, text, message: copiedMessage);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        copyToClipboard(context, text, message: copiedMessage);
+      }
     }
   }
 

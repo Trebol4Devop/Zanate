@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/models/post.dart';
@@ -668,21 +667,12 @@ class _ForumScreenState extends State<ForumScreen> {
     }
 
     final shareText = UrlUtils.currentSiteUrl('/foro/${post.id}');
-    try {
-      await SharePlus.instance.share(
-        ShareParams(text: shareText, subject: post.title),
-      );
-    } catch (_) {
-      await Clipboard.setData(ClipboardData(text: shareText));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Enlace copiado'),
-          backgroundColor: ZanateColors.zanateBlack,
-        ),
-      );
-      return;
-    }
+    if (!mounted) return;
+    await UrlUtils.shareContent(
+      context,
+      text: shareText,
+      subject: post.title,
+    );
   }
 
   void _handleQuotePost(Post post) {
