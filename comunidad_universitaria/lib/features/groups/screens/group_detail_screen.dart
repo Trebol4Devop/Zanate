@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../../core/constants/zanate_colors.dart';
@@ -220,16 +219,6 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
               color: ZanateColors.textPrimary(isDark),
             ),
             onPressed: _goBackToGroups,
-          ),
-          title: Text(
-            current?.title ?? 'Grupo',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.outfit(
-              fontWeight: FontWeight.w700,
-              fontSize: 18,
-              color: ZanateColors.textPrimary(isDark),
-            ),
           ),
         ),
         body: _isLoading
