@@ -316,7 +316,7 @@ class GroupsScreenState extends State<GroupsScreen> {
   }
 
   void _openGroupDetail(WhatsAppGroup group) {
-    Navigator.of(context).push(
+    Navigator.of(context, rootNavigator: true).push(
       MaterialPageRoute<void>(
         builder: (_) => GroupDetailScreen(
           groupId: group.id,

@@ -6,6 +6,7 @@ import '../forum/screens/forum_screen.dart';
 import '../forum/screens/shared_post_screen.dart';
 import '../groups/screens/group_detail_screen.dart';
 import '../groups/screens/groups_screen.dart';
+import '../marketplace/screens/product_detail_screen.dart';
 import '../onboarding/screens/welcome_screen.dart';
 import '../onboarding/state/session_controller.dart';
 import '../onboarding/widgets/auth_gate.dart';
@@ -32,6 +33,10 @@ abstract final class AppRoutes {
   static String grupoDetail(String groupId) =>
       '$grupos/${Uri.encodeComponent(groupId)}';
 
+  /// Ruta para abrir un producto o servicio específico del Marketplace.
+  static String marketplaceItem(String itemId) =>
+      '$marketplace/${Uri.encodeComponent(itemId)}';
+
   /// Devuelve `true` si [path] corresponde a un enlace de publicación `/foro/:postId`.
   static bool isForoPostPath(String path) {
     final segments = Uri.tryParse(path)?.pathSegments ?? const [];
@@ -45,6 +50,14 @@ abstract final class AppRoutes {
     final segments = Uri.tryParse(path)?.pathSegments ?? const [];
     return segments.length == 2 &&
         segments.first == 'grupos' &&
+        segments.last.trim().isNotEmpty;
+  }
+
+  /// Devuelve `true` si [path] corresponde a un enlace de producto `/marketplace/:itemId`.
+  static bool isMarketplaceItemPath(String path) {
+    final segments = Uri.tryParse(path)?.pathSegments ?? const [];
+    return segments.length == 2 &&
+        segments.first == 'marketplace' &&
         segments.last.trim().isNotEmpty;
   }
 
@@ -66,7 +79,8 @@ abstract final class AppRoutes {
     final path = parsed?.path ?? candidate;
     if (shellPaths.contains(path) ||
         isForoPostPath(path) ||
-        isGrupoDetailPath(path)) {
+        isGrupoDetailPath(path) ||
+        isMarketplaceItemPath(path)) {
       return path;
     }
     return foro;
@@ -197,7 +211,8 @@ GoRouter createAppRouter({
           }
           if (!AppRoutes.shellPaths.contains(path) &&
               !AppRoutes.isForoPostPath(path) &&
-              !AppRoutes.isGrupoDetailPath(path)) {
+              !AppRoutes.isGrupoDetailPath(path) &&
+              !AppRoutes.isMarketplaceItemPath(path)) {
             return AppRoutes.foro;
           }
           return null;
@@ -233,6 +248,22 @@ GoRouter createAppRouter({
               controller: verificationController,
               child: GroupDetailScreen(
                 groupId: groupId,
+              ),
+            ),
+          );
+        },
+      ),
+      GoRoute(
+        path: '${AppRoutes.marketplace}/:itemId',
+        builder: (context, state) {
+          final itemId = state.pathParameters['itemId'] ?? '';
+          return AuthGate(
+            sessionController: sessionController,
+            verificationController: verificationController,
+            child: VerificationGate(
+              controller: verificationController,
+              child: ProductDetailScreen(
+                itemId: itemId,
               ),
             ),
           );

@@ -6,6 +6,7 @@ import 'package:comunidad_universitaria/features/groups/screens/group_detail_scr
 import 'package:comunidad_universitaria/features/groups/screens/groups_screen.dart';
 import 'package:comunidad_universitaria/features/map/screens/campus_map_screen.dart';
 import 'package:comunidad_universitaria/features/marketplace/screens/marketplace_screen.dart';
+import 'package:comunidad_universitaria/features/marketplace/screens/product_detail_screen.dart';
 import 'package:comunidad_universitaria/features/navigation/app_router.dart';
 import 'package:comunidad_universitaria/features/onboarding/screens/welcome_screen.dart';
 import 'package:comunidad_universitaria/features/onboarding/state/session_controller.dart';
@@ -352,7 +353,87 @@ void main() {
         AppRoutes.normalizeShellTarget('/grupos/grp-456'),
         '/grupos/grp-456',
       );
+      expect(AppRoutes.marketplaceItem('item-789'), '/marketplace/item-789');
+      expect(AppRoutes.isMarketplaceItemPath('/marketplace/item-789'), isTrue);
+      expect(AppRoutes.isMarketplaceItemPath('/marketplace'), isFalse);
+      expect(AppRoutes.isMarketplaceItemPath('/marketplace/a/b'), isFalse);
+      expect(
+        AppRoutes.normalizeShellTarget('/marketplace/item-789'),
+        '/marketplace/item-789',
+      );
     });
+
+    testWidgets(
+      'Abrir /marketplace/:itemId preserva redirect y abre ProductDetailScreen sin barras de AppShell',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        final session = SessionController(
+          api: FakeAuthApi(),
+          getGuestMode: () async => false,
+          setGuestMode: (_) async {},
+        );
+        final verification = VerificationController();
+        final router = createAppRouter(
+          sessionController: session,
+          verificationController: verification,
+          initialLocation: AppRoutes.marketplaceItem('item-xyz'),
+        );
+        addTearDown(router.dispose);
+        addTearDown(session.dispose);
+        addTearDown(verification.dispose);
+
+        await tester.pumpWidget(buildRoutedApp(router: router));
+        await tester.pump();
+
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.loading,
+        );
+        expect(
+          router.routerDelegate.currentConfiguration.uri
+              .queryParameters['redirect'],
+          '/marketplace/item-xyz',
+        );
+
+        await session.bootstrap();
+        await tester.pumpAndSettle();
+
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.welcome,
+        );
+        expect(
+          router.routerDelegate.currentConfiguration.uri
+              .queryParameters['redirect'],
+          '/marketplace/item-xyz',
+        );
+
+        await session.continueAsGuest();
+        await tester.pumpAndSettle();
+
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          '/marketplace/item-xyz',
+        );
+        expect(find.byType(ProductDetailScreen), findsOneWidget);
+
+        // No debe mostrar barras de AppShell dentro del detalle del producto
+        expect(find.bySemanticsLabel('Foro'), findsNothing);
+        expect(find.bySemanticsLabel('Grupos'), findsNothing);
+
+        // El botón volver lleva limpio a /marketplace cuando no hay historial previo
+        await tester.tap(find.byTooltip('Volver').first);
+        await tester.pumpAndSettle();
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          AppRoutes.marketplace,
+        );
+        expect(find.byType(MarketplaceScreen), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'Abrir /grupos/:groupId preserva redirect y abre GroupDetailScreen sin barras de AppShell',
