@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../../../core/services/profile_service.dart';
+import '../../shared/widgets/skeleton_widgets.dart';
 import '../../verification/screens/verification_flow_screen.dart';
 import '../../verification/services/verification_service.dart';
 import '../../verification/state/verification_controller.dart';
@@ -236,18 +237,10 @@ class _AuthGateState extends State<AuthGate> {
         builder: (context, _) {
           switch (widget.sessionController.phase) {
             case SessionPhase.loading:
-              return const Scaffold(
-                body: Center(
-                  child: CircularProgressIndicator(),
-                ),
-              );
+              return const AppBootSkeleton();
             case SessionPhase.authenticated:
               if (_isCheckingSetup) {
-                return const Scaffold(
-                  body: Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                );
+                return const AppBootSkeleton();
               }
               if (_pendingSetupStatus != null) {
                 return ProfileSetupScreen(

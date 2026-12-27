@@ -10,6 +10,7 @@ import '../marketplace/screens/marketplace_screen.dart';
 import '../onboarding/screens/welcome_screen.dart';
 import '../onboarding/state/session_controller.dart';
 import '../onboarding/widgets/auth_gate.dart';
+import '../shared/widgets/skeleton_widgets.dart';
 import '../sso/screens/sso_authorize_screen.dart';
 import '../verification/state/verification_controller.dart';
 import '../verification/widgets/verification_gate.dart';
@@ -183,9 +184,7 @@ GoRouter createAppRouter({
     routes: [
       GoRoute(
         path: AppRoutes.loading,
-        builder: (context, state) => const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
-        ),
+        builder: (context, state) => const AppBootSkeleton(),
       ),
       GoRoute(
         path: AppRoutes.welcome,

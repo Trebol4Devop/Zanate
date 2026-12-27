@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:video_player/video_player.dart';
 import '../../../../core/constants/zanate_colors.dart';
+import '../../../shared/widgets/skeleton_widgets.dart';
 
 /// Reproductor para videos adjuntos en publicaciones del foro.
 /// Ocupa el ancho disponible (salvo que se indique `maxWidth`) manteniendo relación de aspecto.
@@ -191,18 +192,11 @@ class _DiscordVideoAttachmentState extends State<DiscordVideoAttachment> {
                   ),
                 )
               : !_isInitialized || _controller == null
-              ? Container(
-                  width: double.infinity,
-                  height: 180,
-                  color: containerBg,
-                  alignment: Alignment.center,
-                  child: SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: theme.colorScheme.primary,
-                    ),
+              ? const ZanateShimmer(
+                  child: SkeletonBox(
+                    width: double.infinity,
+                    height: 180,
+                    borderRadius: BorderRadius.zero,
                   ),
                 )
               : LayoutBuilder(

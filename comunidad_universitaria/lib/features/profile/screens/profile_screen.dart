@@ -15,6 +15,7 @@ import '../../../core/services/supabase_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/time_utils.dart';
 import '../../forum/screens/post_detail_screen.dart';
+import '../../shared/widgets/skeleton_widgets.dart';
 import '../../shared/widgets/zanate_ui.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -425,13 +426,7 @@ class _ProfileScreenState extends State<ProfileScreen>
             ),
             Expanded(
               child: _isLoading
-                  ? Center(
-                      child: CircularProgressIndicator(
-                        color: isDark
-                            ? ZanateColors.zanateEyeYellow
-                            : ZanateColors.zanateBlack,
-                      ),
-                    )
+                  ? const ProfileScreenSkeleton()
                   : SingleChildScrollView(
                       child: Center(
                         child: ConstrainedBox(
@@ -1035,13 +1030,7 @@ class _ProfileScreenState extends State<ProfileScreen>
           SizedBox(
             height: 350,
             child: _isLoadingActivity
-                ? Center(
-                    child: CircularProgressIndicator(
-                      color: isDark
-                          ? ZanateColors.zanateEyeYellow
-                          : ZanateColors.zanateBlack,
-                    ),
-                  )
+                ? const UserActivitySkeleton()
                 : TabBarView(
                     controller: _tabController,
                     children: [
