@@ -3,7 +3,7 @@ import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../../core/utils/url_utils.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/models/marketplace_item.dart';
@@ -108,19 +108,11 @@ class _StoreProfileScreenState extends State<StoreProfileScreen> {
         'Visita la tienda "$storeName" en el Marketplace de Zanate.\n'
         'Catálogo de productos y contacto directo.';
 
-    try {
-      SharePlus.instance.share(
-        ShareParams(text: shareText, subject: 'Tienda $storeName'),
-      );
-    } catch (_) {
-      Clipboard.setData(ClipboardData(text: shareText));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enlace copiado'),
-          backgroundColor: ZanateColors.zanateBlack,
-        ),
-      );
-    }
+    UrlUtils.shareContent(
+      context,
+      text: shareText,
+      subject: 'Tienda $storeName',
+    );
   }
 
   void _handleReportStore() {

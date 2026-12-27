@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
-import 'package:share_plus/share_plus.dart';
+import '../../../core/utils/url_utils.dart';
 import '../../../core/config/supabase_config.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/constants/zanate_colors.dart';
@@ -298,30 +298,12 @@ class GroupsScreenState extends State<GroupsScreen> {
       });
     }
 
-    try {
-      final result = await SharePlus.instance.share(
-        ShareParams(text: shareText, subject: group.title),
-      );
-      if (result.status == ShareResultStatus.unavailable) {
-        await Clipboard.setData(ClipboardData(text: shareText));
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Enlace copiado'),
-            backgroundColor: ZanateColors.zanateBlack,
-          ),
-        );
-      }
-    } catch (_) {
-      await Clipboard.setData(ClipboardData(text: shareText));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enlace copiado'),
-          backgroundColor: ZanateColors.zanateBlack,
-        ),
-      );
-    }
+    if (!mounted) return;
+    await UrlUtils.shareContent(
+      context,
+      text: shareText,
+      subject: group.title,
+    );
   }
 
   Widget _buildGroupCard(WhatsAppGroup group) => GroupCard(

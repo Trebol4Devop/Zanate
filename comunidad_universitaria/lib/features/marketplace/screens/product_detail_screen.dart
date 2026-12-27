@@ -5,7 +5,6 @@ import '../../shared/widgets/zanate_images.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/constants/zanate_colors.dart';
 import '../../../core/models/marketplace_item.dart';
@@ -268,20 +267,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final shareText =
         '${item.title} - ${item.formattedPrice}\n\n${item.description}\n\nUbicación: ${item.locationDetail.isNotEmpty ? item.locationDetail : item.sede}\n— Vendedor: ${item.sellerBusinessName ?? item.authorAlias} en Zanate';
 
-    try {
-      await SharePlus.instance.share(
-        ShareParams(text: shareText, subject: item.title),
-      );
-    } catch (_) {
-      await Clipboard.setData(ClipboardData(text: shareText));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enlace copiado'),
-          backgroundColor: ZanateColors.zanateBlack,
-        ),
-      );
-    }
+    if (!mounted) return;
+    await UrlUtils.shareContent(
+      context,
+      text: shareText,
+      subject: item.title,
+    );
   }
 
   void _handleReport() {
