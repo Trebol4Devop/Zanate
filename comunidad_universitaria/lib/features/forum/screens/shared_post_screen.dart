@@ -84,6 +84,7 @@ class _SharedPostScreenState extends State<SharedPostScreen> {
         child: PostDetailScreen(
           initialPost: _post!,
           activeAlias: widget.activeAlias,
+          onBack: _goBackToForum,
         ),
       );
     }
