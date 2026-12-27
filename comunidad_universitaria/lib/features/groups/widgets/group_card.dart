@@ -17,6 +17,7 @@ class GroupCard extends StatelessWidget {
   final Function(String reason)? onReport;
   final VoidCallback? onDelete;
   final VoidCallback? onShare;
+  final VoidCallback? onTap;
 
   const GroupCard({
     super.key,
@@ -25,6 +26,7 @@ class GroupCard extends StatelessWidget {
     this.onReport,
     this.onDelete,
     this.onShare,
+    this.onTap,
   });
 
   String _getPlatformLabel(GroupPlatform platform) {
@@ -65,11 +67,10 @@ class GroupCard extends StatelessWidget {
   }
 
   Future<void> _shareGroup(BuildContext context) async {
-    final shareText = group.link.trim();
-    if (shareText.isEmpty) return;
+    final shareUrl = UrlUtils.currentSiteUrl('/grupos/${group.id}');
     await UrlUtils.shareContent(
       context,
-      text: shareText,
+      text: shareUrl,
       subject: group.title,
     );
   }
@@ -198,9 +199,11 @@ class GroupCard extends StatelessWidget {
       color: ZanateColors.bg(isDark),
       child: Material(
         color: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Column(
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Contenedor cuadrado edge-to-edge con foto o silueta del logo de Zanate
@@ -553,6 +556,7 @@ class GroupCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
