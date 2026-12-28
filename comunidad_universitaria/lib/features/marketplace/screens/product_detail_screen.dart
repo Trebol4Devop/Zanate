@@ -48,14 +48,51 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   String? _errorMessage;
 
   int _currentImageIndex = 0;
+  late final PageController _imagePageController;
   List<MarketplaceItem> _sellerOtherItems = [];
   bool _isLoadingSellerItems = false;
   List<MarketplaceItem> _relatedItems = [];
   bool _isLoadingRelated = false;
 
+  static bool _isPrioritySellerPlan(String planId) =>
+      planId == 'pro_student' || planId == 'business_local';
+
+  static List<MarketplaceItem> _applyRelatedTierRules(
+    MarketplaceItem source,
+    List<MarketplaceItem> candidates,
+  ) {
+    if (source.sellerPlanId == 'business_local') {
+      return const [];
+    }
+
+    final filtered = candidates.where((rel) {
+      if (rel.id == source.id) return false;
+      if (source.sellerPlanId == 'pro_student') {
+        return _isPrioritySellerPlan(rel.sellerPlanId);
+      }
+      return true;
+    }).toList();
+
+    if (source.sellerPlanId == 'free') {
+      final priority = <MarketplaceItem>[];
+      final regular = <MarketplaceItem>[];
+      for (final rel in filtered) {
+        if (_isPrioritySellerPlan(rel.sellerPlanId)) {
+          priority.add(rel);
+        } else {
+          regular.add(rel);
+        }
+      }
+      return [...priority, ...regular];
+    }
+
+    return filtered;
+  }
+
   @override
   void initState() {
     super.initState();
+    _imagePageController = PageController();
     _item = widget.initialItem;
     final hasInjectedSecondary =
         widget.initialSellerOtherItems != null ||
@@ -66,7 +103,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       );
     }
     if (widget.initialRelatedItems != null) {
-      _relatedItems = List<MarketplaceItem>.from(widget.initialRelatedItems!);
+      _relatedItems = _item != null
+          ? _applyRelatedTierRules(_item!, widget.initialRelatedItems!)
+          : List<MarketplaceItem>.from(widget.initialRelatedItems!);
     }
     if (_item != null) {
       _isLoading = false;
@@ -78,6 +117,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (!hasInjectedSecondary) {
       _loadDetail();
     }
+  }
+
+  @override
+  void dispose() {
+    _imagePageController.dispose();
+    super.dispose();
   }
 
   void _trackViewOnce(MarketplaceItem item) {
@@ -148,7 +193,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     // 2. Related listings (unless competitor protection is active for business_local)
     final hideCompetitors = item.sellerPlanId == 'business_local';
-    if (!hideCompetitors) {
+    if (hideCompetitors) {
+      if (mounted && _relatedItems.isNotEmpty) {
+        setState(() => _relatedItems = []);
+      }
+    } else {
       setState(() => _isLoadingRelated = true);
       try {
         final related = await MarketplaceService.fetchRelatedListings(
@@ -157,7 +206,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         );
         if (mounted) {
           setState(() {
-            _relatedItems = related;
+            _relatedItems = _applyRelatedTierRules(item, related);
             _isLoadingRelated = false;
           });
         }
@@ -268,8 +317,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     MarketplaceService.trackEvent(item.id, 'share');
 
+    final locationSummary = _formatShareLocation(item);
+    final locationLine = locationSummary.isNotEmpty
+        ? '\n\nUbicación: $locationSummary'
+        : '';
     final shareText =
-        '${item.title} - ${item.formattedPrice}\n\n${item.description}\n\nUbicación: ${item.locationDetail.isNotEmpty ? item.locationDetail : item.sede}\n— Vendedor: ${item.sellerBusinessName ?? item.authorAlias} en Zanate';
+        '${item.title} - ${item.formattedPrice}\n\n${item.description}$locationLine\n— Vendedor: ${item.sellerBusinessName ?? item.authorAlias} en Zanate';
 
     try {
       await SharePlus.instance.share(
@@ -329,7 +382,76 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   String _getSedeName(String sedeId) {
     final match = USACConstants.sedes.where((s) => s['id'] == sedeId);
-    return match.isNotEmpty ? match.first['nombre'] ?? 'Sede' : 'Sede Central';
+    return match.isNotEmpty ? match.first['nombre'] ?? 'Sede' : sedeId;
+  }
+
+  bool _hasSpecificSede(MarketplaceItem item) {
+    final s = item.sede.trim().toLowerCase();
+    return s.isNotEmpty && s != 'todas';
+  }
+
+  bool _hasSpecificFacultad(MarketplaceItem item) {
+    final f = item.facultad.trim().toLowerCase();
+    return f.isNotEmpty && f != 'todas';
+  }
+
+  bool _hasSpecificBuilding(MarketplaceItem item) {
+    final b = item.buildingCode.trim().toLowerCase();
+    return b.isNotEmpty && b != 'todos';
+  }
+
+  String _formatShareLocation(MarketplaceItem item) {
+    if (item.locationDetail.trim().isNotEmpty) {
+      return item.locationDetail.trim();
+    }
+    if (_hasSpecificBuilding(item)) {
+      return 'Edificio ${item.buildingCode.trim()}';
+    }
+    if (_hasSpecificSede(item)) {
+      return _getSedeName(item.sede);
+    }
+    return '';
+  }
+
+  List<String> _validReferenceLinks(MarketplaceItem item) {
+    return item.socialLinks
+        .map((e) => e.trim())
+        .where((e) => e.startsWith('http://') || e.startsWith('https://'))
+        .toList();
+  }
+
+  IconData _iconForLink(String url) {
+    final lower = url.toLowerCase();
+    if (lower.contains('instagram.com')) return PhosphorIconsFill.instagramLogo;
+    if (lower.contains('facebook.com') || lower.contains('fb.watch')) {
+      return PhosphorIconsFill.facebookLogo;
+    }
+    if (lower.contains('tiktok.com')) return PhosphorIconsFill.tiktokLogo;
+    if (lower.contains('youtube.com') || lower.contains('youtu.be')) {
+      return PhosphorIconsFill.youtubeLogo;
+    }
+    if (lower.contains('wa.me') || lower.contains('whatsapp.com')) {
+      return PhosphorIconsFill.whatsappLogo;
+    }
+    if (lower.contains('t.me') || lower.contains('telegram.me')) {
+      return PhosphorIconsFill.telegramLogo;
+    }
+    return PhosphorIconsRegular.arrowSquareOut;
+  }
+
+  String _labelForLink(String url) {
+    final uri = Uri.tryParse(url);
+    final host = (uri?.host ?? '').replaceFirst(RegExp(r'^www\.'), '');
+    if (host.contains('instagram.com')) return 'Publicación en Instagram';
+    if (host.contains('facebook.com') || host.contains('fb.watch')) {
+      return 'Publicación en Facebook';
+    }
+    if (host.contains('tiktok.com')) return 'Video en TikTok';
+    if (host.contains('youtube.com') || host.contains('youtu.be')) {
+      return 'Video en YouTube';
+    }
+    if (host.isNotEmpty) return host;
+    return url;
   }
 
   @override
@@ -651,6 +773,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   child: Container(
                     color: ZanateColors.surface(isDark),
                     child: PageView.builder(
+                      controller: _imagePageController,
                       itemCount: item.imageUrls.length,
                       onPageChanged: (idx) =>
                           setState(() => _currentImageIndex = idx),
@@ -661,7 +784,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             context,
                             imageUrl: img,
                             title:
-                                '${item.title} (${i + 1}/${item.imageUrls.length})',
+                                '${item.title} · ${i + 1}/${item.imageUrls.length}',
                           ),
                           child: ZanateNetworkImage(
                             img,
@@ -707,6 +830,58 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ],
             ),
           ),
+
+        if (item.imageUrls.length > 1) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 54,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: item.imageUrls.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (ctx, i) {
+                final isSelected = i == _currentImageIndex;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () {
+                    setState(() => _currentImageIndex = i);
+                    _imagePageController.animateToPage(
+                      i,
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                    );
+                  },
+                  child: Container(
+                    width: 68,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isSelected
+                            ? ZanateColors.focusBorder(isDark)
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: ZanateNetworkImage(
+                      item.imageUrls[i],
+                      fit: BoxFit.cover,
+                      maxPhysicalExtent: 180,
+                      errorBuilder: (_, _, _) => Container(
+                        color: ZanateColors.surface(isDark),
+                        child: Icon(
+                          PhosphorIconsRegular.image,
+                          size: 18,
+                          color: ZanateColors.textMuted(isDark),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
 
         // Video button if exists (no autoplay)
         if (item.videoUrl != null && item.videoUrl!.isNotEmpty) ...[
@@ -839,70 +1014,165 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Location & Category Chips
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            Chip(
-              avatar: const Icon(PhosphorIconsRegular.tag, size: 14),
-              label: Text(_getCategoryLabel(item.category)),
-              visualDensity: VisualDensity.compact,
-            ),
-            Chip(
-              avatar: const Icon(PhosphorIconsRegular.mapPin, size: 14),
-              label: Text(_getSedeName(item.sede)),
-              visualDensity: VisualDensity.compact,
-            ),
-            if (item.facultad != 'todas')
-              Chip(
-                avatar: const Icon(PhosphorIconsRegular.buildings, size: 14),
-                label: Text(item.facultad.toUpperCase()),
-                visualDensity: VisualDensity.compact,
-              ),
-            if (item.buildingCode.isNotEmpty)
-              Chip(
-                avatar: const Icon(PhosphorIconsRegular.door, size: 14),
-                label: Text('Edificio ${item.buildingCode}'),
-                visualDensity: VisualDensity.compact,
-              ),
-          ],
-        ),
+        // Location & Category Chips (ubicación de entrega opcional)
+        Builder(
+          builder: (context) {
+            final hasSede = _hasSpecificSede(item);
+            final hasFacultad = _hasSpecificFacultad(item);
+            final hasBuilding = _hasSpecificBuilding(item);
+            final hasLocationDetail = item.locationDetail.trim().isNotEmpty;
+            final hasAnyLocation =
+                hasSede || hasFacultad || hasBuilding || hasLocationDetail;
+            final referenceLinks = _validReferenceLinks(item);
 
-        if (item.locationDetail.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              PhosphorIcon(
-                PhosphorIconsRegular.navigationArrow,
-                size: 14,
-                color: isDark
-                    ? ZanateColors.zanateEyeYellow
-                    : ZanateColors.zanateBlack,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Punto de entrega: ${item.locationDetail}',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    Chip(
+                      avatar: const Icon(PhosphorIconsRegular.tag, size: 14),
+                      label: Text(_getCategoryLabel(item.category)),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    if (hasSede)
+                      Chip(
+                        avatar: const Icon(
+                          PhosphorIconsRegular.mapPin,
+                          size: 14,
+                        ),
+                        label: Text(_getSedeName(item.sede)),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    if (hasFacultad)
+                      Chip(
+                        avatar: const Icon(
+                          PhosphorIconsRegular.buildings,
+                          size: 14,
+                        ),
+                        label: Text(item.facultad.toUpperCase()),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    if (hasBuilding)
+                      Chip(
+                        avatar: const Icon(
+                          PhosphorIconsRegular.door,
+                          size: 14,
+                        ),
+                        label: Text('Edificio ${item.buildingCode}'),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
+                ),
+                if (hasLocationDetail) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PhosphorIcon(
+                        PhosphorIconsRegular.navigationArrow,
+                        size: 14,
+                        color: isDark
+                            ? ZanateColors.zanateEyeYellow
+                            : ZanateColors.zanateBlack,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Punto de entrega: ${item.locationDetail}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else if (!hasAnyLocation) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      PhosphorIcon(
+                        PhosphorIconsRegular.mapPin,
+                        size: 14,
+                        color: ZanateColors.textMuted(isDark),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Entrega a coordinar con el vendedor',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: ZanateColors.textMuted(isDark),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 14),
+                // Description
+                Text(
+                  item.description,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 13.5,
+                    height: 1.4,
                   ),
                 ),
-              ),
-            ],
-          ),
-        ],
-
-        const SizedBox(height: 14),
-        // Description
-        Text(
-          item.description,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontSize: 13.5,
-            height: 1.4,
-          ),
+                if (referenceLinks.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'Enlaces de referencia',
+                    style: GoogleFonts.outfit(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: isDark ? Colors.white : ZanateColors.zanateBlack,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: referenceLinks.map((link) {
+                      return ActionChip(
+                        avatar: Icon(
+                          _iconForLink(link),
+                          size: 15,
+                          color: isDark
+                              ? ZanateColors.zanateEyeYellow
+                              : ZanateColors.zanateBlack,
+                        ),
+                        label: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 240),
+                          child: Text(
+                            _labelForLink(link),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: isDark
+                                  ? Colors.white
+                                  : ZanateColors.zanateBlack,
+                            ),
+                          ),
+                        ),
+                        backgroundColor: ZanateColors.surface(isDark),
+                        side: BorderSide.none,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        onPressed: () => UrlUtils.openUrl(context, link),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ],
     );
@@ -1096,6 +1366,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (hasWhatsapp || hasSecondary) ...[
+          Text(
+            'Canales de contacto',
+            style: GoogleFonts.outfit(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: isDark ? Colors.white : ZanateColors.zanateBlack,
+            ),
+          ),
+          const SizedBox(height: 10),
+        ] else ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: ZanateColors.surface(isDark),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              'El vendedor aún no ha configurado canales de contacto directos.',
+              style: TextStyle(
+                fontSize: 12,
+                color: ZanateColors.textMuted(isDark),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+
         // Primary WhatsApp Button
         if (hasWhatsapp)
           ElevatedButton.icon(
@@ -1121,79 +1419,70 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ),
 
         if (hasSecondary) ...[
-          const SizedBox(height: 10),
-          Row(
+          if (hasWhatsapp) const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               if (item.telegramUrl != null)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    icon: const Icon(
-                      PhosphorIconsFill.telegramLogo,
-                      size: 16,
-                      color: Color(0xFF0088CC),
-                    ),
-                    label: const Text(
-                      'Telegram',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    onPressed: () =>
-                        _handleContactChannel('telegram', item.telegramUrl!),
                   ),
+                  icon: const Icon(
+                    PhosphorIconsFill.telegramLogo,
+                    size: 16,
+                    color: Color(0xFF0088CC),
+                  ),
+                  label: const Text(
+                    'Telegram',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  onPressed: () =>
+                      _handleContactChannel('telegram', item.telegramUrl!),
                 ),
-              if (item.telegramUrl != null &&
-                  (item.instagramUrl != null || item.messengerUrl != null))
-                const SizedBox(width: 8),
               if (item.instagramUrl != null)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    icon: const Icon(
-                      PhosphorIconsFill.instagramLogo,
-                      size: 16,
-                      color: Color(0xFFE1306C),
-                    ),
-                    label: const Text(
-                      'Instagram',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    onPressed: () =>
-                        _handleContactChannel('instagram', item.instagramUrl!),
                   ),
+                  icon: const Icon(
+                    PhosphorIconsFill.instagramLogo,
+                    size: 16,
+                    color: Color(0xFFE1306C),
+                  ),
+                  label: const Text(
+                    'Instagram',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  onPressed: () =>
+                      _handleContactChannel('instagram', item.instagramUrl!),
                 ),
-              if (item.instagramUrl != null && item.messengerUrl != null)
-                const SizedBox(width: 8),
               if (item.messengerUrl != null)
-                Expanded(
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 44),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    icon: const Icon(
-                      PhosphorIconsFill.messengerLogo,
-                      size: 16,
-                      color: Color(0xFF0084FF),
-                    ),
-                    label: const Text(
-                      'Messenger',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    onPressed: () =>
-                        _handleContactChannel('messenger', item.messengerUrl!),
                   ),
+                  icon: const Icon(
+                    PhosphorIconsFill.messengerLogo,
+                    size: 16,
+                    color: Color(0xFF0084FF),
+                  ),
+                  label: const Text(
+                    'Messenger',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  onPressed: () =>
+                      _handleContactChannel('messenger', item.messengerUrl!),
                 ),
             ],
           ),
@@ -1530,7 +1819,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            rel.authorAlias,
+                            rel.sellerBusinessName != null &&
+                                    rel.sellerBusinessName!.trim().isNotEmpty
+                                ? rel.sellerBusinessName!
+                                : rel.authorAlias,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -1540,6 +1832,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   : const Color(0xFF64748B),
                             ),
                           ),
+                          if (_isPrioritySellerPlan(rel.sellerPlanId)) ...[
+                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: ZanateColors.zanateEyeYellow
+                                    .withValues(alpha: isDark ? 0.2 : 0.3),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                rel.sellerPlanId == 'business_local'
+                                    ? 'Local Oficial'
+                                    : 'Emprendedor',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? ZanateColors.zanateEyeYellow
+                                      : ZanateColors.zanateBlack,
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

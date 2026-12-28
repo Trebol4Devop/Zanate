@@ -76,6 +76,13 @@ void main() {
       expect(find.widgetWithText(TextFormField, 'Telegram'), findsNothing);
       expect(find.text('Configurar canales de contacto'), findsOneWidget);
 
+      // Ubicación de entrega opcional por defecto
+      expect(find.text('Ubicación de entrega · Opcional'), findsOneWidget);
+      expect(
+        find.text('Sin ubicación específica · A coordinar'),
+        findsOneWidget,
+      );
+
       // Botones de acción
       expect(find.text('Cancelar'), findsOneWidget);
       expect(find.text('Publicar Anuncio'), findsOneWidget);

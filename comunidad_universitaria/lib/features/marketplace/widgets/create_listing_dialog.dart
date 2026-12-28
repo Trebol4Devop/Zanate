@@ -71,10 +71,10 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
   final _videoUrlController = TextEditingController();
 
   String _selectedCategory = 'comida_postres';
-  String _selectedSede = 'central';
-  String _selectedBuilding = 'T-3';
+  String _selectedSede = 'todas';
+  String _selectedBuilding = '';
   String _selectedFacultad = 'todas';
-  String _selectedLocationLabel = 'T-3 · Edificio T-3 · Facultad de Ingeniería';
+  String _selectedLocationLabel = '';
 
   bool _isFree = false;
   bool _isSubmitting = false;
@@ -733,9 +733,9 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                 const SizedBox(height: 16),
               ],
 
-              // Ubicación de entrega seleccionada en el mapa
+              // Ubicación de entrega seleccionada en el mapa (opcional)
               Text(
-                'Ubicación de Entrega en el Campus',
+                'Ubicación de entrega · Opcional',
                 style: GoogleFonts.outfit(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -751,15 +751,29 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                     context,
                     initialSedeId: _selectedSede,
                     initialFacultadId: _selectedFacultad,
-                    initialBuildingCode: _selectedBuilding,
-                    allowClearAll: false,
+                    initialBuildingCode:
+                        _selectedBuilding.isEmpty ? 'todos' : _selectedBuilding,
+                    allowClearAll: true,
                   );
                   if (selection != null && mounted) {
                     setState(() {
-                      _selectedSede = selection.sedeId;
-                      _selectedFacultad = selection.facultadId;
-                      _selectedBuilding = selection.buildingCode;
-                      _selectedLocationLabel = selection.label;
+                      final isCleared =
+                          selection.sedeId == 'todas' &&
+                          (selection.buildingCode == 'todos' ||
+                              selection.buildingCode.isEmpty);
+                      if (isCleared) {
+                        _selectedSede = 'todas';
+                        _selectedFacultad = 'todas';
+                        _selectedBuilding = '';
+                        _selectedLocationLabel = '';
+                      } else {
+                        _selectedSede = selection.sedeId;
+                        _selectedFacultad = selection.facultadId;
+                        _selectedBuilding = selection.buildingCode == 'todos'
+                            ? ''
+                            : selection.buildingCode;
+                        _selectedLocationLabel = selection.label;
+                      }
                     });
                   }
                 },
@@ -806,22 +820,48 @@ class _CreateListingDialogState extends State<CreateListingDialog> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              _selectedLocationLabel,
+                              _selectedLocationLabel.isNotEmpty
+                                  ? _selectedLocationLabel
+                                  : 'Sin ubicación específica · A coordinar',
                               style: TextStyle(
                                 fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: primaryText,
+                                fontWeight: _selectedLocationLabel.isNotEmpty
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: _selectedLocationLabel.isNotEmpty
+                                    ? primaryText
+                                    : secondaryText,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Icon(
-                        PhosphorIconsRegular.caretRight,
-                        size: 16,
-                        color: ZanateColors.textMuted(isDark),
-                      ),
+                      if (_selectedLocationLabel.isNotEmpty)
+                        IconButton(
+                          tooltip: 'Quitar ubicación',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(
+                            PhosphorIconsRegular.x,
+                            size: 16,
+                            color: ZanateColors.textMuted(isDark),
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _selectedSede = 'todas';
+                              _selectedFacultad = 'todas';
+                              _selectedBuilding = '';
+                              _selectedLocationLabel = '';
+                            });
+                          },
+                        )
+                      else ...[
+                        const SizedBox(width: 8),
+                        Icon(
+                          PhosphorIconsRegular.caretRight,
+                          size: 16,
+                          color: ZanateColors.textMuted(isDark),
+                        ),
+                      ],
                     ],
                   ),
                 ),

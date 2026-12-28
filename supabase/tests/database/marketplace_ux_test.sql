@@ -5,7 +5,7 @@
 -- =============================================================================
 begin;
 
-select plan(97);
+select plan(101);
 
 create extension if not exists pgtap;
 
@@ -1377,6 +1377,101 @@ select throws_ok(
     '42501',
     null,
     '97. sponsor_requests UPDATE por no-admin falla 42501'
+);
+
+-- =============================================================================
+-- SECCIÓN 15: Reglas de alternativas por nivel de vendedor y ubicación opcional
+-- =============================================================================
+
+reset role;
+set role postgres;
+select set_config('request.jwt.claims', '', true);
+select set_config('request.jwt.claim.sub', '', true);
+
+do $$
+begin
+    perform tests.create_supabase_user('51000000-0000-0000-0000-000000000031', 'u31_free_src@test.com');
+    perform tests.create_supabase_user('51000000-0000-0000-0000-000000000032', 'u32_free_cand@test.com');
+    perform tests.create_supabase_user('51000000-0000-0000-0000-000000000033', 'u33_pro_cand@test.com');
+    perform tests.create_supabase_user('51000000-0000-0000-0000-000000000034', 'u34_local_cand@test.com');
+end $$;
+
+insert into public.profiles (id, alias, is_verified, seller_verification_status)
+values
+    ('51000000-0000-0000-0000-000000000031', 'StudentSrc31', true, 'verified'),
+    ('51000000-0000-0000-0000-000000000032', 'StudentCand32', true, 'verified'),
+    ('51000000-0000-0000-0000-000000000033', 'ProCand33', true, 'verified'),
+    ('51000000-0000-0000-0000-000000000034', 'LocalCand34', true, 'verified')
+on conflict (id) do update
+set is_verified = true, seller_verification_status = 'verified';
+
+insert into public.seller_profiles (user_id, plan_id, seller_type, verification_status, business_name)
+values
+    ('51000000-0000-0000-0000-000000000031', 'free', 'student', 'approved', null),
+    ('51000000-0000-0000-0000-000000000032', 'free', 'student', 'approved', null),
+    ('51000000-0000-0000-0000-000000000033', 'pro_student', 'student', 'approved', 'Emprendimiento 33'),
+    ('51000000-0000-0000-0000-000000000034', 'business_local', 'local_business', 'approved', 'Local Oficial 34')
+on conflict (user_id) do update
+set plan_id = excluded.plan_id,
+    seller_type = excluded.seller_type,
+    verification_status = excluded.verification_status,
+    business_name = excluded.business_name;
+
+insert into public.marketplace_items (
+    id, user_id, title, description, price, is_free, category, facultad, sede,
+    building_code, location_detail, contact_whatsapp, author_alias, status, upvotes, moderation_status
+)
+values
+    ('52000000-0000-0000-0000-000000000311', '51000000-0000-0000-0000-000000000031', 'Producto Estudiante Origen', 'Producto de estudiante para probar prioridad', 50.00, false, 'libros_materiales', 'todas', 'todas', '', '', '50255553111', 'StudentSrc31', 'available', 1, 1),
+    ('52000000-0000-0000-0000-000000000321', '51000000-0000-0000-0000-000000000032', 'Producto Estudiante Candidato', 'Producto de otro estudiante con muchos votos', 50.00, false, 'libros_materiales', 'todas', 'central', 'T-3', 'Frente a T-3', '50255553211', 'StudentCand32', 'available', 50, 1),
+    ('52000000-0000-0000-0000-000000000331', '51000000-0000-0000-0000-000000000033', 'Producto Emprendedor Candidato', 'Producto de emprendedor verificado', 55.00, false, 'libros_materiales', 'todas', 'central', 'T-3', '', '50255553311', 'ProCand33', 'available', 0, 1),
+    ('52000000-0000-0000-0000-000000000341', '51000000-0000-0000-0000-000000000034', 'Producto Local Candidato', 'Producto de local oficial', 60.00, false, 'libros_materiales', 'todas', 'central', '', '', '50255553411', 'LocalCand34', 'available', 0, 1)
+on conflict (id) do nothing;
+
+-- Test 98: Producto de estudiante (free) prioriza emprendedor y local por encima de otro estudiante
+select ok(
+    (
+        select count(*) = 2
+        from (
+            select seller_plan_id
+            from public.get_related_marketplace_items('52000000-0000-0000-0000-000000000311', 8)
+            limit 2
+        ) top_two
+        where top_two.seller_plan_id in ('pro_student', 'business_local')
+    ),
+    '98. Producto de estudiante prioriza emprendedores y locales antes que otros estudiantes'
+);
+
+-- Test 99: Producto de emprendedor (pro_student) muestra únicamente otros emprendedores y locales (sin free)
+select ok(
+    exists (
+        select 1
+        from public.get_related_marketplace_items('52000000-0000-0000-0000-000000000331', 8)
+        where id = '52000000-0000-0000-0000-000000000341'
+    )
+    and not exists (
+        select 1
+        from public.get_related_marketplace_items('52000000-0000-0000-0000-000000000331', 8)
+        where seller_plan_id = 'free'
+    ),
+    '99. Producto de emprendedor muestra únicamente otros emprendedores y locales'
+);
+
+-- Test 100: Producto de local (business_local) no muestra alternativas de otros vendedores
+select is(
+    (select count(*) from public.get_related_marketplace_items('52000000-0000-0000-0000-000000000341', 8)),
+    0::bigint,
+    '100. Producto de local devuelve 0 alternativas de otros vendedores'
+);
+
+-- Test 101: Producto sin ubicación específica (sede=todas, building_code vacio) aún obtiene alternativas
+select ok(
+    exists (
+        select 1
+        from public.get_related_marketplace_items('52000000-0000-0000-0000-000000000311', 8)
+        where id = '52000000-0000-0000-0000-000000000321'
+    ),
+    '101. Producto con ubicación opcional (sede=todas) mantiene resultados relacionados'
 );
 
 -- -----------------------------------------------------------------------------
